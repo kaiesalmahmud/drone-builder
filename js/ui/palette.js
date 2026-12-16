@@ -11,7 +11,9 @@ function commands(ctx) {
   const C = [];
   const add = (group, label, run, hint = '') => C.push({ group, label, run, hint });
   for (const [m, l] of [['learn', 'Learn: the course'], ['build', 'Build'], ['analyze', 'Analyze: sweep and compare'], ['fly', 'Fly in the simulator']]) add('Go to', l, () => ctx.goMode(m));
+  add('Learn', 'Drone basics: how a drone flies (8 steps)', () => ctx.openBasics());
   add('Do', 'Guided build', () => ctx.openGuided());
+  add('View', 'Simple view / show all tools', () => ctx.setSimple(!ctx.state.simple));
   add('Do', 'Missions', () => ctx.openMissions());
   add('Do', 'Gallery: example, reference and community designs', () => ctx.openGallery());
   add('Do', 'Share image (.png card)', () => document.querySelector('#actCard').click());

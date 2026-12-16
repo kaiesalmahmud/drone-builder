@@ -15,7 +15,9 @@ python3 -m http.server 8765
 
 ## What it does
 
-**New in v2 — learn to build a drone.** First-time visitors see a welcome screen. From there:
+**New in v3.6 — start from zero.** The landing page has one button, **Start from zero**, which opens **Drone basics**: 8 short visual steps on a live 3D drone (lift, hover, steering, the parts, energy and commands, the battery trade-off). The builder then opens in **Simple view**: everyday names for the key numbers, only the problems that block flight, and part descriptions before specs. **Show all tools** brings back every panel.
+
+**Learn to build a drone (v2).** From the welcome screen:
 * The **🎓 Learn** mode is a 13-lesson course, from mission requirements to first flight, worked on your live build. It explains what each part does, why you need it, and the trade-offs, with 3D highlighting, experiments and quizzes.
 * The **design assistant** suggests complete builds from the parts catalog for a payload and flight-time target.
 * Every builder section has a **Why?** guide.
@@ -118,6 +120,7 @@ node tests/share.test.js     # share links: round trips, hostile input, meshes
 node tests/fun.test.js       # missions, monthly challenges and lesson puzzles stay solvable
 node tests/drills.test.js    # drill rules (synthetic flights) + a real Loiter hover-box run
 node tests/site.test.js      # preload list, CSP hash, community JSON, issue-form fields
+node tests/basics.test.js    # what the Drone basics walkthrough teaches stays true for its demo drone
 node tools/shot.mjs URL out.png [js] [waitMs]   # headless-Chrome screenshot + console errors (CHROME=path to override)
 ```
 

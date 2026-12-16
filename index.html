@@ -28,8 +28,8 @@
   <nav class="modes"><button data-mode="learn"><span class="ti">🎓</span> Learn</button><button data-mode="build" class="active">Build</button><button data-mode="analyze">Analyze</button><button data-mode="fly">Fly</button></nav>
   <div class="actions">
     <button id="btnResults" class="paneltog" title="Show results and checks" aria-label="Results and checks"><i></i> Results</button><button id="btnGuided" class="newbuild" title="Answer four questions and get a working drone" aria-label="Guided build">✦ Guided build</button><button id="btnHome" title="Start screen" aria-label="Start screen">⌂</button><button id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-    <div class="menu"><button>File ▾</button><div class="menu-items">
-      <button id="actPalette">⌘ Command palette <kbd>Ctrl K</kbd></button><button id="actMissions">🏁 Missions…</button><button id="actGallery">🖼 Gallery…</button><hr><button id="actShare">🔗 Copy share link</button><button id="actCard">🖼 Share image (.png)</button><button id="actSave">Save build (.json)</button><button id="actLoad">Open build…</button><button id="actCompareAdd">Pin build to compare</button>
+    <button id="btnSimple" class="simple-tog">Show all tools</button><div class="menu"><button>File ▾</button><div class="menu-items">
+      <button id="actSimple">⊞ Show all tools</button><button id="actPalette">⌘ Command palette <kbd>Ctrl K</kbd></button><button id="actMissions">🏁 Missions…</button><button id="actGallery">🖼 Gallery…</button><hr><button id="actShare">🔗 Copy share link</button><button id="actCard">🖼 Share image (.png)</button><button id="actSave">Save build (.json)</button><button id="actLoad">Open build…</button><button id="actCompareAdd">Pin build to compare</button>
       <hr><button id="actWiring">Wiring sheet…</button><button id="actReport">Design report</button>
       <div class="sub"><button class="subtog">Export ▸</button><div class="menu-items">
         <button id="actBOM">Parts list (.csv)</button><button id="actParams">ArduPilot params (.param)</button><button id="actShot">Screenshot (.png)</button>
@@ -109,8 +109,8 @@
 <link rel="modulepreload" href="js/pipeline.js">
 <link rel="modulepreload" href="js/compat.js">
 <link rel="modulepreload" href="js/config.js">
-<link rel="modulepreload" href="js/ui/panels.js">
 <link rel="modulepreload" href="js/learn/content.js">
+<link rel="modulepreload" href="js/ui/panels.js">
 <link rel="modulepreload" href="js/learn/engine.js">
 <link rel="modulepreload" href="js/ui/right.js">
 <link rel="modulepreload" href="js/ui/sharecard.js">
@@ -123,6 +123,7 @@
 <link rel="modulepreload" href="js/share.js">
 <link rel="modulepreload" href="js/milestones.js">
 <link rel="modulepreload" href="js/learn/puzzles.js">
+<link rel="modulepreload" href="js/learn/basics.js">
 <link rel="modulepreload" href="js/learn/ui.js">
 <link rel="modulepreload" href="vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="js/geometry/materials.js">

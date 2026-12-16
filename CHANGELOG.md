@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.6.0 (2026-12-16)
+A gentler start for people who know nothing about drones.
+* **Drone basics**, a new first stop: 8 short steps on a full-screen 3D drone, one idea each. Spinning props make lift; throttle against weight (find the hover point); how speeding up some motors steers it; the nine parts in plain words; the energy and command paths; and the battery trade-off on a live chart (more flight time, then too heavy to fly). Progress is saved, and Exit restores your previous build.
+* A **simpler landing page**: one "Start from zero" button. The course, guided build, builder, missions and examples sit under "Already know the basics?".
+* **Simple view**, on by default for new visitors (switch with "Show all tools" in the top bar, or the File menu on phones):
+  * The four key numbers get everyday names: Flight time, Spare lift (2.3×), Throttle to hover and Weight.
+  * The verdict stays calm. Only real blockers appear, under "Things to fix", in plain words; cautions fold into "notes for later".
+  * Each parts section opens with a sentence on what the part does, and specs fold away.
+  * Hidden until you ask: the Analyze mode, the chart drawer, the printed-parts and air tabs, the prop-adapter and blade-screw pickers, the CG and thrust markers, and amber "caution" glows.
+* New visitors start on the small quadcopter example, which passes every check.
+* The course opens with a "New to drones?" link to the basics. The command palette has entries for the basics and for simple view.
+* 3D part labels stay on screen on narrow phones.
+* New test suite, `tests/basics.test.js`, keeps what the basics say true (hover throttle, spare lift, the battery curve's plateau and "too heavy" end, jargon-free part descriptions).
+
 ## 3.5.0 (2026-12-16)
 * A standalone tool: renamed from "Lab Drone Builder" to **Drone Builder**, with no references to a particular lab.
 * The preset drones are now **example drones** with descriptive names, for example "Coaxial X8 octocopter (D130)". Several still carry real-world mistakes for the checks to catch.

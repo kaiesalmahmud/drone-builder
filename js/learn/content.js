@@ -84,7 +84,7 @@ export const GUIDE = {
   },
   esc: {
     name: 'ESCs (speed controllers)', icon: '⚡', need: 'essential', tab: 'propulsion',
-    role: 'One per motor. Each turns battery DC into 3-phase power and follows the throttle command from the flight controller.',
+    role: 'One per motor. Each takes power from the battery and drives its motor at exactly the speed the flight controller asks for.',
     why: 'Brushless motors need their coils switched in sequence. The ESC does this thousands of times per second and controls power by how it switches. It carries the motor\'s full current, so it heats up with it.',
     choose: [
       'Continuous rating ≥ 1.2× the motor\'s full-throttle current (eCalc warns above 85%).',

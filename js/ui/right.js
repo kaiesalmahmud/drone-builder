@@ -64,7 +64,12 @@ export function verdictOf(checks) {
 }
 export function renderVerdict(ctx) {
   const el = $('#verdict'); if (!el) return;
-  const { s, fails, lvl, title, sub, icon } = verdictOf(ctx.checks);
+  let { s, fails, lvl, title, sub, icon } = verdictOf(ctx.checks);
+  if (ctx.state.simple) {
+    // plain words; cautions are notes for later, not an alarm
+    if (s.fail) { title = 'Not ready to fly yet'; sub = `${s.fail} thing${s.fail > 1 ? 's' : ''} to fix first. Start with: ${fails[0].title}`; }
+    else { lvl = 'pass'; icon = '✓'; title = s.warn ? 'Flyable' : 'Ready to fly'; sub = s.warn ? `Looks good. ${s.warn} note${s.warn > 1 ? 's' : ''} for later, below.` : 'Every check passes.'; }
+  }
   el.className = `verdict ${lvl}`; el.innerHTML = '';
   const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; }
   el.append(...[h('div', { class: 'v-icon' }, icon), h('div', { class: 'v-txt' }, h('b', {}, title), h('span', {}, sub), h('span', { class: 'disc' }, 'Estimate only: verify on the bench before flying.')),
@@ -72,13 +77,21 @@ export function renderVerdict(ctx) {
 }
 
 const CORE = ['endurance', 'tw', 'hover', 'auw'];
+// simple view: everyday names and one-line meanings for the four key numbers
+const PLAIN = {
+  endurance: () => ({ sub: 'minutes of hovering on one battery' }),
+  tw: (m) => ({ label: 'Spare lift', v: m.tw.toFixed(1), unit: '×', sub: 'how many times its own weight it can lift', fmtD: (d) => d.toFixed(1) }),
+  hover: () => ({ label: 'Throttle to hover', sub: 'lower leaves more room to steer' }),
+  auw: () => ({ label: 'Weight', sub: 'everything on board, battery included' }),
+};
 const CHART_FOR = { endurance: 'capacity', tw: 'thrust', hover: 'thrust', auw: 'mass', gpw: 'props', maxI: 'thrust', survivable: 'motorout', cg: 'mass', inertia: 'mass' };
 export function renderMetrics(ctx) {
   const el = $('#metrics'); el.innerHTML = '';
   const base = ctx.baseline, more = !!ctx.ui.moreMetrics;
-  const defs = metricDefs(ctx);
+  const simple = ctx.state.simple;
+  const defs = metricDefs(ctx).map((d) => (simple && PLAIN[d.k] ? { ...d, ...PLAIN[d.k](ctx.metrics) } : d));
   // the motor-out card joins the core set when the mission asks for redundancy or the build has >4 motors
-  const core = [...CORE, ...(ctx.metrics.n > 4 || ctx.state.build.mission?.redundancy === 'motorout' ? ['survivable'] : [])];
+  const core = simple ? CORE : [...CORE, ...(ctx.metrics.n > 4 || ctx.state.build.mission?.redundancy === 'motorout' ? ['survivable'] : [])];
   for (const d of defs) {
     if (!more && !core.includes(d.k)) continue;
     const raw = ctx.metrics[d.k], prev = base?.[d.k];
@@ -101,6 +114,7 @@ export function renderMetrics(ctx) {
       h('div', { class: 's' }, d.sub)));
   }
   if (!more && el.children.length % 2) el.lastChild.classList.add('wide');
+  if (simple) return;
   const hidden = defs.length - core.length;
   el.append(h('button', { class: 'metrics-more', onclick: () => { ctx.ui.moreMetrics = !more; renderMetrics(ctx); } }, more ? 'Fewer numbers ▴' : `More numbers (${hidden}): efficiency, cost, current, CG… ▾`));
   if (!more) return;
@@ -110,6 +124,8 @@ export function renderMetrics(ctx) {
 }
 
 export function renderChecks(ctx) {
+  if (ctx.state.simple) return renderChecksSimple(ctx);
+  const head = document.querySelector('.checkhead h3'); if (head) head.textContent = 'Design checks';
   const s = summarize(ctx.checks);
   $('#checkSummary').innerHTML = (ctx.state.checkFilter || 'issues') === 'issues' ? '' : ['fail', 'warn', 'pass', 'info'].filter((l) => s[l]).map((l) => `<span class="lvl-${l}">${s[l]} ${l}</span>`).join('');
   const f = $('#checkFilter'); f.innerHTML = '';
@@ -125,16 +141,31 @@ export function renderChecks(ctx) {
   if (filt === 'issues' && (s.pass || s.info)) el.append(h('div', { class: 'passed-line' }, h('span', {}, `✓ ${s.pass} checks passed${s.info ? ` · ${s.info} notes` : ''}`), h('button', { class: 'ghost', onclick: () => { ctx.state.checkFilter = 'all'; renderChecks(ctx); } }, 'Show all')));
 }
 
-function checkCard(ctx, c) {
+// simple view: only what blocks flight, explained in words; cautions fold into "notes for later"
+function renderChecksSimple(ctx) {
+  const head = document.querySelector('.checkhead h3'); if (head) head.textContent = 'Things to fix';
+  $('#checkSummary').innerHTML = ''; $('#checkFilter').innerHTML = '';
+  const fails = ctx.checks.filter((c) => c.level === 'fail'), warns = ctx.checks.filter((c) => c.level === 'warn');
+  const el = $('#checks'); el.innerHTML = '';
+  if (!fails.length) el.append(h('div', { class: 'empty' }, '✓ Nothing to fix.'));
+  for (const c of fails) el.append(checkCard(ctx, c, { plain: true }));
+  if (warns.length) {
+    const open = !!ctx.ui.simpleNotes;
+    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} for later`, h('span', {}, 'things to keep an eye on, not blockers')));
+    if (open) for (const c of warns) el.append(checkCard(ctx, c, { plain: true }));
+  }
+}
+function checkCard(ctx, c, { plain = false } = {}) {
   const key = c.id + c.title, open = ctx.ui.openCheck === key;
   const help = CHECK_HELP[c.id] || (c.cat === 'Printed parts' ? PRINTED_HELP : null);
   const card = h('div', { class: `check ${c.level} ${open ? 'open' : ''}`, onclick: (e) => { if (e.target.closest('button,a')) return; ctx.ui.openCheck = open ? null : key; renderChecks(ctx); } },
-    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), h('span', { class: 'v' }, c.value)),
-    h('div', { class: 'd' }, c.detail));
+    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), plain ? null : h('span', { class: 'v' }, c.value)),
+    h('div', { class: 'd' }, plain && help ? help.why : c.detail));
   if (open) {
     const ex = h('div', { class: 'ck-more' });
     if (help) {
-      ex.append(h('div', { class: 'ck-why' }, h('b', {}, 'Why it matters: '), help.why));
+      if (plain) ex.append(h('div', { class: 'ck-tech' }, h('b', {}, 'In numbers: '), `${c.value} · ${c.detail}`));
+      else ex.append(h('div', { class: 'ck-why' }, h('b', {}, 'Why it matters: '), help.why));
       if (help.fix?.length && c.level !== 'pass') ex.append(h('div', { class: 'ck-fix' }, h('b', {}, 'How to fix'), h('ul', {}, ...help.fix.map((x) => h('li', {}, x)))));
       const row = h('div', { class: 'row' });
       const af = help.autofix && AUTOFIX[help.autofix];
@@ -144,6 +175,6 @@ function checkCard(ctx, c) {
       ex.append(row);
     } else if (c.src) ex.append(h('a', { class: 'src', href: c.src, target: '_blank', rel: 'noopener' }, 'source ↗'));
     card.append(ex);
-  } else if (help && c.level !== 'pass' && c.level !== 'info') card.append(h('div', { class: 'ck-hint' }, 'Why & how to fix ▾'));
+  } else if (help && c.level !== 'pass' && c.level !== 'info') card.append(h('div', { class: 'ck-hint' }, plain ? 'How to fix ▾' : 'Why & how to fix ▾'));
   return card;
 }

@@ -5,6 +5,9 @@ import { TEMPLATES, newPart } from '../geometry/printed.js';
 import { tablesFor } from '../physics/propulsion.js';
 import { pickerOptions } from '../compat.js';
 import { issueURL } from '../config.js';
+import { GUIDE } from '../learn/content.js';
+// simple view: each section opens with what the part does; specs fold away
+const isSimple = () => document.body.classList.contains('simple');
 
 export const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -17,7 +20,9 @@ export const h = (tag, attrs = {}, ...kids) => {
 };
 // Section heading with a "Why?" button that opens the component guide for that slot.
 function head(ctx, title, slot, extra) {
-  return h('h4', {}, h('span', {}, title), h('span', { class: 'h4r' }, extra || null, slot ? h('button', { class: 'why', title: 'What is this, why do I need it, how do I choose?', onclick: () => ctx.openGuide(slot) }, 'Why? ⓘ') : null));
+  const el = h('h4', {}, h('span', {}, title), h('span', { class: 'h4r' }, extra || null, slot ? h('button', { class: 'why', title: 'What is this, why do I need it, how do I choose?', onclick: () => ctx.openGuide(slot) }, 'Why? ⓘ') : null));
+  const role = isSimple() && slot && GUIDE[slot]?.role;
+  return role ? h('div', { class: 'sec-hw' }, el, h('p', { class: 'sec-role' }, role)) : el;
 }
 const conf = (c) => h('span', { class: `conf ${c}`, title: { H: 'Manufacturer data', M: 'Reseller / third-party', L: 'Estimated / inferred', GAP: 'Unknown' }[c] }, c);
 const src = (url) => (url ? h('a', { class: 'src', href: url, target: '_blank', rel: 'noopener' }, 'source ↗') : null);
@@ -46,7 +51,8 @@ function range(value, { min, max, step = 1, fmt = (v) => v }, oninput, onchange)
 }
 function specList(rec, rows) {
   const unv = new Set(rec.unverified || []);
-  return h('div', { class: 'spec' }, ...rows.flatMap(([k, key, fmt]) => [h('span', {}, k), h('b', { class: unv.has(key) ? 'unv' : '', title: unv.has(key) ? 'Unverified: measure to confirm' : '' }, fmt ? fmt(rec[key], rec) : String(rec[key] ?? '—'))]));
+  const t = h('div', { class: 'spec' }, ...rows.flatMap(([k, key, fmt]) => [h('span', {}, k), h('b', { class: unv.has(key) ? 'unv' : '', title: unv.has(key) ? 'Unverified: measure to confirm' : '' }, fmt ? fmt(rec[key], rec) : String(rec[key] ?? '—'))]));
+  return isSimple() ? h('details', { class: 'spec-d' }, h('summary', {}, 'Specs'), t) : t;
 }
 
 export const LEFT_TABS = [
@@ -95,15 +101,15 @@ export function renderLeft(ctx, tab) {
         specList(m, [['Kv / Kt', 'kv', (v, r) => `${v} rpm/V · ${r.kt} Nm/A`], ['Rm / I0', 'rm', (v, r) => `${v} Ω · ${r.i0} A`], ['Continuous', 'iCont', (v, r) => `${v} A · ${r.pCont} W (180 s)`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v, r) => `${v} g (${r.massBare_g} g bare)`], ['Size', 'dia', (v, r) => `Ø${v} × ${r.height} mm`], ['Rotor J', 'rotorJ_kgcm2', (v) => `${v} kg·cm²`]]))));
     el.push(h('div', { class: 'sec' }, head(ctx, 'Propeller', 'prop', h('span', { class: 'src' }, `${tested.size} tested`)),
       field('Prop', picker(ctx, 'prop', Object.values(PROPS), b.propId, (x) => `${tested.has(x.id) ? '● ' : '○ '}${x.id} ${x.d}×${x.p} ${x.blades}-blade`, (v) => set((B) => { B.propId = v; autoAdapter(B); }))),
-      field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }], (v) => set((B) => { B.bladeScrew = v; }))),
+      isSimple() ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }], (v) => set((B) => { B.bladeScrew = v; }))),
       h('div', { class: 'card' }, h('b', {}, p.id), conf(p.conf), ' ', src(p.src), ' ', wrong(p.id),
         specList(p, [['Size', 'd', (v, r) => `${v}" × ${r.p}" · ${r.blades} blades`], ['Blade mass', 'bladeMass_g', (v) => `${v} g each`], ['C_T / C_Q', 'ct', () => { const c = ctx.analysis?.unit?.coef; return c ? `${c.ct.toFixed(4)} / ${c.cq.toFixed(5)}` : '—'; }], ['Coefficient source', 'id', () => ctx.analysis?.unit?.coef?.source ?? '—']]),
         tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `KDE sweeps: ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn' }, 'No KDE test data for this motor + prop. Results use the calibrated physics model (confidence L).'))));
-    el.push(h('div', { class: 'sec' }, head(ctx, 'Prop adapter', 'adapter'),
+    if (!isSimple()) el.push(h('div', { class: 'sec' }, head(ctx, 'Prop adapter', 'adapter'),
       field('Adapter', picker(ctx, 'adapter', Object.values(ADAPTERS), b.adapterId, (x) => `${x.id} (${x.blades}-blade, ${x.screw})`, (v) => set((B) => { B.adapterId = v; }))),
       h('div', { class: 'row' }, h('button', { onclick: () => set((B) => autoAdapter(B, true)) }, 'Pick compatible adapter')),
       ad?.notes ? h('div', { class: 'note' }, ad.notes) : null));
-    el.push(h('div', { class: 'sec' }, head(ctx, 'ESC', 'esc'),
+    el.push(h('div', { class: 'sec' }, head(ctx, isSimple() ? 'Speed controller (ESC)' : 'ESC', 'esc'),
       field('ESC', picker(ctx, 'esc', Object.values(ESCS), b.escId, (x) => `${x.id} (${x.iCont} A, ${x.cells[0]}–${x.cells[1]}S)`, (v) => set((B) => { B.escId = v; }))),
       h('div', { class: 'card' }, h('b', {}, e.id), conf(e.conf), ' ', src(e.src), ' ', wrong(e.id), specList(e, [['Current', 'iCont', (v, r) => `${v} A cont. · ${r.iPeak} A 5 s`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v) => `${v} g`]]), h('div', { class: 'note' }, ESC_NOTE))));
   }
@@ -122,7 +128,7 @@ export function renderLeft(ctx, tab) {
       pk ? h('div', { class: 'card' }, specList({}, [['Energy', 'x', () => `${pk.Wh.toFixed(0)} Wh`], ['Voltage', 'x', () => `${pk.vFull.toFixed(1)} full · ${pk.vNom.toFixed(1)} nom · ${pk.vCut.toFixed(1)} cut`], ['Mass', 'x', () => `${(pk.mass_g / 1000).toFixed(2)} kg ${bt.mass_g_override ? '(measured)' : '(est. ' + pk.chem.whkg + ' Wh/kg)'}`], ['Pack R (est.)', 'x', () => `${(pk.R0 * 1000).toFixed(1)} mΩ`], ['Max current', 'x', () => `${pk.iMaxC.toFixed(0)} A (C rating)`]])) : null,
       field('Usable capacity', range(b.usableFrac, { min: 0.5, max: 0.95, step: 0.01, fmt: (v) => `${(v * 100).toFixed(0)}%` }, (v) => set((B) => { B.usableFrac = v; }, { live: true }), () => set(() => {})))));
     const pd = PDBS[b.pdb];
-    el.push(h('div', { class: 'sec' }, head(ctx, 'Power distribution & sensing', 'pdb'),
+    el.push(h('div', { class: 'sec' }, head(ctx, isSimple() ? 'Power board' : 'Power distribution & sensing', 'pdb'),
       field('Module', select(b.pdb, Object.values(PDBS).map((x) => ({ value: x.id, label: x.name })), (v) => set((B) => { B.pdb = v; }))),
       h('div', { class: 'card' }, h('b', {}, pd.name), conf(pd.conf), ' ', src(pd.src), ' ', wrong(pd.id), specList(pd, [['Current', 'iCont', (v, r) => `${v} A cont. · ${r.iSurge} A surge`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v) => `${v} g`]]), pd.notes ? h('div', { class: 'note warn' }, pd.notes) : null)));
     el.push(h('div', { class: 'sec' }, h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));

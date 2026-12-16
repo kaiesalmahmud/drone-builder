@@ -1,6 +1,7 @@
 import { PURPOSES } from '../data/purposes.js';
 import { milestoneList } from '../milestones.js';
 import { puzzleBox } from './puzzles.js';
+import { basicsProgress, BASICS_STEPS } from './basics.js';
 // Learning UI: course panel, component guide sheet ("Why do I need this?"), compare-alternatives
 // tables, mission form + design assistant, quizzes.
 import { h } from '../ui/panels.js';
@@ -123,6 +124,7 @@ export function renderCourse(ctx) {
   const steps = h('div', { class: 'steps' }, ...LESSONS.map((x, k) => h('button', { class: `step ${k === i ? 'on' : ''} ${progress.done[x.id] ? 'done' : ''}`, title: x.title, onclick: () => goLesson(ctx, k) }, h('span', {}, progress.done[x.id] ? '✓' : k + 1))));
   const doneN = Object.keys(progress.done).length;
   el.push(h('div', { class: 'course-head' }, h('div', { class: 'course-top' }, h('span', {}, 'Build-a-drone course'), h('span', { class: 'muted' }, `${doneN}/${LESSONS.length} complete`)), steps));
+  if (!basicsProgress.done) el.push(h('button', { class: 'basics-nudge', onclick: () => ctx.openBasics?.() }, h('b', {}, 'New to drones?'), h('span', {}, `Start with the basics: ${BASICS_STEPS} short visual steps, no jargon →`)));
   const body = h('div', { class: 'lesson' },
     h('div', { class: 'lesson-kicker' }, `Lesson ${i + 1} of ${LESSONS.length}`),
     h('h2', {}, h('span', { class: 'l-icon' }, L.icon), L.title),
