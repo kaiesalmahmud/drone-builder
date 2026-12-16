@@ -10,3 +10,9 @@ Thumbs.db
 # test and screenshot output
 *.log
 /out/
+# never sync secrets or personal Claude settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
