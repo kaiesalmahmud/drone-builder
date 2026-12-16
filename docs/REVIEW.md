@@ -13,7 +13,7 @@ The review method:
 | # | Finding | Severity |
 |---|---|---|
 | L1 | The tool assumed expertise. Nowhere did it say what a part does, why it is needed or how to choose it. | High |
-| L2 | There was no path from a requirement to a design. Users had to start from a lab preset. | High |
+| L2 | There was no path from a requirement to a design. Users had to start from an example preset. | High |
 | L3 | Trade-offs were invisible. Changing a part updated the numbers, but users could not see the alternatives side by side or what changed. | High |
 | L4 | Checks said *what* was wrong, not *why it matters* or *how to fix it*. | High |
 | L5 | Jargon (Kv, C rating, ACAI, g/W, DoD, MTOW, disc loading) was unexplained. | Medium |
@@ -24,7 +24,7 @@ The review method:
 | # | Finding | Fix |
 |---|---|---|
 | U1 | The left tabs wrapped onto two rows. | One-row icon tabs. |
-| U2 | There was no starting point, and "— load a lab build —" was confusing. | Welcome screen (course / mission / builder / lab drones with live stats). |
+| U2 | There was no starting point, and the preset menu was confusing. | Welcome screen (course / mission / builder / example drones with live stats). |
 | U3 | The 3D model filled only about a third of the viewport. | Aspect-aware framing. |
 | U4 | Metric subtitles wrapped, and the right column overflowed when the chart tabs were wide. | `minmax(0,1fr)` grid, ellipsis. |
 | U5 | Chart legends collided with marker labels and wrapped over each other. | Measured multi-row legend below the plot; markers right-aligned. |
@@ -49,7 +49,7 @@ The review method:
   * Plus a live comparison of the alternatives on the current build.
 * **Design assistant** (`js/learn/engine.js`):
   * Takes payload, flight time, max size and redundancy requirements.
-  * Searches every lab frame × KDE-tested motor/prop/voltage × battery size, sizes the ESCs, and keeps only builds that pass every check.
+  * Searches every frame × KDE-tested motor/prop/voltage × battery size, sizes the ESCs, and keeps only builds that pass every check.
   * Returns labelled picks (longest flight, cheapest meeting target, motor-out tolerant, most margin), each with a generated explanation.
   * Runs in about 2–4 s, with early termination on pack-size sweeps.
 * **Teaching charts**: system diagram (power vs signal flow), prop comparison (g/W curves at your hover thrust), prop-size physics (momentum theory vs your build), battery-size sweep (diminishing returns, 65% hover and MTOW limits), mass share, motor failure, and the sweep trade-off frontier.
@@ -58,7 +58,7 @@ The review method:
 * **Glossary tooltips** on any dotted-underlined term.
 
 ## Known limits / next ideas
-* The assistant uses lab parts only, and treats an overloaded Kore as fixable with a separate PDB, with a flag on the pick.
+* The assistant uses catalog parts only, and treats an overloaded Kore as fixable with a separate PDB, with a flag on the pick.
 * Cost is approximate: battery prices are estimated, and some parts have no list price.
 * Possible next steps: an "explain this number" drill-down per metric, a printable course certificate or summary, and a multi-user classroom mode.
 
@@ -138,13 +138,13 @@ Accessibility and launch:
 * Meta description, Open Graph/Twitter tags and `assets/social.png` (1200×630). `og:image`/`og:url` need absolute URLs, so they are left commented in `index.html` until the site address is known.
 * New `tests/share.test.js` (23 assertions: round trips, hostile input, optional fields, meshes).
 
-Not changed on purpose: the lab presets still fail the prop-adapter check. That is the research finding (legacy M3 adapters with current M4 blades), and someone needs to check the physical blades.
+Not changed on purpose: the example presets still fail the prop-adapter check. That is a real-world mistake (legacy M3 adapters with current M4 blades) the examples are there to teach.
 
 ## v3.3: the "make it fun" tier (2026-12-15)
 Implemented from the UX report's larger tier: mission cards with multi-axis comparison, predict-then-fly, crash replay with "what went wrong", first-time milestones, lessons as constrained puzzles, command palette, and touch flight controls. The checks test now asserts real outcomes (it used to only print).
 
 Design notes:
-* Mission comparison uses a dot strip, not a histogram. The lab inventory only allows 2 to 19 designs per brief (motor full-throttle current and C-rating limits rule most out), and a dot per design stays honest at small counts. A C-rating autofix was added because 25C packs were the most common blocker.
+* Mission comparison uses a dot strip, not a histogram. The parts catalog only allows 2 to 19 designs per brief (motor full-throttle current and C-rating limits rule most out), and a dot per design stays honest at small counts. A C-rating autofix was added because 25C packs were the most common blocker.
 * Milestones fire after the fact and are never announced in advance (Deci, Koestner & Ryan: informational feedback raises interest; expected rewards lower it).
 * "Clean design" fires only when the user's own edit turns a failing build into a passing one, so loading the passing small quad doesn't award it.
 
@@ -161,11 +161,11 @@ Built from what remained of the UX report's roadmap and launch checklist. Every 
   * animated metric deltas with a ghost tick at the previous value. These are skipped during slider drags.
   * Reduced motion turns all of it off.
 * **Sharing:** links and gallery opens stash the visitor's own build, with a persistent "Back to my build" banner. Previously the visitor's build was only one undo away and was lost on reload. New 1200×630 PNG share card.
-* **Gallery:** lab drones, computed reference designs (labelled "Computed", and "meets its brief" when only a power-board note remains), and moderated community designs (empty by design; the report warned against seeded activity).
+* **Gallery:** example drones, computed reference designs (labelled "Computed", and "meets its brief" when only a power-board note remains), and moderated community designs (empty by design; the report warned against seeded activity).
 * **Monthly challenges:**
   * `community/challenges.json` is validated on load; bad metrics and operators are dropped and values clamped.
   * Altitude and temperature reach the physics: ρ = 0.948 at 2,500 m and −5 °C. The brief text was corrected from "25% thinner air" to the computed 21%.
-  * The generator now warns when a brief is impossible. It caught the first draft of "Budget mapper" ($2,600, 20 min), which no combination of lab parts meets; the brief was loosened to 15 min for $2,450.
+  * The generator now warns when a brief is impossible. It caught the first draft of "Budget mapper" ($2,600, 20 min), which no combination of catalog parts meets; the brief was loosened to 15 min for $2,450.
 * **Launch:**
   * About, privacy and credits dialog with "Clear my data".
   * Strict CSP in `_headers` (importmap hash), verified with `tools/serve.mjs` across all modes with no violations.

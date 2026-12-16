@@ -93,7 +93,7 @@ function missionPanel(ctx) {
     h('label', {}, h('span', {}, 'Max size'), h('select', { onchange: (e) => upd('maxSize_mm', +e.target.value) }, ...[[0, 'Any'], [600, '≤ 600 mm (backpack)'], [1000, '≤ 1 m'], [1400, '≤ 1.4 m']].map(([v, l]) => h('option', { value: v, selected: ms.maxSize_mm === v }, l)))),
     h('label', {}, h('span', {}, 'Redundancy'), h('select', { onchange: (e) => upd('redundancy', e.target.value) }, h('option', { value: 'any', selected: ms.redundancy !== 'motorout' }, 'Not required'), h('option', { value: 'motorout', selected: ms.redundancy === 'motorout' }, 'Must survive a motor failure'))),
     h('button', { class: 'primary wide', onclick: async (e) => {
-      e.target.disabled = true; out.innerHTML = ''; const bar = h('div', { class: 'progress' }, h('i')); out.append(h('div', { class: 'cmp-loading' }, 'Searching the lab inventory…'), bar);
+      e.target.disabled = true; out.innerHTML = ''; const bar = h('div', { class: 'progress' }, h('i')); out.append(h('div', { class: 'cmp-loading' }, 'Searching the parts catalog…'), bar);
       lastSuggest = await suggestBuilds({ ...ms }, ctx.state.build, (f) => { bar.firstChild.style.width = `${(f * 100).toFixed(0)}%`; });
       e.target.disabled = false; renderSuggest(ctx, out);
     } }, '✦ Suggest builds for this mission'));

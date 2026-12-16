@@ -54,7 +54,7 @@ export function runChecks(a, printedReport = []) {
   const bad = vChecks.filter(([, rng]) => !inRange(pack.S, rng));
   add({ id: 'volt', cat: 'Electrical', level: bad.length ? 'fail' : 'pass', title: 'Voltage window', value: `${pack.S}S`,
     detail: bad.length ? bad.map(([n, rg]) => `${n}: ${rg[0]}–${rg[1]}S`).join('; ') : vChecks.map(([n, rg]) => `${n.split(' ').slice(-1)[0]} ${rg[0]}–${rg[1]}S`).join(' · '), src: '' });
-  if (pdb.id === 'pm07') add({ id: 'pm07label', cat: 'Electrical', level: 'info', title: 'PM07 rating', value: '2–12S', detail: 'The lab BOM lists the PM07 as 14S, but Holybro documents 2–12S. Check the unit label.', src: pdb.src });
+  if (pdb.id === 'pm07') add({ id: 'pm07label', cat: 'Electrical', level: 'info', title: 'PM07 voltage range', value: '2–12S', detail: 'Holybro documents the PM07 for 2–12S packs. Check the label on your unit, since listings sometimes differ.', src: pdb.src });
 
   const iMaxMotor = max.opFull.current, iHoverMotor = hover.motorCurrentMax;
   const mRatio = iMaxMotor / motor.iCont;

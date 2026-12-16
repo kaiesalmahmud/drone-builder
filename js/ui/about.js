@@ -15,9 +15,9 @@ export function openAbout(ctx) {
   const report = issueURL('wrong-spec.yml', { title: 'Wrong spec: ' });
   const sec = (t, ...kids) => h('section', {}, h('h3', {}, t), ...kids);
   ov.append(h('div', { class: 'ms-wrap ab-wrap', role: 'dialog', 'aria-label': 'About' },
-    h('div', { class: 'ms-head' }, h('div', {}, h('div', { class: 'wl-kicker' }, `Lab Drone Builder · v${SITE.version}`), h('h2', {}, 'About, privacy and credits')),
+    h('div', { class: 'ms-head' }, h('div', {}, h('div', { class: 'wl-kicker' }, `Drone Builder · v${SITE.version}`), h('h2', {}, 'About, privacy and credits')),
       h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '✕')),
-    sec('What this is', h('p', {}, 'An educational design tool and flight simulator for multirotor drones, built around one lab\'s real parts. Change a part and see why it matters; fly the result; learn the trade-offs.')),
+    sec('What this is', h('p', {}, 'An educational design tool and flight simulator for multirotor drones, built around a catalog of real parts. Change a part and see why it matters; fly the result; learn the trade-offs.')),
     sec('Where the numbers come from',
       h('ul', {},
         h('li', {}, 'Motor and propeller performance comes from KDE Direct dynamometer tables where they exist. Untested pairings use a physics model and are labelled as such.'),
@@ -33,7 +33,7 @@ export function openAbout(ctx) {
         location.reload();
       } }, 'Clear my data'), h('span', { class: 'ab-dim' }, `${keys.length} items stored`))),
     sec('Names and credits',
-      h('p', {}, 'Product names (KDE Direct, CubePilot, Tarot, Foxtech, Holybro, FrSky and others) identify the parts the lab uses. This project is not affiliated with or endorsed by any of them.'),
+      h('p', {}, 'Product names (KDE Direct, CubePilot, Tarot, Foxtech, Holybro, FrSky and others) identify the parts in the catalog. This project is not affiliated with or endorsed by any of them.'),
       h('p', {}, '3D rendering by ', h('a', { href: 'https://threejs.org', target: '_blank', rel: 'noopener' }, 'three.js'), ' (MIT licence, ', h('a', { href: 'vendor/three/LICENSE', target: '_blank' }, 'licence text'), '). Flight-control behaviour follows ArduPilot conventions; controllability analysis follows Du et al.\'s ACAI method.'),
       SITE.repo ? h('p', {}, h('a', { href: SITE.repo, target: '_blank', rel: 'noopener' }, 'Source code and issue tracker →')) : null),
     sec('Keyboard',

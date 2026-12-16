@@ -1,5 +1,5 @@
-// Gallery: the lab's own drones, the best reference design for each brief (computed from the lab
-// inventory and labelled as such), and moderated community designs from community/gallery.json.
+// Gallery: the example drones, the best reference design for each brief (computed from the parts
+// catalog and labelled as such), and moderated community designs from community/gallery.json.
 // No accounts, likes or counters; an empty community section says so instead of being padded.
 import { h } from './panels.js';
 import { PRESETS, defaultBuild } from '../data/components.js';
@@ -40,15 +40,15 @@ export async function openGallery(ctx) {
   const close = () => ov.classList.add('hidden');
   ov.onclick = (e) => { if (e.target === ov) close(); };
   const sec = (title, sub, ...cards) => h('section', {}, h('h3', {}, title), sub ? h('p', { class: 'gl-sub' }, sub) : null, h('div', { class: 'gl-grid' }, ...cards));
-  const lab = Object.entries(PRESETS).map(([k, p]) => card(ctx, close, { title: p.name, tag: { k: 'lab', l: 'Lab drone' }, build: defaultBuild(k) }));
+  const examples = Object.entries(PRESETS).map(([k, p]) => card(ctx, close, { title: p.name, tag: { k: 'ex', l: 'Example' }, build: defaultBuild(k) }));
   const refHost = h('div', { class: 'gl-grid' }, h('div', { class: 'gl-wait' }, 'Loading…')), comHost = h('div', { class: 'gl-grid' }, h('div', { class: 'gl-wait' }, 'Loading…'));
   const submit = h('button', { onclick: () => submitDesign(ctx) }, 'Submit your design');
   ov.append(h('div', { class: 'ms-wrap gl-wrap', role: 'dialog', 'aria-label': 'Gallery' },
     h('div', { class: 'ms-head' }, h('div', {}, h('div', { class: 'wl-kicker' }, 'Gallery'), h('h2', {}, 'Designs to open, study and remix'),
       h('p', {}, 'Open any design as a copy: your own build is kept and one click brings it back. Change anything and it is yours.')),
     h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '✕')),
-    sec('The lab\'s drones', 'The drones the lab built or ordered, as configured. Most have issues worth learning from.', ...lab),
-    h('section', {}, h('h3', {}, 'Reference designs'), h('p', { class: 'gl-sub' }, 'For each mission brief, the longest-flying design the tool found by trying every combination of the lab\'s parts. They are computed, not flown.'), refHost),
+    sec('Example drones', 'Real-world configurations to start from. Most have a problem or two worth finding and fixing.', ...examples),
+    h('section', {}, h('h3', {}, 'Reference designs'), h('p', { class: 'gl-sub' }, 'For each mission brief, the longest-flying design the tool found by trying every combination of parts in the catalog. They are computed, not flown.'), refHost),
     h('section', {}, h('div', { class: 'gl-h' }, h('h3', {}, 'Community designs'), issueURL('gallery.yml') ? submit : null), h('p', { class: 'gl-sub' }, 'Designs people sent in, checked by the site owner before they appear here.'), comHost)));
   ov.querySelector('.x')?.focus({ preventScroll: true });
 

@@ -102,7 +102,7 @@ Sharing is what brings people back in this world. Forum users exchange PCPartPic
 | | Responsive layout: one side pane at 840–1279 px, bottom sheet below 840 px | Material adaptive guidance |
 | | Gallery and monthly challenge from static JSON | Community without accounts |
 
-Before and after the quick wins, run a short task-based test: "design a drone that flies 15 minutes" with about five novices and five lab engineers. NN/g warns that the split between levels should come from task analysis, because analytics alone mislead ([NN/g](https://www.nngroup.com/articles/progressive-disclosure/)).
+Before and after the quick wins, run a short task-based test: "design a drone that flies 15 minutes" with about five novices and five experienced builders. NN/g warns that the split between levels should come from task analysis, because analytics alone mislead ([NN/g](https://www.nngroup.com/articles/progressive-disclosure/)).
 
 ## Publishing from a personal site is cheap, with a few traps
 

@@ -1,5 +1,5 @@
 // Mission cards: a brief with hard requirements, then free scoring on four axes against the spread of
-// reference designs built from the lab inventory (js/data/mission_refs.json, made by tools/mission_refs.mjs).
+// reference designs built from the parts catalog (js/data/mission_refs.json, made by tools/mission_refs.mjs).
 // Any design that meets the brief completes the mission; the histograms show where it sits.
 
 // Checks a separate PDB or an info note can resolve do not block a mission (same rule as the assistant).

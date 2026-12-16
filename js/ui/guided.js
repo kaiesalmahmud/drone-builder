@@ -67,12 +67,12 @@ function render(ctx) {
     body.append(h('h3', {}, 'Builds that fit'));
     if (!st.result) {
       const bar = h('div', { class: 'progress' }, h('i'));
-      body.append(h('p', { class: 'gd-p' }, 'Trying every lab frame, motor, prop and battery size…'), bar);
+      body.append(h('p', { class: 'gd-p' }, 'Trying every frame, motor, prop and battery size in the catalog…'), bar);
       suggestBuilds({ ...ctx.state.build.mission }, ctx.state.build, (f) => { bar.firstChild.style.width = `${(f * 100).toFixed(0)}%`; })
         .then((r) => { if (!st) return; st.result = r; render(ctx); });
     } else {
       const r = st.result, ms = ctx.state.build.mission;
-      body.append(h('p', { class: 'gd-p' }, r.picks.length ? `${r.viable} of ${r.evaluated} combinations pass every check${r.meets ? `; ${r.meets} reach ${ms.endurance_min} min` : `, but none reach ${ms.endurance_min} min: the closest are below`}.` : 'Nothing in the lab inventory passes every check for these goals. Try a lighter payload, a shorter flight time or another purpose.'));
+      body.append(h('p', { class: 'gd-p' }, r.picks.length ? `${r.viable} of ${r.evaluated} combinations pass every check${r.meets ? `; ${r.meets} reach ${ms.endurance_min} min` : `, but none reach ${ms.endurance_min} min: the closest are below`}.` : 'Nothing in the parts catalog passes every check for these goals. Try a lighter payload, a shorter flight time or another purpose.'));
       for (const p of r.picks) {
         const m = p.c.m;
         body.append(h('div', { class: 'pick' }, h('div', { class: 'pick-tag' }, p.tag),

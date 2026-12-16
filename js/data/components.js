@@ -1,4 +1,4 @@
-// Component database for the lab's drones.
+// Component database: real parts with specs, list prices and sources.
 // Every record carries `conf` (H = manufacturer, M = reseller/3rd party, L = inferred/estimated,
 // GAP = unknown, placeholder value) and `src`. Fields listed in `unverified` are shown greyed in the UI.
 // Units: mass in grams, lengths in mm unless the key says otherwise.
@@ -36,7 +36,7 @@ export const FRAMES = {
     wheelbase: 550, armTube: 16, armWall: 1, hubDia: 190, plateThk: 2,
     mass_g: 630, mtow_g: 3500, maxCells: 6, gearHeight: 260, gearSpread: 240, price: 99, conf: 'M',
     unverified: ['mass_g', 'armTube', 'mtow_g', 'hubDia'],
-    notes: 'No "ZD550 Pro" listing found at rc-wing; values are the generic ZD550. Measure the lab unit.',
+    notes: 'No "ZD550 Pro" listing found at rc-wing; values are the generic ZD550. Measure your unit.',
     src: 'https://robocraze.com/products/lji-zd550-3k-full-carbon-fiber-fpv-foldable-quadcopter-frame-kit',
   },
   custom: {
@@ -161,7 +161,7 @@ export const ADAPTERS = {
 // Power distribution / sensing options.
 export const PDBS = {
   kore: { id: 'kore', name: 'CubePilot Kore carrier', iCont: 140, iSurge: 280, cells: [2, 12], mass_g: 60, connector: null, price: 300, conf: 'H', unverified: ['mass_g'], src: 'https://docs.cubepilot.org/carrier-boards/kore-carrier-board.md' },
-  pm07: { id: 'pm07', name: 'Holybro PM07', iCont: 90, iSurge: 140, cells: [2, 12], mass_g: 40.3, connectorA: 30, price: 44, conf: 'H', src: 'https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide', notes: 'BOM says 14S; Holybro docs say 2–12S. Pre-soldered XT60 is 30 A continuous.' },
+  pm07: { id: 'pm07', name: 'Holybro PM07', iCont: 90, iSurge: 140, cells: [2, 12], mass_g: 40.3, connectorA: 30, price: 44, conf: 'H', src: 'https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide', notes: 'Holybro docs say 2–12S. Pre-soldered XT60 is 30 A continuous.' },
 };
 
 // Avionics & accessories. pos: [x right, y up, z back] in mm relative to frame hub top-center.
@@ -198,28 +198,29 @@ export const MATERIALS = {
   tpu: { name: 'TPU 95A', rho: 1.22, uts: 30, zFactor: 0.8, E: 0.026, hdt: 60, color: 0xff5a36, note: 'Dampers, bumpers', unverified: ['uts', 'hdt'] },
 };
 
-// Lab presets reconstructed from "Lab Equipment List(Drones).csv".
+// Example drones. Several carry real-world mistakes for the checks to catch: legacy M3 prop adapters,
+// an unsupported motor/prop pairing and an overloaded power board.
 export const PRESETS = {
   octo: {
-    name: 'Octacopter:01 (D130 X8)', frameId: 'd130x8', motorId: 'KDE5215XF-330', escId: 'KDE-UAS75HVC',
+    name: 'Coaxial X8 octocopter (D130)', frameId: 'd130x8', motorId: 'KDE5215XF-330', escId: 'KDE-UAS75HVC',
     propId: 'KDE-CF215-TP', adapterId: 'KDE-TPA-ML', bladeScrew: 'M4', pdb: 'kore',
     battery: { chem: 'lipo', cells: 4, capacity: 22000, packs: 2, cRating: 25 },
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 1, ruko: 0 },
   },
   hex: {
-    name: 'Mid Hexacopter:01 (Tarot X6)', frameId: 'tarotx6', motorId: 'KDE4215XF-465', escId: 'KDEXF-UAS55',
+    name: 'Mid-size hexacopter (Tarot X6)', frameId: 'tarotx6', motorId: 'KDE4215XF-465', escId: 'KDEXF-UAS55',
     propId: 'KDE-CF185-DP', adapterId: 'KDE-DPA-ML', bladeScrew: 'M4', pdb: 'kore',
     battery: { chem: 'lipo', cells: 6, capacity: 22000, packs: 1, cRating: 25 },
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 0, ruko: 0 },
   },
   quad: {
-    name: 'Mid Quadcopter:01 (Tarot X4)', frameId: 'tarotx4', motorId: 'KDE4215XF-465', escId: 'KDEXF-UAS55',
+    name: 'Mid-size quadcopter (Tarot X4)', frameId: 'tarotx4', motorId: 'KDE4215XF-465', escId: 'KDEXF-UAS55',
     propId: 'KDE-CF185-DP', adapterId: 'KDE-DPA-ML', bladeScrew: 'M4', pdb: 'kore',
     battery: { chem: 'lipo', cells: 6, capacity: 16000, packs: 1, cRating: 25 },
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 0, ruko: 0 },
   },
   small: {
-    name: 'Small Quadcopter:01 (ZD550)', frameId: 'zd550', motorId: 'KDE2814XF-515', escId: 'KDEXF-UAS35',
+    name: 'Small quadcopter (ZD550)', frameId: 'zd550', motorId: 'KDE2814XF-515', escId: 'KDEXF-UAS35',
     propId: 'KDE-CF125-TP', adapterId: 'KDE-TPA-ML', bladeScrew: 'M3', pdb: 'pm07',
     battery: { chem: 'lipo', cells: 4, capacity: 5000, packs: 1, cRating: 30 },
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 0, ruko: 0 },
@@ -231,7 +232,7 @@ export const PRESETS = {
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 1, ruko: 0 },
   },
   heavyBad: {
-    name: 'Heavy-lift as ordered (7215 + CF215-DP)', frameId: 'd130x8', motorId: 'KDE7215XF-135', escId: 'KDE-UAS95HVC',
+    name: 'Heavy-lift X8, mismatched props (7215 + CF215-DP)', frameId: 'd130x8', motorId: 'KDE7215XF-135', escId: 'KDE-UAS95HVC',
     propId: 'KDE-CF215-DP', adapterId: 'KDE-DPA-ML-M4', bladeScrew: 'M4', pdb: 'kore',
     battery: { chem: 'lipo', cells: 12, capacity: 16000, packs: 2, cRating: 25 },
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 1, ruko: 0 },

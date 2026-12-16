@@ -1,5 +1,5 @@
 // Trade-off engine: "what if I swap this part?" comparisons, one-click fixes for checks, and the
-// mission-driven design assistant that searches the lab inventory.
+// mission-driven design assistant that searches the parts catalog.
 import { FRAMES, LAYOUTS, MOTORS, PROPS, ESCS, PDBS, AVIONICS } from '../data/components.js';
 import { getTables, tablesFor } from '../physics/propulsion.js';
 import { fullAnalysis, metricsOf } from '../pipeline.js';

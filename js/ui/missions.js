@@ -21,7 +21,7 @@ export function openMissions(ctx) {
   ov.onclick = (e) => { if (e.target === ov) close(); };
   ov.append(h('div', { class: 'ms-wrap', role: 'dialog', 'aria-label': 'Missions' },
     h('div', { class: 'ms-head' }, h('div', {}, h('div', { class: 'wl-kicker' }, 'Missions'), h('h2', {}, 'Design to a brief'),
-      h('p', {}, 'Each mission is a real-world brief. Any design that meets it completes the mission; then you see how yours compares with the reference designs the lab\'s parts allow, on cost, weight, flight time and power margin.')),
+      h('p', {}, 'Each mission is a real-world brief. Any design that meets it completes the mission; then you see how yours compares with the reference designs the parts catalog allows, on cost, weight, flight time and power margin.')),
     h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '✕')),
     challengeBlock(ctx, rec, close),
     h('div', { class: 'ms-grid' }, ...MISSIONS.map((m) => {
@@ -121,7 +121,7 @@ function showResults(ctx, m, st, R, prev) {
   const sheet = h('div', { class: 'sheet ms-results', role: 'dialog', 'aria-label': 'Mission results' },
     h('div', { class: 'sheet-bar' }, h('span', {}, 'Mission results'), h('button', { class: 'x', 'aria-label': 'Close', onclick: closeResults }, '✕')),
     h('div', { class: 'sheet-body' },
-      h('div', { class: 'ms-done' }, h('span', {}, m.icon), h('div', {}, h('b', {}, `${m.title}: brief met`), h('p', {}, R.n ? `${R.n} reference designs from the lab inventory also meet this brief (searched ${R.evaluated} combinations). Each dot is one of them; the marker is yours${prev && Object.keys(prev).length ? ', the ring is your previous best' : ''}.` : 'Your design meets the brief.'))),
+      h('div', { class: 'ms-done' }, h('span', {}, m.icon), h('div', {}, h('b', {}, `${m.title}: brief met`), h('p', {}, R.n ? `${R.n} reference designs from the parts catalog also meet this brief (searched ${R.evaluated} combinations). Each dot is one of them; the marker is yours${prev && Object.keys(prev).length ? ', the ring is your previous best' : ''}.` : 'Your design meets the brief.'))),
       ...rows,
       h('p', { class: 'ms-note' }, 'There is no single winner: the cheapest design is rarely the longest-flying. Pick the trade-off the client would want.'),
       R.best && Object.keys(R.best).length ? h('div', { class: 'ms-ref' }, h('span', {}, 'Study a reference design:'), refPick,

@@ -1,6 +1,6 @@
-# Lab Drone Builder
+# Drone Builder
 
-A browser-based custom multirotor builder and flight simulator built around the lab's actual component list. No build step and no internet access needed. three.js r170 is vendored locally.
+A browser-based custom multirotor builder, course and flight simulator, built on a catalog of real parts: KDE Direct motors and props with dynamometer data, common frames, CubePilot avionics and power boards. No build step and no internet access needed. three.js r170 is vendored locally.
 
 ## Run
 
@@ -10,14 +10,14 @@ Any static file server works, since there is nothing to build or install:
 git clone https://github.com/kaiesalmahmud/drone-builder.git
 cd drone-builder
 python3 -m http.server 8765
-# open http://127.0.0.1:8765          (append #octo #hex #quad #small #heavy #heavyBad to load a lab preset)
+# open http://127.0.0.1:8765          (append #octo #hex #quad #small #heavy #heavyBad to open an example drone)
 ```
 
 ## What it does
 
 **New in v2 — learn to build a drone.** First-time visitors see a welcome screen. From there:
 * The **🎓 Learn** mode is a 13-lesson course, from mission requirements to first flight, worked on your live build. It explains what each part does, why you need it, and the trade-offs, with 3D highlighting, experiments and quizzes.
-* The **design assistant** suggests complete builds from the lab inventory for a payload and flight-time target.
+* The **design assistant** suggests complete builds from the parts catalog for a payload and flight-time target.
 * Every builder section has a **Why?** guide.
 * Every check explains why it matters and how to fix it, often with one click.
 
@@ -46,12 +46,12 @@ python3 -m http.server 8765
 * **Responsive layout:** below 1280 px the results become a slide-in panel (the "Results" button shows a status dot). Below 840 px the parts panel slides in too and the chart drawer is hidden.
 
 **v3.3: build → predict → fly → fail cheaply** (no points, streaks or leaderboards: feedback only)
-* **Missions** (start screen, File menu, end of the course): six briefs, from "First trainer" to "Fail-safe delivery". A live bar tracks the brief. On submit, each axis (cost, weight, flight time, power margin) is shown as one dot per reference design from the lab inventory, with your marker and previous best. You can load the cheapest, lightest, longest-flying or most powerful reference design to study it. References come from `node tools/mission_refs.mjs` (about 2 min) → `js/data/mission_refs.json`.
+* **Missions** (start screen, File menu, end of the course): six briefs, from "First trainer" to "Fail-safe delivery". A live bar tracks the brief. On submit, each axis (cost, weight, flight time, power margin) is shown as one dot per reference design from the parts catalog, with your marker and previous best. You can load the cheapest, lightest, longest-flying or most powerful reference design to study it. References come from `node tools/mission_refs.mjs` (about 2 min) → `js/data/mission_refs.json`.
 * **Lesson puzzles** in six lessons (props, motors, battery, ESCs, balance, redundancy): each starts from a broken build and unlocks one control, and solving it explains the physics. Your own build comes back afterwards.
 * **Predict, then fly:** before flying a changed design, guess whether it hovers and how long it flies, then see the simulation beside your guess. Guesses are kept locally to show whether your intuition is improving. It can be turned off from the card.
 * **Crash report and replay:** after a crash, a card explains the likely cause from the flight record, the sim events and the design checks (for example, a motor failure on a layout that can't survive one, battery cut-off, thrust limit, hard landing or tip-over). It offers a slow-motion replay of the last 5 s, flying again, or going back to the build.
 * **Milestones:** one-time notes for a first hover, a survived motor failure, fixing a build until it passes every check, a completed mission, an accurate guess and finishing the course. Each links to its lesson and is listed in the course panel.
-* **Command palette** (Ctrl+K / ⌘K): actions, settings tabs, lab drones, lessons, missions, "explain this number" and every part.
+* **Command palette** (Ctrl+K / ⌘K): actions, settings tabs, example drones, lessons, missions, "explain this number" and every part.
 * **Touch sticks** in Fly mode on phones and tablets, with Arm, Reset and Camera buttons. The left stick springs to "hold height" in assisted modes and stays put as the throttle in Manual.
 * New autofix "Choose a high-enough C rating". Tests: `tests/checks.test.js` now asserts preset verdicts, controllability, purpose grading and each failure mode; `tests/fun.test.js` keeps missions and puzzles solvable.
 
@@ -64,8 +64,8 @@ python3 -m http.server 8765
   * Overloaded motors and ESCs glow, from the full-throttle checks in Build and from a slow thermal estimate in Fly. Hovering a glowing part says why.
   * All of it is off under reduced motion.
 * **Sharing:** opening a share link or a gallery design no longer replaces your work. Your own build is stashed, and a banner offers "Back to my build" (it survives reloads). File → Share image makes a 1200×630 PNG card (render, verdict, four numbers); on phones it opens the share sheet.
-* **Gallery** (File menu, start screen, Ctrl+K): the lab's drones, the longest-flying reference design for each brief, and moderated community designs from `community/gallery.json`. The community section is empty until real submissions arrive.
-* **Monthly challenge** at the top of Missions, from `community/challenges.json`. It uses the mission format plus optional altitude and temperature. The file is validated on load. `node tools/mission_refs.mjs <id>` recomputes one brief's reference designs and warns if a brief cannot be met with the lab's parts.
+* **Gallery** (File menu, start screen, Ctrl+K): the example drones, the longest-flying reference design for each brief, and moderated community designs from `community/gallery.json`. The community section is empty until real submissions arrive.
+* **Monthly challenge** at the top of Missions, from `community/challenges.json`. It uses the mission format plus optional altitude and temperature. The file is validated on load. `node tools/mission_refs.mjs <id>` recomputes one brief's reference designs and warns if a brief cannot be met with the catalog's parts.
 * **About, privacy and credits** (File menu, start screen): where numbers come from, the safety notes, a privacy statement (no cookies, analytics or third-party requests; everything stays in local storage), a "Clear my data" button, trademark and three.js credits.
 * **Launch plumbing:**
   * The 3D view stops drawing when nothing moves and after 30 s without input, which saves battery.
@@ -79,7 +79,7 @@ python3 -m http.server 8765
 3. `repo` in `js/config.js` is set to this repository's URL (change it if you fork). It turns on gallery submissions and "wrong?" links on part cards. Both go to prefilled issues using the forms in `.github/ISSUE_TEMPLATE/`.
 4. After adding or removing modules or editing the importmap, run `node tools/site.mjs`. It regenerates the modulepreload list and `_headers` (a strict CSP for Cloudflare Pages or Netlify; GitHub Pages ignores it). `node tools/serve.mjs` previews the site with those production headers on port 8766.
 5. Each month, add a challenge to `community/challenges.json` and run `node tools/mission_refs.mjs <its id>`. To add a gallery design, copy the share code from a submission issue into `community/gallery.json`.
-6. Before launch: a short user test (about five beginners and five lab engineers).
+6. Before launch: a short user test (about five beginners and five experienced builders).
 
 See `docs/REVIEW.md` for the design review behind these changes.
 

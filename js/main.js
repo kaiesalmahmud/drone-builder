@@ -1,4 +1,4 @@
-// Lab Drone Builder — application controller.
+// Drone Builder — application controller.
 import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
@@ -461,7 +461,7 @@ function showTooltip(hit) {
 function wireTopbar() {
   const pre = $('#preset');
   for (const o of presetOptions()) pre.append(h('option', { value: o.value }, o.label));
-  pre.append(h('option', { value: '', disabled: true, selected: true }, 'Open a lab drone…'));
+  pre.append(h('option', { value: '', disabled: true, selected: true }, 'Open an example drone…'));
   pre.onchange = () => { if (!pre.value) return; ctx.applyBuild(defaultBuild(pre.value), PRESETS[pre.value].name); pre.value = ''; };
   $('#btnHome').onclick = () => showWelcome();
   $('#buildName').onchange = (e) => ctx.set((B) => { B.name = e.target.value; });
@@ -671,13 +671,13 @@ function showWelcome() {
   });
   const doneN = Object.keys(learnProgress.done).length;
   w.append(h('div', { class: 'wl' },
-    h('div', { class: 'wl-hero' }, h('div', { class: 'wl-kicker' }, 'Lab Drone Builder'), h('h1', {}, 'Design, understand and fly', h('br'), 'custom multirotors'), h('p', {}, 'Every number comes from the lab\'s real parts: KDE dynamometer data, manufacturer specs and published research. Change a part and see why it matters.')),
+    h('div', { class: 'wl-hero' }, h('div', { class: 'wl-kicker' }, 'Drone Builder'), h('h1', {}, 'Design, understand and fly', h('br'), 'custom multirotors'), h('p', {}, 'Every number comes from real parts: KDE dynamometer data, manufacturer specs and published research. Change a part and see why it matters.')),
     h('div', { class: 'wl-grid' },
       h('button', { class: 'wcard hero', onclick: () => { close(); goLesson(ctx, doneN && doneN < LESSONS.length ? learnProgress.lesson : 0); setMode('learn'); } }, h('span', { class: 'wi' }, '🎓'), h('b', {}, doneN ? 'Continue the course' : 'Learn to build a drone'), h('span', {}, `${LESSONS.length} short lessons from mission to first flight: what each part does, why you need it and the trade-offs. ${doneN ? `${doneN}/${LESSONS.length} done.` : ''}`)),
-      h('button', { class: 'wcard', onclick: () => { close(); openGuided(ctx); } }, h('span', { class: 'wi' }, '✦'), h('b', {}, 'Guided build'), h('span', {}, 'Answer four questions (what it\'s for, size, payload, flight time). Get a working drone from the lab\'s parts, then explore it.')),
+      h('button', { class: 'wcard', onclick: () => { close(); openGuided(ctx); } }, h('span', { class: 'wi' }, '✦'), h('b', {}, 'Guided build'), h('span', {}, 'Answer four questions (what it\'s for, size, payload, flight time). Get a working drone from real parts, then explore it.')),
       h('button', { class: 'wcard', onclick: () => { close(); setMode('build'); } }, h('span', { class: 'wi' }, '🛠'), h('b', {}, 'Open the builder'), h('span', {}, 'Go straight to the full builder with live checks, charts, printed parts and exports.'))),
-    h('button', { class: 'wcard wide', onclick: () => { close(); openMissions(ctx); } }, h('span', { class: 'wi' }, '🏁'), h('div', {}, h('b', {}, 'Missions'), h('span', {}, ' Design to a real brief (a backpack mapper, a fail-safe delivery drone…) and see how your design compares with the lab\'s reference designs.'))),
-    h('div', { class: 'wl-sub' }, 'Or open one of the lab\'s drones'), h('div', { class: 'wl-presets' }, ...presets),
+    h('button', { class: 'wcard wide', onclick: () => { close(); openMissions(ctx); } }, h('span', { class: 'wi' }, '🏁'), h('div', {}, h('b', {}, 'Missions'), h('span', {}, ' Design to a real brief (a backpack mapper, a fail-safe delivery drone…) and see how your design compares with the reference designs.'))),
+    h('div', { class: 'wl-sub' }, 'Or start from an example drone'), h('div', { class: 'wl-presets' }, ...presets),
     h('button', { class: 'linkbtn wl-gallery', onclick: () => { close(); openGallery(ctx); } }, 'Browse the gallery: reference designs and community builds →'),
     h('div', { class: 'wl-foot' }, h('button', { class: 'linkbtn', onclick: () => { close(); openAbout(ctx); } }, 'About · privacy · credits'), h('span', {}, 'Estimates only: verify on the bench before flying.')),
     h('button', { class: 'wl-close', onclick: close }, 'Close ✕')));

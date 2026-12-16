@@ -25,7 +25,7 @@ export function drawShareCard(canvas, info) {
   g.fillStyle = '#121822'; g.fillRect(660, 0, W - 660, H);
   const X = 690, MW = W - X - 40, font = 'Inter, "Segoe UI", system-ui, sans-serif';
   g.textBaseline = 'alphabetic';
-  g.fillStyle = '#a78bfa'; g.font = `700 18px ${font}`; g.fillText('LAB DRONE BUILDER', X, 70);
+  g.fillStyle = '#a78bfa'; g.font = `700 18px ${font}`; g.fillText('DRONE BUILDER', X, 70);
   g.fillStyle = '#eef3fa'; g.font = `700 40px ${font}`; let y = wrap(g, info.name || 'Untitled drone', X, 122, MW, 46, 2);
   g.fillStyle = '#8b97a9'; g.font = `400 20px ${font}`; y = wrap(g, info.purpose, X, y + 2, MW, 26, 1);
   // verdict pill

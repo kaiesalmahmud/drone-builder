@@ -56,7 +56,7 @@ export const GUIDE = {
       ['Larger diameter', 'Much more efficient and quieter.', 'Needs a bigger frame and lower-Kv motor, responds more slowly, higher tip speed.'],
       ['3 blades vs 2', 'More thrust per diameter, smoother.', 'A few % less efficient, more expensive.'],
     ],
-    mistakes: ['Mixing up CW and CCW props.', 'Using M3 adapters with M4 blades (a real issue in this lab\'s BOM).', 'Skipping balancing, which shows up as vibration.'],
+    mistakes: ['Mixing up CW and CCW props.', 'Using M3 adapters with M4 blades (several of the example drones make this mistake).', 'Skipping balancing, which shows up as vibration.'],
   },
   adapter: {
     name: 'Prop adapter', icon: '⊕', need: 'essential', tab: 'propulsion',
@@ -241,7 +241,7 @@ export const LESSONS = [
   {
     id: 'mission', title: 'Start from the mission', icon: '◎', slots: ['payload'], chart: 'mass', mission: true,
     body: `<p>Every design starts with <b>what the drone has to do</b>: how much it carries, for how long, how far, and in what wind.</p>
-<p>Set your mission below. The <b>design assistant</b> searches the lab's inventory (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
+<p>Set your mission below. The <b>design assistant</b> searches the parts catalog (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
 <p>It is fine to start from a suggestion. The lessons that follow explain <i>why</i> each part was chosen and what changing it would do.</p>`,
     takeaways: ['Payload and endurance drive everything else.', 'The heaviest part, the battery, is chosen last, once efficiency is known.'],
     quiz: [{ q: 'You double the payload. What happens to the motors?', o: ['Nothing, they are already strong enough', 'They must make more thrust, so they run at higher throttle and draw more current', 'They spin slower'], a: 1, why: 'More weight means more hover thrust. Throttle, current and power all rise, flight time drops, and control headroom shrinks.' }],
@@ -251,7 +251,7 @@ export const LESSONS = [
     body: `<p>The frame decides <b>how big your props can be</b> and <b>how many rotors</b> you have.</p>
 <p>A prop must fit between its neighbours. Its maximum diameter is about <code>sin(180°/arms) × wheelbase</code>, so a 960 mm quad fits up to ~26" props but a 960 mm hexa only ~19".</p>
 <p>More arms add redundancy. The chart below shows what happens to control when each motor fails in <i>your</i> current build.</p>
-<p>Use the comparison table to see the same propulsion moved onto each lab frame. Notice which ones fail the tip-clearance check.</p>`,
+<p>Use the comparison table to see the same propulsion moved onto each frame in the catalog. Notice which ones fail the tip-clearance check.</p>`,
     takeaways: ['Bigger wheelbase → bigger props → more efficiency.', 'Quads are efficient but have no motor-out tolerance.', 'X8 coaxial = octo redundancy in a quad footprint, at ~15–25% efficiency cost.'],
     quiz: [{ q: 'Why might you pick a coaxial X8 over a flat octo?', o: ['It is more efficient', 'It is compact while keeping motor redundancy', 'It needs fewer ESCs'], a: 1, why: 'An X8 has 8 motors in a 4-arm footprint. It is less efficient because the lower props sit in the upper props\' wake.' }],
   },
@@ -285,7 +285,7 @@ export const LESSONS = [
     id: 'power', title: 'ESCs & power distribution', icon: '⚡', slots: ['esc', 'pdb'], tab: 'propulsion', compare: 'esc', chart: 'thrust',
     body: `<p>Each <b>ESC</b> carries one motor's full current. Rule of thumb: continuous rating ≥ <b>1.2×</b> the motor's full-throttle current at full charge, with airflow over the ESC.</p>
 <p>The <b>power module</b> measures voltage and current so the flight controller knows how much energy remains. Battery failsafes depend on it. On a heavy drone the full current can be 300–400 A. That is more than an integrated carrier can carry, so a separate high-current distribution board feeds the ESCs.</p>
-<p>The table compares the lab's ESCs on your build.</p>`,
+<p>The table compares the catalog's ESCs on your build.</p>`,
     takeaways: ['ESC ≥ 1.2× motor current.', 'The power path must carry the sum of all motors.', 'Calibrate current sensing for reliable battery failsafes.'],
     quiz: [{ q: 'Max motor current is 50 A at full charge. Smallest suitable ESC?', o: ['35 A', '55 A', '75 A'], a: 2, why: '1.2 × 50 = 60 A, so the 75 A ESC. A 55 A ESC would run at 91% of rating.' }],
   },

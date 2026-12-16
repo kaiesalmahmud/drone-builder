@@ -1,5 +1,5 @@
 {
-  "about": "One design brief per month, shown at the top of Missions. Same format as the missions in js/data/missions.js: req is a list of [metric, op, value, label] with metric one of auw (kg), endurance (min), tw, hover (%), size (frame mm), motorout (1 = survives any single failure), checks (blocking problems), cost ($); op one of <=, >=, ==. Optional env sets altitude (alt_m) and temperature (temp_C). After editing, run: node tools/mission_refs.mjs (it also proves each brief can be met with the lab's parts).",
+  "about": "One design brief per month, shown at the top of Missions. Same format as the missions in js/data/missions.js: req is a list of [metric, op, value, label] with metric one of auw (kg), endurance (min), tw, hover (%), size (frame mm), motorout (1 = survives any single failure), checks (blocking problems), cost ($); op one of <=, >=, ==. Optional env sets altitude (alt_m) and temperature (temp_C). After editing, run: node tools/mission_refs.mjs (it also proves each brief can be met with the catalog's parts).",
   "challenges": [
     { "month": "2026-12", "id": "c2026-12", "icon": "🏔", "title": "Mountain rescue", "level": 3, "purpose": "heavy", "payload_g": 1500,
       "env": { "alt_m": 2500, "temp_C": -5 },

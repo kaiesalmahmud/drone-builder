@@ -15,7 +15,7 @@ export function fullAnalysis(build, { discharge = true } = {}) {
   return { a, printed, checks, wiring };
 }
 
-// Hardware cost estimate in USD. Known list prices plus an estimate for the battery (not in the lab BOM),
+// Hardware cost estimate in USD. Known list prices plus an estimate for the battery (the catalog has no specific packs),
 // at ~$0.80/Wh for LiPo (L).
 export function costEstimate(a, printed) {
   const rows = bomRows(a, printed);

@@ -1,5 +1,5 @@
 // Battery pack model: OCV(SoC) curve + series R0 + one RC branch (Thevenin), per cell, scaled to S×P.
-// Coefficients are lab-default estimates (confidence L) and should be refit from logged discharges.
+// Coefficients are default estimates (confidence L) and should be refit from logged discharges.
 import { CHEMISTRY } from '../data/components.js';
 import { interp } from './math.js';
 

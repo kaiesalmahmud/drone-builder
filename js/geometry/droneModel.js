@@ -243,7 +243,7 @@ export function buildDroneModel(a, printedMeshes = []) {
   const lbl = labelTexture([`${pack.S}S${pack.P > 1 ? pack.P + 'P' : ''} ${Math.round(pack.capAh / pack.P * 1000)} mAh`, `${pack.chem.name} · ${pack.cRating}C · ${pack.Wh.toFixed(0)} Wh`, `${(pack.mass_g / 1000).toFixed(2)} kg (est.)`]);
   const bmat = [M.shrink, M.shrink, new THREE.MeshStandardMaterial({ map: lbl, roughness: 0.6 }), M.shrink, M.shrink, M.shrink];
   const bat = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bl, 3, Math.min(0.006, bh / 4)), bmat);
-  bat.position.y = batY; tag(bat, { slot: 'battery', title: `Battery ${pack.S}S ${Math.round(pack.capAh * 1000)} mAh`, mass: Math.round(pack.mass_g), conf: 'L', notes: 'Mass estimated from Wh (no battery in lab BOM). Enter the real pack mass.' });
+  bat.position.y = batY; tag(bat, { slot: 'battery', title: `Battery ${pack.S}S ${Math.round(pack.capAh * 1000)} mAh`, mass: Math.round(pack.mass_g), conf: 'L', notes: 'Mass estimated from the pack energy (Wh). Enter the real pack mass.' });
   addPart(bat, new THREE.Vector3(0, -0.2, 0));
   const strap = new THREE.Mesh(new THREE.BoxGeometry(bw * 1.04, bh * 1.04, 0.02), new THREE.MeshStandardMaterial({ color: 0xd33, roughness: 0.8 }));
   strap.position.y = batY; tag(strap, { slot: 'battery', title: 'Battery strap' }); addPart(strap, new THREE.Vector3(0, -0.2, 0));

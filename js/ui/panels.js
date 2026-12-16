@@ -112,7 +112,7 @@ export function renderLeft(ctx, tab) {
     const bt = b.battery, pk = ctx.analysis?.r?.pack;
     const upd = (k) => (v) => set((B) => { B.battery[k] = v; });
     el.push(h('div', { class: 'sec' }, head(ctx, 'Battery', 'battery'),
-      h('div', { class: 'note warn' }, 'No batteries are in the lab BOM. Enter the real packs; mass is estimated from energy unless you override it.'),
+      h('div', { class: 'note warn' }, 'The catalog has no specific battery packs. Enter yours; mass is estimated from energy unless you override it.'),
       field('Chemistry', select(bt.chem, Object.entries(CHEMISTRY).map(([k, c]) => ({ value: k, label: c.name })), upd('chem'))),
       field('Cells (S)', range(bt.cells, { min: 2, max: 14 }, (v) => set((B) => { B.battery.cells = v; }, { live: true }), () => set(() => {}))),
       field('Capacity mAh', range(bt.capacity, { min: 1000, max: 32000, step: 500 }, (v) => set((B) => { B.battery.capacity = v; }, { live: true }), () => set(() => {}))),

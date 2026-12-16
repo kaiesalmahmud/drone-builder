@@ -1,5 +1,5 @@
-// Builds js/data/mission_refs.json: for every mission, the scores of all reference designs from the lab
-// inventory (frame × KDE-tested motor/prop/voltage × battery size) that meet the brief, plus the best
+// Builds js/data/mission_refs.json: for every mission, the scores of all reference designs from the parts
+// catalog (frame × KDE-tested motor/prop/voltage × battery size) that meet the brief, plus the best
 // design on each axis. Run after changing parts or missions:  node tools/mission_refs.mjs
 // Only some briefs (keeps the rest of the file):              node tools/mission_refs.mjs c2027-01 trainer
 import fs from 'node:fs';
@@ -55,7 +55,7 @@ for (const ms of [...MISSIONS, ...CHALLENGES].filter((m) => !only.length || only
     if (sorted[0]) ref.best[ax.k] = sorted[0].b;
   }
   out.missions[ms.id] = ref;
-  if (!rows.length) console.warn(`WARNING: no reference design meets “${ms.title}”; the brief cannot be met with the lab's parts.`);
+  if (!rows.length) console.warn(`WARNING: no reference design meets “${ms.title}”; the brief cannot be met with the catalog's parts.`);
   console.log(`${ms.id.padEnd(9)} ${String(rows.length).padStart(4)} designs meet the brief (of ${evaluated} tried) in ${((Date.now() - t0) / 1000).toFixed(1)} s` +
     (rows.length ? ` · cost $${Math.min(...ref.cost)}–${Math.max(...ref.cost)} · time ${Math.min(...ref.endurance)}–${Math.max(...ref.endurance)} min` : ''));
 }

@@ -1,5 +1,5 @@
 // Design-check regression tests. Run: node tests/checks.test.js  (prints PASS/FAIL lines, exit code 1 on failure)
-// Expected failures on the lab presets are research findings (see docs/research/custom-drone-builder-simulator.md):
+// Expected failures on the example drones are the real-world mistakes they carry (see docs/research/custom-drone-builder-simulator.md):
 // legacy M3 prop adapters with current M4 blades, the unsupported 7215 + CF215-DP pairing, and high
 // full-throttle currents through the Kore carrier.
 import fs from 'node:fs';

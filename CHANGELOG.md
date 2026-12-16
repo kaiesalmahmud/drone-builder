@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.5.0 (2026-12-16)
+* A standalone tool: renamed from "Lab Drone Builder" to **Drone Builder**, with no references to a particular lab.
+* The preset drones are now **example drones** with descriptive names, for example "Coaxial X8 octocopter (D130)". Several still carry real-world mistakes for the checks to catch.
+* The design assistant, missions and gallery describe their search space as the parts catalog.
+* New share image (`assets/social.png`).
+
 ## 3.4.1 (2026-12-16)
 * Source published on GitHub. Code under MIT, data and docs under CC BY 4.0.
 * Gallery submissions and "wrong?" links on part cards now open prefilled GitHub issues.
@@ -10,7 +16,7 @@
 * Flight drills: hover box, circuit, figure eight, precision landing, with time and battery used per run.
 * Prop wash, motor sound (muted by default), heat glow on overloaded parts, animated metric changes.
 * Shared links and gallery designs open as a copy; "Back to my build" banner. PNG share card.
-* Gallery (lab, computed reference and community designs) and a monthly challenge.
+* Gallery (example, computed reference and community designs) and a monthly challenge.
 * About, privacy and credits; "Clear my data".
 * Strict CSP (`_headers`), module preloading, idle rendering, WebGL context-loss recovery, safety notes on exports, GitHub issue forms.
 * Fix: stray "null" in the verdict when a build had only cautions.

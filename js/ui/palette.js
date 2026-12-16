@@ -13,7 +13,7 @@ function commands(ctx) {
   for (const [m, l] of [['learn', 'Learn: the course'], ['build', 'Build'], ['analyze', 'Analyze: sweep and compare'], ['fly', 'Fly in the simulator']]) add('Go to', l, () => ctx.goMode(m));
   add('Do', 'Guided build', () => ctx.openGuided());
   add('Do', 'Missions', () => ctx.openMissions());
-  add('Do', 'Gallery: lab, reference and community designs', () => ctx.openGallery());
+  add('Do', 'Gallery: example, reference and community designs', () => ctx.openGallery());
   add('Do', 'Share image (.png card)', () => document.querySelector('#actCard').click());
   add('Do', 'Copy share link', () => document.querySelector('#actShare').click());
   add('Do', 'Save build file', () => document.querySelector('#actSave').click());
@@ -25,7 +25,7 @@ function commands(ctx) {
   add('Do', 'Start screen', () => document.querySelector('#btnHome').click());
   add('Do', 'About, privacy and credits', () => document.querySelector('#actAbout').click());
   for (const t of LEFT_TABS) add('Settings', `${t.label} settings`, () => ctx.goBuild(t.id));
-  for (const [k, p] of Object.entries(PRESETS)) add('Open lab drone', p.name, () => ctx.applyBuild(defaultBuild(k), p.name));
+  for (const [k, p] of Object.entries(PRESETS)) add('Open example drone', p.name, () => ctx.applyBuild(defaultBuild(k), p.name));
   LESSONS.forEach((L) => add('Lesson', L.title, () => ctx.goLessonById(L.id)));
   for (const m of MISSIONS) add('Mission', m.title, () => ctx.openMissions(), m.brief);
   for (const d of DRILLS) add('Fly a drill', d.title, () => ctx.startDrill(d.id), d.brief);
