@@ -27,5 +27,5 @@ body:
     attributes:
       label: Publishing
       options:
-        - label: I made this design and I agree to it being shown publicly in the gallery.
+        - label: I made this design and agree to it being shown publicly in the gallery and shared under CC BY 4.0 (the licence of the community files).
           required: true
