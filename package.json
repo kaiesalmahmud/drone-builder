@@ -1,0 +1,12 @@
+{
+  "name": "drone-builder",
+  "version": "3.4.1",
+  "private": true,
+  "type": "module",
+  "license": "(MIT AND CC-BY-4.0)",
+  "scripts": {
+    "test": "node tools/test.mjs",
+    "site": "node tools/site.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}

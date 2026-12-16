@@ -1,0 +1,12 @@
+# local Node runtime and the three.js link the test runner creates
+.tools/
+node_modules/
+# editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+# test and screenshot output
+*.log
+/out/

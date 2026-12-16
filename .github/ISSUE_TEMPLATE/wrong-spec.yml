@@ -1,0 +1,28 @@
+name: Report a wrong spec
+description: A number for a part looks wrong (mass, current, price, Kv…).
+title: "Wrong spec: "
+labels: ["data"]
+body:
+  - type: input
+    id: part
+    attributes:
+      label: Part
+      description: The part ID as shown in the builder, e.g. KDE4215XF-465.
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Which value is wrong, and what should it be?
+      placeholder: "mass_g: 205, should be 214"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Link to a datasheet, manufacturer page or your own measurement method.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?

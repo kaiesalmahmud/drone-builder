@@ -1,0 +1,31 @@
+name: Gallery submission
+description: Send your design to the community gallery.
+title: "Gallery: "
+labels: ["gallery"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for sharing! The site owner checks each design before it appears in the gallery. Only the design travels in the link; nothing else about you is collected.
+  - type: input
+    id: share-link
+    attributes:
+      label: Share link
+      description: In the builder, File → Copy share link.
+    validations:
+      required: true
+  - type: input
+    id: display-name
+    attributes:
+      label: Name to show (optional)
+      description: Leave empty to appear as anonymous.
+  - type: textarea
+    id: note
+    attributes:
+      label: What is it for, and what did you learn designing it?
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Publishing
+      options:
+        - label: I made this design and I agree to it being shown publicly in the gallery.
+          required: true
