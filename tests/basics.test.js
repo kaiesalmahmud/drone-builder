@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { setTables } from '../js/physics/propulsion.js';
 import { defaultBuild } from '../js/data/components.js';
 import { fullAnalysis, metricsOf } from '../js/pipeline.js';
-import { GUIDE } from '../js/learn/content.js';
+import { GUIDE, GLOSSARY, GLOSS_MATCH, LESSONS } from '../js/learn/content.js';
 import { PARTS, BASICS_STEPS } from '../js/learn/basics.js';
 setTables(JSON.parse(fs.readFileSync(new URL('../js/data/kde_tables.json', import.meta.url))));
 
@@ -32,6 +32,13 @@ ok(series.at(-1).tw < 1, `the largest pack (8×) is too heavy to take off (T/W $
 ok(BASICS_STEPS === 8, 'the landing page promises 8 steps');
 ok(PARTS.every(([k, n, t]) => n && t.length > 30 && GUIDE[k]), 'each part in the parts step has a name, a sentence and a guide entry');
 ok(PARTS.every(([, , t]) => !/\b(ESC|PDB|BEC|GNSS|Kv|DC|PWM|CAN|UART)\b/.test(t.replace('called ESCs', ''))), 'part explanations avoid jargon');
+
+// definitions in the course: every pattern has a short definition, and the lessons actually use them
+ok(GLOSS_MATCH.every(([k]) => GLOSSARY[k]), 'every term pattern has a glossary definition');
+ok(Object.values(GLOSSARY).every(([t, d]) => t && d.length <= 220), 'definitions fit in a tooltip (≤ 220 characters)');
+const plain = (html) => html.replace(/<code>.*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ');
+const defined = LESSONS.map((L) => GLOSS_MATCH.filter(([, re]) => re.test(plain(L.body))).length);
+ok(defined.every((n) => n >= 1), `every lesson gets at least one definition (per lesson: ${defined.join(', ')})`);
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

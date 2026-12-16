@@ -172,7 +172,7 @@ export const GLOSSARY = {
   motorout: ['Motor-out tolerance', 'Whether the drone keeps control after one motor fails. Quads cannot; octos and X8s usually can.'],
   coax: ['Coaxial', 'Two motors on one arm, one above and one below, spinning opposite ways. The lower prop works in the upper prop\'s wake.'],
   mach: ['Tip Mach', 'Prop tip speed ÷ speed of sound. Above ~0.5–0.6 noise and losses rise.'],
-  esc: ['ESC', 'Electronic speed controller: drives one brushless motor.'],
+  esc: ['ESC (speed controller)', 'Electronic speed controller. One per motor: it takes battery power and spins its motor at exactly the speed the flight controller asks for.'],
   bec: ['BEC', 'Battery eliminator circuit: a regulator giving a low-voltage supply from the pack.'],
   pwm: ['PWM / DShot', 'Ways the flight controller sends throttle to ESCs. DShot is digital and can return RPM data; KDE UAS ESCs use PWM.'],
   rtk: ['RTK', 'Real-time kinematic GNSS: centimetre-accurate position using correction data.'],
@@ -181,7 +181,38 @@ export const GLOSSARY = {
   infill: ['Infill', 'Interior fill density of a 3D print. Walls (perimeters) carry most bending loads.'],
   expo: ['MOT_THST_EXPO', 'ArduPilot parameter that linearises the thrust-vs-throttle curve so the control loops behave the same at every throttle.'],
   failsafe: ['Failsafe', 'Automatic action (land / return) when the RC link, battery or GNSS fails.'],
+  // everyday words a newcomer meets in the course
+  fc: ['Flight controller', 'The drone\'s brain: a small computer with motion sensors. Hundreds of times a second it adjusts every motor to keep the drone level and where you want it.'],
+  gnss: ['GNSS / GPS', 'Satellite positioning (GPS and similar systems). With a compass, it lets the drone know where it is, hold its position and fly home.'],
+  pm: ['Power module', 'Sits between the battery and the rest of the drone. It powers the flight controller and measures voltage and current, so the drone knows how much battery is left.'],
+  pdb: ['Power distribution board', 'A board that splits the battery\'s power into one feed per speed controller.'],
+  rc: ['Transmitter and receiver (RC)', 'The handheld controller you fly with is the transmitter. The small radio on the drone that listens to it is the receiver.'],
+  telemetry: ['Telemetry radio', 'A two-way radio link that sends live flight data (battery, position, warnings) to a laptop or tablet on the ground.'],
+  thrust: ['Thrust', 'The push a spinning propeller makes. Pointing up, it is the lift that holds the drone in the air, usually measured in grams or kilograms.'],
+  throttle: ['Throttle', 'How hard the motors are driven, from 0% (off) to 100% (flat out).'],
+  attitude: ['Attitude', 'Which way the drone is tilted (pitch and roll) and which way it faces (yaw).'],
+  brushless: ['Brushless motor', 'The electric motor drones use: efficient and long-lasting, but it needs a speed controller to drive it.'],
+  lipo: ['LiPo battery', 'Lithium-polymer: the usual drone battery, light for the energy it holds. It needs careful charging and storage.'],
+  payload: ['Payload', 'Whatever the drone carries for its job, such as a camera, a sensor or a parcel.'],
+  endurance: ['Endurance', 'How long the drone can fly on one battery.'],
+  dyno: ['Dynamometer (thrust stand)', 'A test rig that measures a motor and propeller\'s thrust, current and power at each throttle. Measured pairs are the most trustworthy.'],
+  ardupilot: ['ArduPilot', 'Free, open-source autopilot software that runs on the flight controller.'],
+  stabilise: ['Stabilisation loop', 'The flight controller\'s cycle of measure, compare and correct that keeps the drone steady.'],
 };
+
+// Where each term appears in lesson and guide text (the first match per lesson gets a definition).
+// Longer phrases first, so "hover throttle" wins over "throttle".
+export const GLOSS_MATCH = [
+  ['tw', /\bthrust[- ]to[- ]weight\b|\bT\/W\b/i], ['hover', /\bhover throttle\b/i], ['auw', /\ball-up weight\b|\bAUW\b/i], ['mtow', /\bMTOW\b/],
+  ['discload', /\bdisc loading\b/i], ['gpw', /\bg\/W\b/], ['dod', /\bdepth of discharge\b/i], ['crate', /\bC[- ]rating\b/i], ['motorout', /\bmotor[- ]out\b|\bmotor fail(?:s|ure)?\b/i],
+  ['fc', /\bflight[- ]controllers?\b/i], ['pm', /\bpower module\b/i], ['pdb', /\bpower distribution\b|\bPDB\b/], ['gnss', /\bGNSS\b|\bGPS\b/], ['rc', /\btransmitter\b|\bRC receiver\b|\breceiver\b/i],
+  ['telemetry', /\btelemetry radios?\b/i], ['esc', /\bESCs?\b/], ['bec', /\bU?BEC\b/], ['pwm', /\bPWM\b|\bDShot\b/], ['kv', /\bKv\b/], ['brushless', /\bbrushless\b/i],
+  ['cell', /\bcell count\b|\b\d{1,2}S\b/], ['mah', /\bmAh\b|\bcapacity\b/i], ['lipo', /\bLiPo\b|\bLi-?ion\b/i], ['sag', /\bsag\b/i],
+  ['cg', /\bcent(?:re|er) of gravity\b|\bCG\b/i], ['inertia', /\binertia\b/i], ['acai', /\bACAI\b/], ['yaw', /\byaw\b/i], ['attitude', /\battitude\b/i], ['stabilise', /\bstabili[sz]ation loops?\b/i],
+  ['coax', /\bcoaxial\b/i], ['wheelbase', /\bwheelbase\b/i], ['mach', /\btip Mach\b|\bMach\b/], ['rtk', /\bRTK\b/], ['rid', /\bRemote ID\b/i], ['failsafe', /\bfailsafe\b/i],
+  ['dyno', /\bdynamometer\b|\bthrust stand\b|\bdyno\b/i], ['ardupilot', /\bArduPilot\b/], ['hdt', /\bHDT\b/], ['infill', /\binfill\b/i], ['expo', /MOT_THST_EXPO/],
+  ['payload', /\bpayload\b/i], ['endurance', /\bendurance\b/i], ['thrust', /\bthrust\b/i], ['throttle', /\bthrottle\b/i],
+];
 
 // ------------------------------------------------------------------ check help: why it matters / how to fix / auto-fix key / related slot
 export const CHECK_HELP = {

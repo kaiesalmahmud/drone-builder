@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.7.0 (2026-12-16)
+A gentler 13-lesson course.
+* **Read in small steps** (Simple view): a lesson opens with its first paragraph, and **Continue** adds one short chunk at a time. Long lists arrive a few items at a time. The puzzle, experiments, takeaways and quiz appear once you have read the text. **Show all** skips ahead, finished lessons open in full, and the full view shows everything at once as before.
+* **Definitions on the spot**: the first mention of a term in each lesson and component guide (ESC, flight controller, GNSS, Kv, T/W, C rating…) is underlined. Hover, tap or Tab to it for a plain-English definition. 17 everyday words joined the glossary, and the tooltip now flips above the word near the bottom of the screen.
+* Experiment tables in lessons fold away in Simple view until you open them.
+
 ## 3.6.0 (2026-12-16)
 A gentler start for people who know nothing about drones.
 * **Drone basics**, a new first stop: 8 short steps on a full-screen 3D drone, one idea each. Spinning props make lift; throttle against weight (find the hover point); how speeding up some motors steers it; the nine parts in plain words; the energy and command paths; and the battery trade-off on a live chart (more flight time, then too heavy to fly). Progress is saved, and Exit restores your previous build.

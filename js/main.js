@@ -723,13 +723,27 @@ function showWelcome() {
 
 function wireGlobalUI() {
   // glossary tooltips on any [data-term]
-  document.addEventListener('mouseover', (e) => {
-    const el = e.target.closest?.('[data-term]'); if (!el) return;
-    const t = termInfo(el.dataset.term); if (!t) return;
+  // (hover with a mouse, tap on touch, or Tab to it with the keyboard)
+  const showTerm = (el) => {
+    const t = termInfo(el.dataset.term); if (!t) return false;
     const r = el.getBoundingClientRect(), tip = $('#tooltip');
-    tip.innerHTML = `<b>${t.title}</b><div class="n">${t.text}</div>`; tip.style.left = `${Math.min(r.left, window.innerWidth - 330)}px`; tip.style.top = `${r.bottom + 6}px`; tip.classList.remove('hidden');
-    el.addEventListener('mouseleave', () => tip.classList.add('hidden'), { once: true });
+    tip.innerHTML = `<b>${t.title}</b><div class="n">${t.text}</div>`; tip.classList.remove('hidden');
+    const th = tip.offsetHeight;
+    tip.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - Math.min(330, tip.offsetWidth + 12)))}px`;
+    tip.style.top = `${r.bottom + 6 + th > window.innerHeight - 8 ? Math.max(8, r.top - th - 6) : r.bottom + 6}px`;
+    return true;
+  };
+  const hideTip = () => $('#tooltip').classList.add('hidden');
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest?.('[data-term]'); if (!el || !showTerm(el)) return;
+    el.addEventListener('mouseleave', hideTip, { once: true });
   });
+  document.addEventListener('focusin', (e) => {
+    const el = e.target.closest?.('[data-term]'); if (!el || !showTerm(el)) return;
+    el.addEventListener('focusout', hideTip, { once: true });
+  });
+  document.addEventListener('click', (e) => { const el = e.target.closest?.('.term[data-term]'); if (el) showTerm(el); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.closest?.('[data-term]')) hideTip(); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (basicsActive() && !document.querySelector('#palette:not(.hidden)')) { closeBasics(); return; } closePalette(); closeMissions(); closeGallery(); closeAbout(); closeResults(); closePredict(); closeDrillResult(); closeInspector(); closeWiringSheet(ctx); closeGuide(); $('#welcome').classList.add('hidden'); if (state.mode !== 'learn') ctx.highlight(null); } });
 }
 

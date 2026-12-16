@@ -1,6 +1,6 @@
 // Site settings for the public deployment. Edit when publishing; nothing else needs to change.
 export const SITE = {
-  version: '3.6.0',
+  version: '3.7.0',
   dataDate: '2026-12',
   // GitHub repository URL, e.g. 'https://github.com/you/drone-builder'. When set, the app links
   // gallery submissions and "report a wrong spec" to prefilled issues (templates in .github/ISSUE_TEMPLATE).
