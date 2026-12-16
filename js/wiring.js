@@ -196,15 +196,18 @@ export function wiringPlan(a) {
   if (canUsed) add({ id: 'w-can', level: 'pass', title: 'CAN bus', value: `${canUsed} device${canUsed > 1 ? 's' : ''}`, detail: 'Here4 on CAN1, CubeID on CAN2, both on DroneCAN driver 1. Reboot after setting CAN parameters.', src: SRC.here4 });
 
   // ---- order of work
+  // (the Build tab expands these into a step-by-step guide)
   steps.push(
     'Mount the carrier/flight controller at the CG, arrow forward, on vibration isolation.',
     carrier.id === 'kore' ? 'Solder the battery lead to MAIN PWR (check polarity: no reverse protection) and each ESC\'s power leads to the corner pads.' : 'Solder ESC power leads to the PM07 pads; plug the PM07 6-pin cable into POWER1.',
-    `Plug ESC signal leads into MAIN 1–${n} in motor-number order (see Motor outputs). Do not use the 12 V third row on Kore corners.`,
-    'Connect motor phases; set spin direction on the bench (props OFF) using Mission Planner Motor Test, swapping two phases where needed.',
+    'Before any battery: check with a multimeter that there is no short between + and −.',
+    `Plug ESC signal leads into MAIN 1–${n} in motor-number order (see Motor outputs).${carrier.id === 'kore' ? ' Do not use the 12 V third row on Kore corners.' : ''}`,
+    'Connect the motor phase wires (any order for now).',
     'Plug Here4 into CAN1 and CubeID into CAN2; mount the Here4 on the mast, arrow forward.',
     'SiK radio to TELEM1; receiver SBUS to RC input.',
-    'Load the exported .param file, reboot, then calibrate accelerometer, compass and the battery monitor (voltage with a meter, current with a clamp meter).',
-    'First power-up through a fused smoke-stopper lead, props off.',
+    'Over USB, no battery: install ArduCopter, load the exported .param file, reboot, then calibrate the accelerometer, compass and radio.',
+    'First battery power-up through a fused smoke-stopper lead, props off. Then calibrate the battery monitor (voltage with a meter, current with a clamp meter).',
+    'Motor test in Mission Planner, props off: check each motor\'s position and spin; swap two phase wires to reverse one.',
   );
   return { carrier, links, params, checks, steps, currents: { iHov, iMax, iMot, iMotRaw, battConn, battGauge }, escW };
 }

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drone Builder</title>
-<meta name="description" content="Design, understand and fly custom multirotor drones in your browser. Real KDE motor test data, live design checks, wiring plans, 3D-printed parts and a flight simulator, plus a 13-lesson course for beginners.">
+<meta name="description" content="Learn how drones work, design one from real parts, follow a step-by-step build guide and practise flying it, all in your browser. Real KDE motor test data, live design checks, wiring plans and a course for beginners.">
 <meta name="theme-color" content="#0e1116">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Drone Builder">
-<meta property="og:description" content="Design, understand and fly custom multirotor drones. Real motor test data, live checks, wiring plans and a flight simulator.">
+<meta property="og:description" content="Learn, design, build and fly custom multirotor drones. Real motor test data, live checks, a step-by-step build guide and a flight simulator.">
 <!-- og:image and og:url need absolute URLs: set them once the site address is known, e.g.
 <meta property="og:image" content="https://YOUR-SITE/drone-builder/assets/social.png">
 <meta property="og:url" content="https://YOUR-SITE/drone-builder/"> -->
@@ -25,12 +25,12 @@
   <button id="btnParts" class="paneltog" title="Show the parts panel" aria-label="Parts panel">☰ Parts</button>
   <label class="preset"><select id="preset" title="Open an example drone"></select></label>
   <input id="buildName" class="buildname" spellcheck="false" title="Build name">
-  <nav class="modes"><button data-mode="learn"><span class="ti">🎓</span> Learn</button><button data-mode="build" class="active">Build</button><button data-mode="analyze">Analyze</button><button data-mode="fly">Fly</button></nav>
+  <nav class="modes"><button data-mode="learn"><span class="ti">🎓</span> Learn</button><button data-mode="build" class="active" title="Choose the parts and check the design">Design</button><button data-mode="analyze">Analyze</button><button data-mode="assemble" title="Step-by-step: from parts to first flight">Build</button><button data-mode="fly" title="Flight simulator">Fly</button></nav>
   <div class="actions">
-    <button id="btnResults" class="paneltog" title="Show results and checks" aria-label="Results and checks"><i></i> Results</button><button id="btnGuided" class="newbuild" title="Answer four questions and get a working drone" aria-label="Guided build">✦ Guided build</button><button id="btnHome" title="Start screen" aria-label="Start screen">⌂</button><button id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+    <button id="btnResults" class="paneltog" title="Show results and checks" aria-label="Results and checks"><i></i> Results</button><button id="btnGuided" class="newbuild" title="Answer four questions and get a working drone" aria-label="Guided design">✦ Guided design</button><button id="btnHome" title="Start screen" aria-label="Start screen">⌂</button><button id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
     <button id="btnSimple" class="simple-tog">Show all tools</button><div class="menu"><button>File ▾</button><div class="menu-items">
       <button id="actSimple">⊞ Show all tools</button><button id="actPalette">⌘ Command palette <kbd>Ctrl K</kbd></button><button id="actMissions">🏁 Missions…</button><button id="actGallery">🖼 Gallery…</button><hr><button id="actShare">🔗 Copy share link</button><button id="actCard">🖼 Share image (.png)</button><button id="actSave">Save build (.json)</button><button id="actLoad">Open build…</button><button id="actCompareAdd">Pin build to compare</button>
-      <hr><button id="actWiring">Wiring sheet…</button><button id="actReport">Design report</button>
+      <hr><button id="actGuide">🔧 Build guide and build book</button><button id="actWiring">Wiring sheet…</button><button id="actReport">Design report</button>
       <div class="sub"><button class="subtog">Export ▸</button><div class="menu-items">
         <button id="actBOM">Parts list (.csv)</button><button id="actParams">ArduPilot params (.param)</button><button id="actShot">Screenshot (.png)</button>
         <hr><button id="act3MF">Printed parts (.3mf)</button><button id="actSTL">Printed parts (.stl each)</button>
@@ -87,7 +87,7 @@
 <div id="welcome" class="hidden"></div>
 <input type="file" id="fileInput" accept=".json" hidden>
 <input type="file" id="stlInput" accept=".stl" hidden>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Drone Builder","applicationCategory":"EducationalApplication","operatingSystem":"Any web browser with WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0"},"description":"Design, understand and fly custom multirotor drones built from real parts: live engineering checks, a step-by-step course, missions and a flight simulator."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Drone Builder","applicationCategory":"EducationalApplication","operatingSystem":"Any web browser with WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0"},"description":"Learn, design, build and fly custom multirotor drones made from real parts: live engineering checks, a beginner course, a step-by-step build guide, missions and a flight simulator."}</script>
 <!-- modulepreload:start (generated by tools/site.mjs) -->
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/addons/loaders/STLLoader.js">
@@ -111,6 +111,7 @@
 <link rel="modulepreload" href="js/config.js">
 <link rel="modulepreload" href="js/learn/content.js">
 <link rel="modulepreload" href="js/ui/panels.js">
+<link rel="modulepreload" href="js/assemble.js">
 <link rel="modulepreload" href="js/learn/engine.js">
 <link rel="modulepreload" href="js/ui/right.js">
 <link rel="modulepreload" href="js/ui/sharecard.js">
@@ -142,6 +143,7 @@
 <link rel="modulepreload" href="js/ui/crash.js">
 <link rel="modulepreload" href="js/sim/drills.js">
 <link rel="modulepreload" href="js/ui/palette.js">
+<link rel="modulepreload" href="js/ui/assemble.js">
 <link rel="modulepreload" href="js/fx.js">
 <link rel="modulepreload" href="js/ui/drills.js">
 <!-- modulepreload:end -->

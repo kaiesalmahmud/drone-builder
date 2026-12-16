@@ -65,7 +65,7 @@ export function showCrashCard(ctx, { why, notes, hadReplay }, { onReplay, onRese
     h('ul', { class: 'cr-notes' }, ...notes.map((t) => h('li', {}, t))),
     h('div', { class: 'pd-row end' },
       hadReplay ? h('button', { onclick: () => { card.remove(); onReplay(); } }, '⏪ Replay in slow motion') : null,
-      h('button', { class: 'ghost', onclick: () => { card.remove(); onBuild(); } }, 'Back to the build'),
+      h('button', { class: 'ghost', onclick: () => { card.remove(); onBuild(); } }, 'Back to the design'),
       h('button', { class: 'primary', onclick: () => { card.remove(); onReset(); } }, 'Fly again (R)')));
   document.querySelector('#viewport').append(card);
 }

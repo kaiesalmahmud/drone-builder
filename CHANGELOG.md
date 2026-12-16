@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.8.0 (2026-12-16)
+From a design to a drone you can hold: a step-by-step build guide.
+* The top bar now reads **Learn → Design → Build → Fly**. The old "Build" mode is renamed **Design** (choose the parts and check them), and "Guided build" becomes **Guided design**.
+* **Build** is new: a guide that takes your design from parts on the table to its first flight, in 8 stages and about 35 steps.
+  * The stages: before you start, frame, motors, power wiring, flight controller and radios, software setup, bench tests, first flight.
+  * The parts in the current step light up in 3D. Tick a step and the next one opens. Progress stays on this device.
+  * Each step says what to do, why, and which official page it is based on (ArduPilot, KDE Direct, Holybro, CubePilot, FrSky, national drone rules).
+  * The steps follow your design: the motor count, the ArduPilot output for each motor (where it sits, which way it spins, and its letter in Mission Planner's motor test), the power board, the connectors and the radios.
+  * It is safe by default: props stay off until the last stage, a multimeter check comes before any battery, the first power-up goes through a smoke stopper, and the motor test runs before the blades go on.
+* **Parts and tools checklist** (first stage): everything the design needs, plus what parts lists usually forget (transmitter, balance charger, LiPo bag, connectors, wire, heat-shrink, threadlocker, soldering iron, multimeter, smoke stopper). Tick what you already have; the rest becomes a shopping list to copy or download as .csv.
+* Design checks that need a physical change become build steps. On the small quadcopter, the PM07's XT60 caution (30 A rating, about 77 A at full throttle) is now a "Fit a stronger battery connector (XT90)" step, and the connectors join the shopping list. In Design, these checks carry a 🔧 tag and a "Show the build step" button.
+* If the design has a blocking problem, the guide lists it first with a link that opens the check in Design.
+* **Printable build book:** the whole guide, checklist and motor table as one page to download and print.
+* **Settings file:** the .param export now sets the failsafe actions: low battery → return home (land if there is no GPS), critical battery → land, lost radio → return home (land without GPS).
+* The wiring sheet's order of work is corrected: firmware and calibration over USB first, then the first battery power-up through a smoke stopper, then the props-off motor test. It links to the Build guide.
+* New ways in: the landing page ("Build guide: parts to first flight"), the last lesson of the course, the end of Drone basics, the File menu, the command palette and the wiring sheet.
+* Simple view: cautions read "notes to read before you build" rather than "notes for later".
+
 ## 3.7.0 (2026-12-16)
 A gentler 13-lesson course.
 * **Read in small steps** (Simple view): a lesson opens with its first paragraph, and **Continue** adds one short chunk at a time. Long lists arrive a few items at a time. The puzzle, experiments, takeaways and quiz appear once you have read the text. **Show all** skips ahead, finished lessons open in full, and the full view shows everything at once as before.

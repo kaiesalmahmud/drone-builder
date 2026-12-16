@@ -17,6 +17,8 @@ python3 -m http.server 8765
 
 **New in v3.6 — start from zero.** The landing page has one button, **Start from zero**, which opens **Drone basics**: 8 short visual steps on a live 3D drone (lift, hover, steering, the parts, energy and commands, the battery trade-off). The builder then opens in **Simple view**: everyday names for the key numbers, only the problems that block flight, and part descriptions before specs. **Show all tools** brings back every panel. In Simple view the 13-lesson course reads in short chunks (**Continue**), and the first mention of each technical term has a tap-or-hover definition.
 
+**New in v3.8: the Build guide.** The top bar reads **Learn → Design → Build → Fly**. **Build** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
+
 **Learn to build a drone (v2).** From the welcome screen:
 * The **🎓 Learn** mode is a 13-lesson course, from mission requirements to first flight, worked on your live build. It explains what each part does, why you need it, and the trade-offs, with 3D highlighting, experiments and quizzes.
 * The **design assistant** suggests complete builds from the parts catalog for a payload and flight-time target.
@@ -33,14 +35,14 @@ python3 -m http.server 8765
 * The right panel shows the verdict and 4 key numbers (5 for multi-rotor redundancy builds). "More numbers" reveals the rest.
 * Click any number to open the chart behind it.
 * Checks show only problems, with passing checks collapsed into a count.
-* The chart drawer is closed in Build mode (open in Learn and Analyze) and remembers your choice per mode.
+* The chart drawer is closed in Design and Build (open in Learn and Analyze) and remembers your choice per mode.
 * The 3D toolbar keeps Labels, CG and Reset; the other view options are under View ▾.
 * The File menu is grouped: Share, Save, Open, Wiring sheet, Report, then Export ▸ for the rest.
 * **Share links:** File → Copy share link puts the whole build in the URL after `#b=`, which is never sent to a server. Opening a link is undoable, and links are validated before use: only known fields and part IDs are accepted, and numbers are clamped.
 * The app runs from a subpath (e.g. `yoursite.com/drone-builder/`). All URLs are relative and storage keys are prefixed `ldb.`.
 
 **v3.1 additions:**
-* **✦ Guided build** (top bar and start screen): four steps beside the live 3D view: purpose, size and payload, goals, then pick a suggested build. It ends in the full editor.
+* **✦ Guided design** (top bar and start screen): four steps beside the live 3D view: purpose, size and payload, goals, then pick a suggested build. It ends in the full editor.
 * **What it's for** (general, camera, mapping, heavy lift, sport) sets the pass/caution targets for hover throttle and thrust-to-weight. See `js/data/purposes.js`.
 * **"How?" panel:** click any number for a plain explanation, the calculation with your live values, what changes it, and buttons for the chart, the control ("Change it") and the lesson.
 * **Compatible-parts filter:** part pickers hide props, ESCs and adapters that would break the build, and flag frames and motors with the reason. "Show" reveals everything. See `js/compat.js`.
@@ -121,6 +123,7 @@ node tests/fun.test.js       # missions, monthly challenges and lesson puzzles s
 node tests/drills.test.js    # drill rules (synthetic flights) + a real Loiter hover-box run
 node tests/site.test.js      # preload list, CSP hash, community JSON, issue-form fields
 node tests/basics.test.js    # what the Drone basics walkthrough teaches stays true for its demo drone
+node tests/assemble.test.js  # build guide: safe order, every check placed, ArduPilot motor order, kit, escaping
 node tools/shot.mjs URL out.png [js] [waitMs]   # headless-Chrome screenshot + console errors (CHROME=path to override)
 ```
 
@@ -140,6 +143,7 @@ js/learn/       content (guide, glossary, check help, lessons), engine (compare,
 js/pipeline.js  shared analysis + cost
 js/share.js     share-link encode/decode + sanitiser
 js/wiring.js    port/connector data, wiring planner, wiring checks + params; js/ui/wiring.js draws it
+js/assemble.js  build guide: stages and steps from the design, parts/tools kit, motor table; js/ui/assemble.js draws it
 js/             main.js (app), scene.js (three.js stage), input.js, export.js
 ```
 

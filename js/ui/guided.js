@@ -34,7 +34,7 @@ function render(ctx) {
   const steps = ['Purpose', 'Size', 'Goals', 'Your drone'];
   const body = h('div', { class: 'sheet-body gd-body' });
   const sheet = h('div', { id: 'guided', class: 'sheet' },
-    h('div', { class: 'sheet-bar' }, h('span', {}, `Guided build · step ${st.step + 1} of 4`), h('button', { class: 'x', 'aria-label': 'Close', title: 'Close', onclick: closeGuided }, '✕')),
+    h('div', { class: 'sheet-bar' }, h('span', {}, `Guided design · step ${st.step + 1} of 4`), h('button', { class: 'x', 'aria-label': 'Close', title: 'Close', onclick: closeGuided }, '✕')),
     h('div', { class: 'gd-steps' }, ...steps.map((s, i) => h('span', { class: i === st.step ? 'on' : i < st.step ? 'done' : '' }, i < st.step ? '✓ ' : '', s))),
     body);
   const nav = (back, next, nextLabel = 'Next →') => h('div', { class: 'gd-nav' },
@@ -78,7 +78,7 @@ function render(ctx) {
         body.append(h('div', { class: 'pick' }, h('div', { class: 'pick-tag' }, p.tag),
           h('div', { class: 'pick-kpis' }, ...[[m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'], [m.tw.toFixed(2), 'T/W'], [(m.hover * 100).toFixed(0), '% hover'], [m.auw.toFixed(1), 'kg'], [`$${(m.cost / 1000).toFixed(1)}k`, 'cost']].map(([v, l, c]) => h('div', { class: `kpi ${c || ''}` }, h('b', {}, v), h('span', {}, l)))),
           h('p', {}, explainBuild(p.c.b, m)),
-          h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag); closeGuided(); ctx.toast('Your drone is ready to explore. Click any number on the right to see how it is worked out.'); } }, 'Use this build →')));
+          h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag); closeGuided(); ctx.toast('Designed! Click any number to see how it is worked out. When you are ready, the Build tab shows how to put it together.'); } }, 'Use this build →')));
       }
       body.append(nav(true, null));
     }

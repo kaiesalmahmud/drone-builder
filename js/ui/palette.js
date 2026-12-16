@@ -10,9 +10,9 @@ import { autoAdapter, LEFT_TABS } from './panels.js';
 function commands(ctx) {
   const C = [];
   const add = (group, label, run, hint = '') => C.push({ group, label, run, hint });
-  for (const [m, l] of [['learn', 'Learn: the course'], ['build', 'Build'], ['analyze', 'Analyze: sweep and compare'], ['fly', 'Fly in the simulator']]) add('Go to', l, () => ctx.goMode(m));
+  for (const [m, l] of [['learn', 'Learn: the course'], ['build', 'Design: choose the parts'], ['analyze', 'Analyze: sweep and compare'], ['assemble', 'Build: step-by-step guide, parts to first flight'], ['fly', 'Fly in the simulator']]) add('Go to', l, () => ctx.goMode(m));
   add('Learn', 'Drone basics: how a drone flies (8 steps)', () => ctx.openBasics());
-  add('Do', 'Guided build', () => ctx.openGuided());
+  add('Do', 'Guided design', () => ctx.openGuided());
   add('View', 'Simple view / show all tools', () => ctx.setSimple(!ctx.state.simple));
   add('Do', 'Missions', () => ctx.openMissions());
   add('Do', 'Gallery: example, reference and community designs', () => ctx.openGallery());
@@ -21,6 +21,8 @@ function commands(ctx) {
   add('Do', 'Save build file', () => document.querySelector('#actSave').click());
   add('Do', 'Open build file…', () => document.querySelector('#actLoad').click());
   add('Do', 'Wiring sheet', () => ctx.openWiring());
+  add('Do', 'Build guide: step-by-step, parts to first flight', () => ctx.goAssemble());
+  add('Do', 'Shopping list: parts, extras and tools', () => ctx.goAssemble('prep-kit'));
   add('Do', 'Design report', () => document.querySelector('#actReport').click());
   add('Do', 'Export ArduPilot parameters (.param)', () => document.querySelector('#actParams').click());
   add('Do', 'Export bill of materials (.csv)', () => document.querySelector('#actBOM').click());

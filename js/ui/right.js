@@ -1,6 +1,7 @@
 // Right panel: overall verdict, key metrics with target-band gauges and change deltas, and design checks
 // that explain why they matter and how to fix them (with one-click fixes where safe).
 import { h } from './panels.js';
+import { BUILD_ACTION, stepForCheck } from '../assemble.js';
 import { summarize } from '../physics/checks.js';
 import { CHECK_HELP, PRINTED_HELP, GUIDE } from '../learn/content.js';
 import { AUTOFIX } from '../learn/engine.js';
@@ -68,7 +69,7 @@ export function renderVerdict(ctx) {
   if (ctx.state.simple) {
     // plain words; cautions are notes for later, not an alarm
     if (s.fail) { title = 'Not ready to fly yet'; sub = `${s.fail} thing${s.fail > 1 ? 's' : ''} to fix first. Start with: ${fails[0].title}`; }
-    else { lvl = 'pass'; icon = '✓'; title = s.warn ? 'Flyable' : 'Ready to fly'; sub = s.warn ? `Looks good. ${s.warn} note${s.warn > 1 ? 's' : ''} for later, below.` : 'Every check passes.'; }
+    else { lvl = 'pass'; icon = '✓'; title = s.warn ? 'Flyable' : 'Ready to fly'; sub = s.warn ? `Looks good. ${s.warn > 1 ? `${s.warn} notes` : 'One note'} below.` : 'Every check passes.'; }
   }
   el.className = `verdict ${lvl}`; el.innerHTML = '';
   const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; }
@@ -151,7 +152,7 @@ function renderChecksSimple(ctx) {
   for (const c of fails) el.append(checkCard(ctx, c, { plain: true }));
   if (warns.length) {
     const open = !!ctx.ui.simpleNotes;
-    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} for later`, h('span', {}, 'things to keep an eye on, not blockers')));
+    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} to read before you build`, h('span', {}, warns.some((c) => BUILD_ACTION.has(c.id)) ? 'not blockers, but 🔧 marks one that needs a change when you build' : 'not blockers, but worth knowing')));
     if (open) for (const c of warns) el.append(checkCard(ctx, c, { plain: true }));
   }
 }
@@ -159,7 +160,7 @@ function checkCard(ctx, c, { plain = false } = {}) {
   const key = c.id + c.title, open = ctx.ui.openCheck === key;
   const help = CHECK_HELP[c.id] || (c.cat === 'Printed parts' ? PRINTED_HELP : null);
   const card = h('div', { class: `check ${c.level} ${open ? 'open' : ''}`, onclick: (e) => { if (e.target.closest('button,a')) return; ctx.ui.openCheck = open ? null : key; renderChecks(ctx); } },
-    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), plain ? null : h('span', { class: 'v' }, c.value)),
+    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info' ? h('span', { class: 'bt', title: 'Needs a change when you build it' }, '🔧') : null, plain ? null : h('span', { class: 'v' }, c.value)),
     h('div', { class: 'd' }, plain && help ? help.why : c.detail));
   if (open) {
     const ex = h('div', { class: 'ck-more' });
@@ -170,6 +171,7 @@ function checkCard(ctx, c, { plain = false } = {}) {
       const row = h('div', { class: 'row' });
       const af = help.autofix && AUTOFIX[help.autofix];
       if (af && c.level !== 'pass' && (!af.when || af.when(ctx.analysis))) row.append(h('button', { class: 'primary', onclick: () => { ctx.set((B) => af.run(B, ctx.analysis)); ctx.toast(`Fixed: ${af.label}`); } }, `⚡ ${af.label}`));
+      if (BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info') row.append(h('button', { onclick: () => ctx.goAssemble?.(stepForCheck(c.id)) }, '🔧 Show the build step'));
       if (help.slot && GUIDE[help.slot]) row.append(h('button', { onclick: () => ctx.focusSlot(help.slot) }, 'Show me ↗'), h('button', { class: 'ghost', onclick: () => ctx.openGuide(help.slot) }, `About ${GUIDE[help.slot].name.toLowerCase()}`));
       if (c.src) row.append(h('a', { class: 'src', href: c.src, target: '_blank', rel: 'noopener' }, 'source ↗'));
       ex.append(row);

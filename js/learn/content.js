@@ -383,7 +383,8 @@ export const LESSONS = [
 <li><b>Fly it in the simulator</b> (Fly tab): hover in AltHold, try Loiter in wind, and inject a motor failure.</li>
 <li><b>Export</b> the parts list and the <b>ArduPilot parameter file</b> (File menu). Thrust curve, hover throttle, current limits and vibration notch are computed from your build.</li>
 <li>On the bench: weigh every part and replace the estimated values. Measure thrust if you used an untested motor/prop pairing.</li>
-<li>First flight: props-off motor-direction test, then a low hover in Stabilize/AltHold in an open area with failsafes tested.</li></ol>`,
+<li>First flight: props-off motor-direction test, then a low hover in Stabilize/AltHold in an open area with failsafes tested.</li></ol>
+<p>The <b>Build</b> tab turns your design into a step-by-step guide: parts and tools, assembly, wiring, software setup, bench tests and the first flight, with links to the official instructions.</p>`,
     takeaways: ['Simulate, then verify on the bench, then fly.', 'Replace estimates with measurements.', 'Test failsafes before you need them.'],
     quiz: [],
   },

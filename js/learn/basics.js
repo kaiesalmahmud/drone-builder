@@ -185,9 +185,9 @@ const DEMOS = {
     const leave = (fn, keepBuild) => { keep = keepBuild; closeBasics({ keepBuild }); fn(); };
     return h('div', { class: 'bz-demo' },
       h('ul', { class: 'bz-ideas' }, ...ideas.map((t) => h('li', { html: t }))),
-      h('p', {}, 'Next, design a drone of your own. Answer four questions and the tool picks parts that work together.'),
+      h('p', {}, 'Next, design a drone of your own. Answer four questions and the tool picks parts that work together. Then the Build tab shows you how to put it together, step by step.'),
       h('div', { class: 'bz-cta' },
-        h('button', { class: 'primary', onclick: () => leave(() => C_after.guided(), true) }, '✦ Build my first drone'),
+        h('button', { class: 'primary', onclick: () => leave(() => C_after.guided(), true) }, '✦ Design my first drone'),
         h('button', { onclick: () => leave(() => C_after.course(), true) }, '🎓 Go deeper: the full course'),
         h('button', { class: 'ghost', onclick: () => leave(() => C_after.builder(), true) }, 'Explore this drone')),
       h('button', { class: 'linkbtn', onclick: () => go(0) }, '↺ Start the basics again'));

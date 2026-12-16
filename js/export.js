@@ -78,6 +78,11 @@ export function arduParams(a) {
   P('BATT_LOW_VOLT', 3.6 * S, '');
   P('BATT_CRT_VOLT', r.pack.chem.vCut * S, '');
   P('BATT_LOW_MAH', Math.round(r.pack.capAh * 1000 * (1 - (build.usableFrac ?? 0.8))), `reserve = ${(100 - (build.usableFrac ?? 0.8) * 100).toFixed(0)}% of capacity`);
+  // failsafe actions (ArduPilot battery and radio failsafe pages); RTL needs a GPS, otherwise land
+  const gps = !!build.avionics?.here4;
+  P('BATT_FS_LOW_ACT', gps ? 2 : 1, gps ? 'low battery → RTL (recommended in the ArduPilot docs)' : 'low battery → Land (no GPS for RTL)');
+  P('BATT_FS_CRT_ACT', 1, 'critical battery → Land');
+  P('FS_THR_ENABLE', gps ? 1 : 3, gps ? 'radio lost → RTL' : 'radio lost → Land (no GPS for RTL)');
   const fHover = a.hover.rpm / 60;
   P('INS_HNTCH_ENABLE', 1, 'harmonic notch');
   P('INS_HNTCH_MODE', 1, 'throttle-based (no ESC RPM telemetry)');

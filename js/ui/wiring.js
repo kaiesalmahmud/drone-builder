@@ -107,7 +107,7 @@ function bindHover(root, ctx) {
   root.querySelectorAll('[data-slot]').forEach((el) => {
     const s = el.dataset.slot; if (!s) return;
     el.addEventListener('mouseenter', () => { ctx.highlight([s]); root.querySelectorAll(`[data-slot="${s}"]`).forEach((x) => x.classList.add('hot')); });
-    el.addEventListener('mouseleave', () => { ctx.highlight(ctx.state.mode === 'learn' ? ctx.lessonSlots() : null); root.querySelectorAll('.hot').forEach((x) => x.classList.remove('hot')); });
+    el.addEventListener('mouseleave', () => { ctx.highlight(ctx.state.mode === 'learn' ? ctx.lessonSlots() : ctx.state.mode === 'assemble' ? ctx.assembleSlots() : null); root.querySelectorAll('.hot').forEach((x) => x.classList.remove('hot')); });
   });
 }
 
@@ -139,14 +139,14 @@ export function openWiringSheet(ctx) {
   const gauges = WIRE_AMPS.map(([g, A]) => `<span>${g} AWG <b>${A} A</b></span>`).join('');
   ov.innerHTML = `<div class="ws">
   <div class="ws-head"><div><div class="wl-kicker">Wiring sheet</div><h2>${esc(a.build.name || 'Build')}</h2><div class="dim">${esc(plan.carrier.name)} · ${a.rotors.length} motors · ${a.r.layout.name} · ${a.r.pack.S}S${a.r.pack.P > 1 ? ` × ${a.r.pack.P} packs` : ''}</div></div>
-    <div class="ws-act"><button id="wsParams">⬇ .param</button><button id="wsPrint">🖨 Print</button><button class="x" id="wsClose" title="Close (Esc)">✕</button></div></div>
+    <div class="ws-act">${ctx.state.mode === 'assemble' ? '' : '<button id="wsGuide" class="primary">🔧 Step-by-step build guide</button>'}<button id="wsParams">⬇ .param</button><button id="wsPrint">🖨 Print</button><button class="x" id="wsClose" title="Close (Esc)">✕</button></div></div>
   <p class="ws-note">${esc(plan.carrier.note)} Hover a device or row to find it on the drone. Confidence: ${badge('H')} manufacturer doc · ${badge('M')} derived: check your part · ${badge('L')} not documented: verify before wiring.</p>
   <div class="ws-diag">${wiringDiagram(plan, a)}</div>
   <h3>Connections</h3>
   <table class="wt conn"><tr><th>From</th><th>To</th><th>Connector</th><th>Wire</th><th>Notes</th><th></th></tr>${rows.join('')}</table>
   <div class="ws-cols">
     <div><h3>Motor outputs</h3>${motorTable}
-      <h3>Order of work</h3><ol class="ws-steps">${plan.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <h3>Order of work</h3><ol class="ws-steps">${plan.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="dim">The Build tab walks through each of these, step by step, with the parts lit up in 3D.</p>
       <h3>Why it's wired this way</h3><ul class="ws-why">
         <li><b>CAN</b> is a shared, error-checked bus: GPS, compass, baro and Remote ID share two wires and get their power from the same plug.</li>
         <li><b>Serial (MAVLink)</b> is point-to-point: one radio per TELEM port. TELEM1 has flow control, ideal for the telemetry radio.</li>
@@ -163,6 +163,7 @@ export function openWiringSheet(ctx) {
   ov.onclick = (e) => { if (e.target === ov) closeWiringSheet(ctx); };
   ov.querySelector('#wsClose').onclick = () => closeWiringSheet(ctx);
   ov.querySelector('#wsPrint').onclick = () => { document.body.classList.add('print-wiring'); window.print(); setTimeout(() => document.body.classList.remove('print-wiring'), 500); };
+  const wg = ov.querySelector('#wsGuide'); if (wg) wg.onclick = () => { closeWiringSheet(ctx); ctx.goAssemble?.(); };
   ov.querySelector('#wsParams').onclick = () => download(`${a.build.name || 'build'}.param`, arduParams(a));
   ov.querySelector('#wsCopy').onclick = (e) => { navigator.clipboard?.writeText(params); e.target.textContent = 'Copied ✓'; };
   bindHover(ov, ctx);
@@ -170,5 +171,5 @@ export function openWiringSheet(ctx) {
 
 export function closeWiringSheet(ctx) {
   const ov = document.querySelector('#wiring'); if (!ov || ov.classList.contains('hidden')) return false;
-  ov.classList.add('hidden'); ctx?.highlight(ctx.state.mode === 'learn' ? ctx.lessonSlots() : null); return true;
+  ov.classList.add('hidden'); ctx?.highlight(ctx.state.mode === 'learn' ? ctx.lessonSlots() : ctx.state.mode === 'assemble' ? ctx.assembleSlots() : null); return true;
 }

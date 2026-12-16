@@ -203,14 +203,14 @@ export function renderCourse(ctx) {
   const fold = (title, node) => (ctx.state.simple ? h('details', { class: 'l-fold' }, h('summary', {}, title), node) : node);
   const pz = puzzleBox(ctx, L.id); if (pz) rest.append(pz);
   if (L.mission) rest.append(missionPanel(ctx));
-  if (L.tab) rest.append(h('div', { class: 'row', style: 'margin:10px 0' }, h('button', { onclick: () => ctx.goBuild(L.tab) }, `Open ${L.tab} settings in the builder ↗`), ...(L.slots || []).filter((s) => GUIDE[s]).slice(0, 2).map((s) => h('button', { class: 'ghost', onclick: () => openGuide(ctx, s) }, `Guide: ${GUIDE[s].name}`))));
+  if (L.tab) rest.append(h('div', { class: 'row', style: 'margin:10px 0' }, h('button', { onclick: () => ctx.goBuild(L.tab) }, `Open the ${L.tab} settings in Design ↗`), ...(L.slots || []).filter((s) => GUIDE[s]).slice(0, 2).map((s) => h('button', { class: 'ghost', onclick: () => openGuide(ctx, s) }, `Guide: ${GUIDE[s].name}`))));
   if (L.compare) rest.append(fold('🧪 Experiment: swap one part and compare', h('div', { class: 'g-sec' }, h('h5', {}, 'Experiment: swap one part on your build'), compareTable(ctx, L.compare, { onApply: () => {} }))));
   if (L.id === 'frame') rest.append(fold('🧪 Compare frame layouts', compareTable(ctx, 'layout')));
   if (L.takeaways?.length) rest.append(h('div', { class: 'takeaways' }, h('h5', {}, 'Key takeaways'), h('ul', {}, ...L.takeaways.map((t) => h('li', {}, t)))));
   if (L.quiz?.length) rest.append(quiz(ctx, L));
   rest.append(h('div', { class: 'lesson-nav' },
     h('button', { disabled: i === 0, onclick: () => goLesson(ctx, i - 1) }, '← Back'),
-    L.final ? h('button', { class: 'primary', onclick: () => { progress.done[L.id] = 1; saveProgress(); ctx.goMode('fly'); } }, 'Fly it in the simulator ✈') : h('button', { class: 'primary', onclick: () => { progress.done[L.id] = 1; saveProgress(); goLesson(ctx, i + 1); } }, 'Next lesson →')));
+    L.final ? h('button', { class: 'primary', onclick: () => { progress.done[L.id] = 1; saveProgress(); ctx.goAssemble?.(); } }, '🔧 Open the build guide') : h('button', { class: 'primary', onclick: () => { progress.done[L.id] = 1; saveProgress(); goLesson(ctx, i + 1); } }, 'Next lesson →')));
   if (L.final) rest.append(h('div', { class: 'puzzle' }, h('h5', {}, '🏁 What next?'), h('p', {}, 'Put it all together: design a drone for a real brief and see how it compares with the reference designs.'), h('button', { class: 'primary', onclick: () => ctx.openMissions?.() }, 'Open missions')));
   const ml = milestoneList(); if (ml) rest.append(ml);
   el.push(body);
