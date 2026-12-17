@@ -1,3 +1,4 @@
+import { openRadioLab } from './radioLab.js';
 import { h } from './panels.js';
 import { arduParams } from '../export.js';
 
@@ -56,30 +57,6 @@ function parameters(ctx) {
   return h('div',{},h('b',{},'Explore suggested values for this design'),picker,output);
 }
 
-function radio() {
-  const bars = h('div',{class:'ws-row'});
-  const layout = h('select',{'aria-label':'Radio stick layout'},
-    h('option',{value:'2'},'Mode 2 · throttle on left'), h('option',{value:'1'},'Mode 1 · throttle on right'));
-  layout.onchange = () => {
-    const pitch = ['Pitch · tilt forward or back',2,'Pull back','Push forward'];
-    const throttle = ['Throttle · change lift',3,'Low','High'];
-    const axes = [['Yaw · turn the nose',4,'Left','Right'], layout.value==='2'?throttle:pitch,
-      ['Roll · tilt sideways',1,'Left','Right'], layout.value==='2'?pitch:throttle];
-    bars.replaceChildren();
-    axes.forEach(([label,ch,low,high],i)=>{
-      if (i%2===0) bars.append(h('small',{},i?'RIGHT STICK':'LEFT STICK'));
-      const slider = h('input',{type:'range',min:0,max:100,value:ch===3?0:50,'aria-label':label});
-      const bar = h('progress',{max:100,value:slider.value,'aria-label':'Channel '+ch+' response'});
-      slider.oninput = () => { bar.value = ch===2 ? 100-Number(slider.value) : Number(slider.value); };
-      bars.append(h('label',{class:'ws-axis'}, 'CH'+ch+' · '+label,slider,
-        h('span',{},low,h('span',{},high)),bar));
-    });
-  };
-  layout.onchange();
-  return h('div',{},h('b',{},'Try the sticks · default channel order'),layout,
-    h('p',{},'Slide a control and watch its green bar. Push pitch forward and its bar goes the opposite way, just like Mission Planner.'),bars);
-}
-
 function poses(button) {
   const faces = ['Level','Left side down','Right side down','Nose down','Nose up','Upside down'];
   const tile = h('div',{class:'ws-row','aria-live':'polite'});
@@ -109,13 +86,14 @@ export function setupPractice({ctx,guide,pane,note,button,close,show,progress,sa
     save();
     ctx.highlight(step.slots.length ? step.slots : ['cube']);
     pane.replaceChildren(h('small',{},'04  /  SETUP · '+(index+1)+' OF '+steps.length),
-      h('h1',{},'Mission Planner & radio'),chooser,
+      h('h1',{},'Mission Planner & radio'),
+      button('🎮 Practice with a virtual radio',openRadioLab,'rc-launch'),chooser,
       note('Practice only · No hardware connection. Remove real propellers and keep the flight battery disconnected.'),
       h('h2',{},step.title));
     if (guide.blocked.length) pane.append(note('Preview only. Resolve the design issues before using settings on hardware.'));
     if (step.params) pane.append(parameters(ctx));
     if (step.id==='sw-accel') pane.append(poses(button));
-    if (step.id==='sw-radio') pane.append(radio());
+    if (step.id==='sw-radio') pane.append(note('Open the virtual radio above and watch the green bars while you move the sticks. Pitch moves in the opposite direction.'));
     if (step.id==='sw-bind') pane.append(h('div',{class:'ws-path'},'Handheld transmitter → wireless link → receiver → flight controller'),
       note('Binding teaches the receiver which radio to listen to. Calibration teaches the controller what each stick position means.'));
     pane.append(h('ol',{},...step.do.map(html=>h('li',{html}))),

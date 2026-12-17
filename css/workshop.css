@@ -123,10 +123,6 @@
 .ws-meaning {display:block;font-weight:400;font-size:13px;line-height:1.35;margin-top:4px;color:#cbddee}
 .ws-pane li {margin-bottom:10px;line-height:1.5}
 .ws-doc {display:block;color:var(--mint);padding:9px 0}
-.ws-axis {display:grid;gap:4px;margin:10px 0 18px;font-size:14px}
-.ws-axis span {display:flex;justify-content:space-between;color:#bfcee2;font-size:12px}
-.ws-axis input,.ws-axis progress {width:100%;margin:0;accent-color:var(--mint)}
-.ws-axis input {height:30px;accent-color:#89bfff}
 .ws-pose {display:grid;place-items:center;height:144px;background:#0e1724;border-bottom:3px solid #62778e;border-radius:10px;margin:10px 0}
 .ws-pose div {width:110px;height:28px;display:flex;justify-content:space-between;align-items:center;color:#0b2130;background:var(--mint);border-radius:8px;padding:0 8px;font-weight:bold}
 .ws-pose b {font-size:24px;color:#0b2130}

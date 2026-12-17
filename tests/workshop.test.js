@@ -118,9 +118,56 @@ click('Next setup step →');
 click('Next setup step →');
 assert.match(body.textContent,/Handheld transmitter/);
 click('Next setup step →');
-const pitch = body.all().find(x=>x['aria-label']?.startsWith('Pitch'));
-pitch.value = 80; pitch.oninput();
-assert.equal(body.all().find(x=>x['aria-label']==='Channel 2 response').value,20);
+click('🎮 Practice with a virtual radio');
+const lab = body.querySelector('.rc-lab');
+const field = name => lab.all().find(e=>e['aria-label']===name);
+const labClick = name=>{
+  const b=lab.all().find(e=>e.tag==='button' && e.textContent===name);
+  assert.ok(b && !b.disabled, name); b.onclick();
+};
+labClick('Calibrate Radio');
+assert.ok(lab.querySelector('.rc-go').disabled);
+const pads = lab.all().filter(e=>e.className==='rc-pad');
+for(const pad of pads) {
+  for (const key of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']) {
+    pad.onkeydown({key,preventDefault(){}});
+    if(pad===pads[1] && key==='ArrowUp')assert.equal(field('Pitch pulse width').textContent,'1000');
+    pad.onkeyup({key});
+  }
+}
+labClick('C');labClick('AUX ↓');labClick('Done');labClick('OK');
+for(const [i,slot] of [1,4,6].entries()){
+  labClick('ABC'[i]);
+  const picker=field('Flight mode slot '+slot);
+  assert.equal(picker.disabled,false);
+  picker.value=['Stabilize','AltHold','Loiter'][i];picker.onchange();
+}
+labClick('Save modes');labClick('B');labClick('A');labClick('Finish');
+assert.match(lab.textContent,/Six channels calibrated/);
+labClick('Restart');
+const layout=field('Stick layout');
+layout.value='1';layout.onchange();labClick('Calibrate Radio');
+pads[1].onkeydown({key:'ArrowUp',preventDefault(){}});
+assert.equal(field('Throttle pulse width').textContent,'2000');
+const dragPad=pads[1];
+dragPad.setPointerCapture=()=>{};
+dragPad.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});
+dragPad.onpointerdown({pointerId:1,button:0,clientX:100,clientY:100});
+assert.equal(field('Roll pulse width').textContent,'2000');
+dragPad.onpointermove({pointerId:1,clientX:0,clientY:75});
+assert.equal(field('Roll pulse width').textContent,'1000');
+dragPad.onpointerup({pointerId:1});
+assert.equal(field('Roll pulse width').textContent,'1500');
+assert.equal(field('Throttle pulse width').textContent,'1171');
+const bank=lab.querySelector('.rc-bank');
+const buttons=bank.children.slice(1);
+buttons[0].setPointerCapture=()=>{};
+buttons[1].getBoundingClientRect=()=>({left:40,right:80});
+bank.onpointerdown({button:0,pointerId:2,target:buttons[0]});
+bank.onpointermove({pointerId:2,clientX:100});
+assert.equal(field('Mode pulse width').textContent,'2000');
+bank.onpointerup();
+lab.close();
 for(let i=0;i<3;i++) click('Next setup step →');
 assert.match(body.textContent,/Review bench checks/);
 assert.deepEqual(asmProgress.done,{});
