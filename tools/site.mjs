@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Publishing helper. Rewrites two generated pieces so they never drift from the code:
 //  1. <link rel="modulepreload"> for every module main.js loads at start (flattens the import waterfall)
 //  2. _headers (Cloudflare Pages / Netlify): a strict Content-Security-Policy with the hash of the
@@ -7,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('\r\n', '\n');
 const imap = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
 const resolve = (spec, from) => {
   if (spec.startsWith('.')) return path.join(path.dirname(from), spec);
@@ -23,7 +24,7 @@ export function moduleGraph(entry = path.join(root, 'js/main.js')) {
   const seen = new Set(), order = [];
   const walk = (f) => {
     if (seen.has(f)) return; seen.add(f);
-    const src = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const src = fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const m of src.matchAll(/^\s*(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm)) walk(resolve(m[1] || m[2], f));
     order.push(f);
   };
@@ -54,13 +55,13 @@ export function headersFile() {
   Cache-Control: public, max-age=604800
 `;
 }
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const check = process.argv.includes('--check');
   const want = html.replace(/<!-- modulepreload:start[\s\S]*?modulepreload:end -->/, preloadBlock());
   if (!want.includes('modulepreload:start')) throw new Error('index.html lacks the modulepreload markers');
   const hf = path.join(root, '_headers'), hdr = headersFile();
-  const stale = [want !== html && 'index.html modulepreload list', (!fs.existsSync(hf) || fs.readFileSync(hf, 'utf8') !== hdr) && '_headers'].filter(Boolean);
+  const stale = [want !== html && 'index.html modulepreload list', (!fs.existsSync(hf) || fs.readFileSync(hf, 'utf8').replaceAll('\r\n', '\n') !== hdr) && '_headers'].filter(Boolean);
   if (check) { console.log(stale.length ? `stale: ${stale.join(', ')}` : 'up to date'); process.exit(stale.length ? 1 : 0); }
   fs.writeFileSync(path.join(root, 'index.html'), want); fs.writeFileSync(hf, hdr);
   console.log(`${moduleGraph().length} modules preloaded; CSP importmap hash ${importmapHash()}`);

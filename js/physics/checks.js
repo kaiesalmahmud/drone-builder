@@ -15,6 +15,10 @@ export function runChecks(a, printedReport = []) {
   const { motor, esc, prop, adapter, pdb, pack, frame } = r;
   const nR = a.rotors.length;
 
+  if (!build.avionics?.cube) add({ id: 'controller', cat: 'Avionics', level: 'fail',
+    title: 'Missing flight controller', value: 'No controller selected',
+    detail: 'The simulator assumes a controller coordinating the motors. Select the flight controller in Avionics before using this design.' });
+
   // ---------- Performance
   const tw = max.tw, tg = targetsFor(build);
   add({ id: 'tw', cat: 'Performance', level: tw >= tg.tw[0] ? 'pass' : tw >= tg.tw[1] ? 'warn' : 'fail', title: 'Thrust-to-weight', value: tw.toFixed(2),

@@ -486,7 +486,7 @@ body.fly #navHint { display: none; }
 details.more-opts { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 details.more-opts > summary { cursor: pointer; color: var(--accent); font-size: 12.5px; padding: 6px 0; }
 
-/* ---------- responsive: one side panel below 1280 px, overlays only below 840 px */
+/* ---------- responsive: one side panel below 1280 px, overlays only below 920 px */
 .paneltog { display: none; align-items: center; gap: 6px; }
 .paneltog i { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
 #btnResults[data-lvl="fail"] i { background: #ff5c6c; } #btnResults[data-lvl="warn"] i { background: #ffb020; } #btnResults[data-lvl="pass"] i { background: #3ecf8e; }
@@ -499,7 +499,7 @@ details.more-opts > summary { cursor: pointer; color: var(--accent); font-size: 
   .brand span { display: none; }
   #buildName { width: 150px; }
 }
-@media (max-width: 839px) {
+@media (max-width: 919px) {
   /* phones and small tablets: the 3D view fills the screen; parts, results and charts open as bottom sheets */
   #app { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 1fr 0; }
   body.drawer-min #app { grid-template-rows: 1fr 0; }
@@ -519,7 +519,7 @@ details.more-opts > summary { cursor: pointer; color: var(--accent); font-size: 
   #topbar button { white-space: nowrap; }
   .modes button { padding: 5px 8px; }
   #btnGuided { font-size: 0; } #btnGuided::before { content: '✦'; font-size: 14px; }
-  #viewTools { transform: scale(.9); transform-origin: top center; }
+  #viewTools { transform: translateX(-50%); width:max-content; max-width:calc(100% - 8px); transform-origin:top center; }
   #navHint { white-space: normal; width: 90%; font-size: 12px; }
   .wl { padding: 22px 18px 18px; } .wl h1 { font-size: 26px; } .wl-hero p { font-size: 13.5px; }
   .wl-grid, .wl-presets { grid-template-columns: 1fr; }
@@ -556,11 +556,11 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .ts-btns { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
 .ts-btns button { min-width: 74px; padding: 10px 12px; border-radius: 12px; background: #0b1220cc; border: 1px solid #ffffff30; font-weight: 700; }
 body.touchfly #flightHud .bl { display: none; }
-@media (max-width: 839px) {
+@media (max-width: 919px) {
   #flightHud .tl, #flightHud .tr { transform: scale(.78); transform-origin: top left; } #flightHud .tr { transform-origin: top right; }
   #flightHud .br { display: none; } .ts-ring { width: 130px; height: 130px; } .ts-zone { width: 130px; }
 }
-@media (max-width: 839px) { #btnGuided::before { content: '✦'; font-size: 14px; } }
+@media (max-width: 919px) { #btnGuided::before { content: '✦'; font-size: 14px; } }
 
 /* ---------- missions */
 .overlay { position: fixed; inset: 0; z-index: 90; background: rgba(5, 8, 14, .78); backdrop-filter: blur(8px); display: grid; place-items: center; animation: fade .2s ease; }
@@ -587,7 +587,7 @@ body.touchfly #flightHud .bl { display: none; }
 .ms-ref { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .wcard.wide { grid-column: 1 / -1; margin-top: 12px; display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px 18px; width: 100%; }
 .wcard.wide .wi { margin: 0; }
-@media (max-width: 839px) { .ms-grid { grid-template-columns: 1fr; } .ms-wrap { padding: 18px; } }
+@media (max-width: 919px) { .ms-grid { grid-template-columns: 1fr; } .ms-wrap { padding: 18px; } }
 
 /* ---------- predict before flying */
 #predict { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #05080e66; }
@@ -659,7 +659,7 @@ body.touchfly #flightHud .bl { display: none; }
 .drills .drill-b .dt span { font-size: 11px; color: var(--muted); line-height: 1.35; }
 .drills .drill-b em { font-style: normal; font-family: var(--mono); font-size: 11px; color: #57e3a4; }
 .drills .drill-b.on { border-color: #ffd400; background: #ffd40014; }
-@media (max-width: 839px) { #drillBar { top: 6px; min-width: 0; width: 94vw; max-width: none; } #flightHud:has(#drillBar) .tl, #flightHud:has(#drillBar) .tr { top: 64px; } #flightHud:has(#drillBar) .hudmsg { top: 210px; } #drillCard { top: 46%; } }
+@media (max-width: 919px) { #drillBar { top: 6px; min-width: 0; width: 94vw; max-width: none; } #flightHud:has(#drillBar) .tl, #flightHud:has(#drillBar) .tr { top: 64px; } #flightHud:has(#drillBar) .hudmsg { top: 210px; } #drillCard { top: 46%; } }
 #flightHud:has(#drillBar) .hudmsg { top: 86px; }
 
 /* ---------------------------------------------------------------- v3.4 juice */
@@ -674,7 +674,7 @@ body.touchfly #flightHud .bl { display: none; }
 #sharedBanner { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; z-index: 7; font-size: 12.5px; max-width: 94%; }
 #sharedBanner span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.fly #sharedBanner { display: none; }
-@media (max-width: 839px) { #sharedBanner { top: 8px; flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 919px) { #sharedBanner { top: 8px; flex-wrap: wrap; justify-content: center; } }
 
 /* ---------------------------------------------------------------- v3.4 challenge, gallery, share */
 .ms-challenge { margin: 0 0 16px; padding: 14px 16px; border: 1px solid #ffd40066; border-radius: 12px; background: linear-gradient(135deg, #2a2410 0%, #161c26 70%); }
@@ -775,7 +775,7 @@ body.simple .metric .s, body.simple .metric .k { white-space: normal; overflow: 
 body.simple #leftBody .card .note, body.simple #leftBody .sec > .note:not(.warn), body.simple #leftBody .card .conf, body.simple #leftBody .card .src { display: none; }
 .basics-nudge { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 10px 12px 0; padding: 10px 12px; text-align: left; border-radius: 10px; border: 1px solid #6b5bd6; background: #1a1830; }
 .basics-nudge b { color: #c4b5fd; font-size: 13px; } .basics-nudge span { color: var(--muted); font-size: 12px; }
-@media (max-width: 839px) { #btnSimple { display: none; } }
+@media (max-width: 919px) { #btnSimple { display: none; } }
 
 /* ---- gentle course (simple view): one chunk at a time, definitions on tap ---- */
 .lesson-text .chunk.fresh { animation: chunkIn .35s ease-out; }
@@ -843,4 +843,103 @@ body.simple #leftBody .card .note, body.simple #leftBody .sec > .note:not(.warn)
 .check .t .bt { font-size: 12px; margin-left: 2px; }
 body.simple #leftBody > .note:not(.warn) { display: none; }
 .as-step { scroll-margin-top: 170px; }
-@media (max-width: 839px) { .as-head { position: static; } .as-step { scroll-margin-top: 8px; } }
+@media (max-width: 919px) { .as-head { position: static; } .as-step { scroll-margin-top: 8px; } }
+
+/* Keep lesson controls reachable even when the chart needs to scroll. */
+#basics { display:flex; flex-direction:column; overflow:hidden; }
+.bz-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.bz-content:focus-visible { outline:1px solid var(--accent); outline-offset:-1px; }
+.bz-nav,.bz-top { flex:none; }
+.bz-slider { gap:7px; }
+.bz-slider input { min-width:50px; height:30px; }
+.bz-slider button { width:38px; height:38px; padding:0; font-size:18px; }
+.bz-slider output { width:40px; font-weight:bold; font-size:15px; color:#cbb7ff; }
+.bz-nav button { min-height:42px; }
+.bz-chart svg { max-height:124px; }
+@media (max-height:680px) {
+  #basics { padding:10px 16px; bottom:8px; }
+  .bz-demo {gap:6px}
+  .bz-nav {margin-top:6px}
+  .bz-body p {font-size:14px;margin:4px 0}
+  .bz-chart svg {max-height:92px}
+}
+
+@media (max-width: 919px) {
+  #viewTools { gap:4px; padding:4px; }
+  #viewTools button { padding:6px 8px; min-height:36px; }
+  #viewTools .viewpop { right:0; left:auto; transform:none; }
+  #btnStartMobile { display:block; }
+  body.basics #topbar { display:none; }
+  body.basics #app { height:100dvh; }
+}
+@media (min-width:920px) { #btnStartMobile { display:none; } }
+@media (max-width: 420px) {
+  #viewTools button { padding:5px 6px; font-size:12px; }
+  #topbar {gap:3px; padding:0 4px}
+  #topbar .actions { gap:3px; }
+  #topbar .modes button {padding:6px 4px}
+  #topbar .actions > button, #btnParts {padding:5px 7px;min-height:34px}
+}
+@media (max-width: 359px) {
+  #viewTools button[data-tog="cg"] {display:none}
+  #btnGuided {display:none}
+}
+@media (max-height:500px) and (min-width:600px) {
+  #basics {left:auto;right:8px;transform:none;width:48%;max-height:calc(100% - 16px)}
+  body.basics #viewport {overflow:visible}
+  body.basics #canvasHost, body.basics #callouts {width:50%}
+}
+
+.bz-recap summary {cursor:pointer;color:#cbb7ff;padding:8px 0}
+#guided > .gd-nav {flex:none;border-top:1px solid var(--line2);padding:8px 14px;margin:0}
+#guided .gd-nav button {min-height:40px}
+.ws-zoom {margin-bottom:8px}
+@media screen {
+  .ws-diag {overflow:auto}
+  .ws-diag.enlarged svg {min-width:1100px;min-height:550px}
+  .ws-table-wrap {overflow-x:auto;max-width:100%}
+  .ws-cols > div {min-width:0}
+}
+@media screen and (max-width:760px) {
+  .ws {padding:14px;overflow-x:hidden}
+  .ws-head {display:block}
+  .ws-head h2 {font-size:18px;overflow-wrap:anywhere}
+  .ws-act {margin-top:10px;flex-wrap:wrap}
+  .ws-act button,.ws-zoom {min-height:40px}
+  .ws-diag {height:auto;aspect-ratio:2}
+  .ws-diag.enlarged {height:52dvh;aspect-ratio:auto}
+  .ws .ws-cols {grid-template-columns:minmax(0,1fr)}
+  .ws .conn,.ws .conn tbody,.ws .conn tr,.ws .conn td {display:block}
+  .ws .conn tr:first-child {display:none}
+  .ws .conn tr {padding:10px 4px;border:1px solid var(--line2);border-radius:12px;margin:10px 0}
+  .ws .conn td {border:none;padding:4px 8px;overflow-wrap:anywhere}
+  .ws .conn td:nth-child(2)::before {content:'→ ';color:var(--accent)}
+  .ws .conn td:nth-child(3)::before {content:'Connector · ';color:var(--muted)}
+  .ws .conn td:nth-child(4)::before {content:'Wire · ';color:var(--muted)}
+}
+@media print { .ws-zoom {display:none} }
+
+#flightHud .flight-tip {display:inline-block;max-width:100%;font:600 14px/1.4 var(--font);padding:8px 14px;border-radius:16px;background:#0d2032ed;color:#c2ffed;box-shadow:0 2px 12px #0003}
+#predict {overflow:auto;padding:8px}
+@media(max-width:919px) {
+  #flightHud .hudmsg {top:156px;width:90%;pointer-events:none}
+  #flightHud .flight-tip {font-size:13px}
+  body.touchfly #flightHud .tl,body.touchfly #flightHud .tr {top:5px;}
+  .ts-btns button {min-height:44px}
+}
+@media(max-height:500px) and (max-width:919px) {
+  #flightHud .hudmsg {top:8px;width:45%}
+  .ts-btns {top:64px;left:50%;right:auto;transform:translateX(-50%);flex-direction:row;gap:4px}
+  .ts-btns button {min-width:60px;padding:6px 8px}
+  #predict {place-items:safe center}
+}
+
+#demoHover {position:absolute;top:112px;left:50%;transform:translateX(-50%);padding:12px 16px;background:#78f2c9;color:#0c3329;border-radius:24px;pointer-events:auto;font:700 14px var(--font);white-space:nowrap;box-shadow:0 4px 15px #0003}
+#demoHover[hidden] {display:none}
+@media(max-width:919px) {#demoHover {top:204px}}
+@media(max-width:919px) and (max-height:500px) {#demoHover {top:auto;bottom:18px}}
+.gd-rules summary {cursor:pointer;color:#a9ccff;padding:8px 0}
+.wl-hero {position:relative}
+.wl-drone {width:116px;position:absolute;right:0;top:0;filter:drop-shadow(0 9px 14px #655aff4a);pointer-events:none}
+@media(max-width:810px) { .wl-drone {width:65px;top:12px} .wl-simple .wl-hero h1 {padding-right:50px;font-size:clamp(23px,4vw,32px)} }
+@media(prefers-reduced-motion:no-preference){ .wl-drone {animation:quadHover 3.4s ease-in-out infinite alternate} @keyframes quadHover {to{transform:translateY(6px) rotate(-3deg)}} }

@@ -265,7 +265,7 @@ export const LESSONS = [
 <p><b class="pw">Power</b> flows from the <b>battery</b> through the <b>power module</b> to one <b>ESC</b> per motor, which drives the <b>motor</b> and <b>propeller</b>.</p>
 <p><b class="sg">Signals</b> flow from your <b>transmitter</b> and the <b>GNSS/compass</b> into the <b>flight controller</b>. It decides hundreds of times a second how fast each motor should spin and tells the ESCs.</p>
 <p>The drone has no hinges or control surfaces. It steers only by changing motor speeds: speed up one side to tilt, and speed up the clockwise motors to yaw. That is why the propulsion system is sized for <i>control headroom</i>, not only for lift.</p>
-<p>Hover over the labels in the 3D view, or the blocks in the diagram below, to see what each part does.</p>`,
+<p>Tap a label on the drone to learn what that part does. Follow the two paths in the diagram below.</p>`,
     takeaways: ['Power path: battery → power module → ESC → motor → prop.', 'Signal path: RC / GNSS → flight controller → ESCs.', 'All steering is done by varying motor speed.'],
     quiz: [{ q: 'How does a quadcopter turn (yaw) left?', o: ['It tilts a tail rotor', 'It speeds up the motors spinning one way and slows the others', 'It moves a rudder'], a: 1, why: 'Yaw comes from the net reaction torque of the props. Speeding up the CW pair turns the frame CCW.' }],
   },

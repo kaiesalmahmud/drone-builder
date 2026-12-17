@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Drone Builder · Responsive preview</title>
+<style>
+  body { margin:0; background:#090e19; color:#cfdbeb; font:14px system-ui; display:grid; grid-template-rows:48px 1fr; height:100dvh; overflow:hidden }
+  nav { display:flex; align-items:center; justify-content:center; gap:16px }
+  a { color:#8ce8d2 }
+  main { position:relative }
+  iframe { position:absolute; border:0; background:#101620; top:50%; left:50%; transform-origin:0 0; box-shadow:0 0 0 2px #334a6a; }
+</style>
+<nav><b>Preview</b><a href="#compact">360 × 640</a><a href="#phone">390 × 844</a><a href="#landscape">844 × 390</a><a href="#tablet">768 × 1024</a><a href="#laptop">1366 × 768</a><a href="../">Full window</a></nav>
+<main><iframe src="../" title="Drone Builder"></iframe></main>
+<script type="module" src="./preview.mjs"></script>
+</html>

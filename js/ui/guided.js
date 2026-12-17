@@ -17,7 +17,7 @@ export function openGuided(ctx) {
   st = { step: 0, purpose: ctx.state.build.mission?.purpose || 'general', size: 'medium', payload: ctx.state.build.payload?.mass_g || 0, endurance: 20, motorout: false, result: null };
   ctx.goMode('build');
   render(ctx);
-  ctx.sheet?.(matchMedia('(max-width: 839px)').matches ? 'left' : null);
+  ctx.sheet?.(matchMedia('(max-width: 919px)').matches ? 'left' : null);
 }
 export function closeGuided() { document.querySelector('#guided')?.remove(); st = null; }
 
@@ -53,7 +53,7 @@ function render(ctx) {
         h('b', {}, s.label), h('span', {}, s.sub)))),
       h('label', { class: 'gd-range' }, h('span', {}, 'Payload (camera, sensor, parcel)'), pay,
         h('input', { type: 'range', min: 0, max: 6000, step: 100, value: st.payload, oninput: (e) => { st.payload = +e.target.value; pay.textContent = `${(st.payload / 1000).toFixed(1)} kg`; }, onchange: () => setMission(ctx) })),
-      h('p', { class: 'gd-hint' }, 'Watch the drone and the numbers on the right change as you choose.'),
+      h('p', { class: 'gd-hint' }, 'The payload is extra weight. Leave it at zero if you just want to practice flying.'),
       nav(true, () => { setMission(ctx); st.step = 2; render(ctx); }));
   } else if (st.step === 2) {
     const ev = h('b', { class: 'gd-val' }, `${st.endurance} min`);
@@ -61,28 +61,36 @@ function render(ctx) {
       h('label', { class: 'gd-range' }, h('span', {}, 'Flight time you need'), ev,
         h('input', { type: 'range', min: 5, max: 45, step: 1, value: st.endurance, oninput: (e) => { st.endurance = +e.target.value; ev.textContent = `${st.endurance} min`; }, onchange: () => setMission(ctx) })),
       h('label', { class: 'gd-check' }, h('input', { type: 'checkbox', checked: st.motorout, onchange: (e) => { st.motorout = e.target.checked; setMission(ctx); } }),
-        h('span', {}, h('b', {}, 'Must keep flying if a motor fails'), h('br'), 'Needs 8 motors (coaxial X8). Heavier and pricier, but it can land safely after a failure.')),
+        h('span', {}, h('b', {}, 'Must keep flying if a motor fails'), h('br'), 'Look for a design that can stay balanced in the simulation after losing any one motor. Extra motors add weight and cost.')),
       nav(true, async () => { setMission(ctx); st.step = 3; st.result = null; render(ctx); }, 'Find my drone ✦'));
   } else {
-    body.append(h('h3', {}, 'Builds that fit'));
+    body.append(h('h3', {}, !st.result ? 'Finding your drone…' : st.result.meets ? 'Designs for your goal' : st.result.picks.length ? 'Closest alternatives' : 'Try a different goal'));
     if (!st.result) {
       const bar = h('div', { class: 'progress' }, h('i'));
-      body.append(h('p', { class: 'gd-p' }, 'Trying every frame, motor, prop and battery size in the catalog…'), bar);
+      body.append(h('p', { class: 'gd-p' }, 'Testing catalog combinations and simulating flight time…'), bar);
+      const request = st.request = {};
       suggestBuilds({ ...ctx.state.build.mission }, ctx.state.build, (f) => { bar.firstChild.style.width = `${(f * 100).toFixed(0)}%`; })
-        .then((r) => { if (!st) return; st.result = r; render(ctx); });
+        .then((r) => { if (st?.request !== request || st.step !== 3) return; st.result = r; render(ctx); })
+        .catch(() => { if (st?.request === request) bar.replaceWith('Could not complete the search. Go back and try again.'); });
     } else {
       const r = st.result, ms = ctx.state.build.mission;
-      body.append(h('p', { class: 'gd-p' }, r.picks.length ? `${r.viable} of ${r.evaluated} combinations pass every check${r.meets ? `; ${r.meets} reach ${ms.endurance_min} min` : `, but none reach ${ms.endurance_min} min: the closest are below`}.` : 'Nothing in the parts catalog passes every check for these goals. Try a lighter payload, a shorter flight time or another purpose.'));
+      body.append(h('p', { class: 'gd-p' }, r.picks.length ? `${r.viable} of ${r.evaluated} designs pass the guided search${r.meets ? `; ${r.meets} reach ${ms.endurance_min} min` : `, but none reach ${ms.endurance_min} min: the closest are below`}.` : 'No match in this search. Try a lighter payload, a shorter flight time or another purpose.'));
+      body.append(h('details', { class:'gd-rules' }, h('summary', {}, 'Why these designs?'),
+        h('p', {}, 'The guided search keeps designs with no failed checks, at least 1.8 times their weight in lift and at most 65% throttle to hover. That leaves power for steering. Analyze also shows options outside those limits.')));
       for (const p of r.picks) {
         const m = p.c.m;
         body.append(h('div', { class: 'pick' }, h('div', { class: 'pick-tag' }, p.tag),
-          h('div', { class: 'pick-kpis' }, ...[[m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'], [m.tw.toFixed(2), 'T/W'], [(m.hover * 100).toFixed(0), '% hover'], [m.auw.toFixed(1), 'kg'], [`$${(m.cost / 1000).toFixed(1)}k`, 'cost']].map(([v, l, c]) => h('div', { class: `kpi ${c || ''}` }, h('b', {}, v), h('span', {}, l)))),
-          h('p', {}, explainBuild(p.c.b, m)),
-          h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag); closeGuided(); ctx.toast('Designed! Click any number to see how it is worked out. When you are ready, the Build tab shows how to put it together.'); } }, 'Use this build →')));
+          h('p', {}, m.endurance < ms.endurance_min ? 'Falls '+(ms.endurance_min-m.endurance).toFixed(1)+' min short of your '+ms.endurance_min+' min goal.' : p.why),
+          h('div', { class: 'pick-kpis' }, ...[[m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'], [m.tw.toFixed(1) + '×', 'lift vs weight'], [m.auw.toFixed(1), 'kg'], [`$${(m.cost / 1000).toFixed(1)}k`, 'cost']].map(([v, l, c]) => h('div', { class: `kpi ${c || ''}` }, h('b', {}, v), h('span', {}, l)))),
+          h('p', {}, m.warns.length ? m.warns.length + ' cautions · review before building' : 'Simulation only'),
+          h('details', {}, h('summary', {}, 'Parts and engineering details'), h('p', {}, explainBuild(p.c.b, m)), ...m.warns.map(w => h('p', {}, w.title))),
+          h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag); closeGuided(); ctx.sheet?.(null); ctx.toast('Design loaded. Try Workshop to practice assembly.'); } }, 'Use this build →')));
       }
       body.append(nav(true, null));
     }
     if (!st.result) body.append(nav(true, null));
   }
+  const controls = body.querySelector('.gd-nav');
+  if (controls) sheet.append(controls);
   host.append(sheet);
 }

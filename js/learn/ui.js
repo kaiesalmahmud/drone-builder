@@ -149,7 +149,7 @@ function missionPanel(ctx) {
 function renderSuggest(ctx, out) {
   const r = lastSuggest; out.innerHTML = '';
   const ms = ctx.state.build.mission;
-  out.append(h('div', { class: 'note' }, `Evaluated ${r.evaluated} combinations. ${r.viable} pass every check, and ${r.meets} of the best also meet ${ms.endurance_min} min.${r.meets ? '' : ' None meet the target: try a lighter payload or shorter flight, or see how close the best gets.'}`));
+  out.append(h('div', { class: 'note' }, `Evaluated ${r.evaluated} combinations. ${r.viable} have no failed checks, and ${r.meets} also meet ${ms.endurance_min} min.${r.meets ? '' : ' None meet the target: try a lighter payload or shorter flight, or see how close the best gets.'}`));
   for (const p of r.picks) {
     const m = p.c.m, needPdb = m.fails.some((f) => f.id === 'pdb');
     out.append(h('div', { class: 'pick' },

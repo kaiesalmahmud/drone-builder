@@ -60,7 +60,7 @@ let S = null; // per-run demo state
 let attached = null; // model the demo objects are attached to
 
 function fresh() {
-  return { i: Math.min(basicsProgress.step || 0, STEPS.length - 1), throttle: 0, hovered: false, steer: 'hover', part: 0, seen: new Set(), path: 'power', cap: 0, series: null, cur: { y: 0, rx: 0, rz: 0, ry: 0, thr: [] }, framed: -1 };
+  return { i: Math.min(basicsProgress.step || 0, STEPS.length - 1), throttle: 0, hovered: false, steer: 'hover', part: 0, seen: new Set(), path: 'power', cap: null, series: null, cur: { y: 0, rx: 0, rz: 0, ry: 0, thr: [] }, framed: -1 };
 }
 export const basicsActive = () => !!C;
 
@@ -75,6 +75,7 @@ export function openBasics(ctx, { restart = false } = {}) {
   card = h('div', { id: 'basics', role: 'dialog', 'aria-label': 'Drone basics' });
   document.querySelector('#viewport').append(card);
   window.addEventListener('keydown', onKey);
+  window.addEventListener('resize', layoutCard);
   go(S.i);
 }
 export function closeBasics({ keepBuild = false } = {}) {
@@ -82,6 +83,7 @@ export function closeBasics({ keepBuild = false } = {}) {
   const ctx = C;
   resetModel();
   window.removeEventListener('keydown', onKey);
+  window.removeEventListener('resize', layoutCard);
   card?.remove(); card = null;
   document.body.classList.remove('basics');
   ctx.stage.controls.autoRotate = false; ctx.stage.setBottomInset(0);
@@ -107,34 +109,46 @@ function go(i) {
   if (st.id === 'parts' && !S.seen.size) { S.part = 0; S.seen.add(PARTS[0][0]); }
   if (st.id === 'battery' && !S.series) S.series = batterySeries();
   if (st.id === 'hover') S.throttle = S.hovered ? S.throttle : 0;
+  if (st.id === 'battery' && S.series) S.cap ??= Math.max(0, S.series.findIndex(p => p.base));
   C.stage.controls.autoRotate = st.id === 'hello' && !reduced(); C.stage.controls.autoRotateSpeed = 0.8;
   applyScene();
   render();
 }
 
 // ------------------------------------------------------------------ card UI
+function layoutCard() {
+  if (!card || !C) return;
+  C.stage.setBottomInset(matchMedia('(max-height:500px) and (min-width:600px)').matches ? 0 : card.offsetHeight + 16);
+  S.framed = -1;
+}
 function render() {
   const st = STEPS[S.i], n = STEPS.length;
   card.innerHTML = '';
+  card.dataset.step = st.id;
   const dots = h('div', { class: 'bz-dots' }, ...STEPS.map((x, k) => h('button', { class: `${k === S.i ? 'on' : ''} ${k < S.i ? 'past' : ''}`, 'aria-label': `Step ${k + 1}: ${x.title}`, title: x.title, onclick: () => go(k) })));
   card.append(
     h('div', { class: 'bz-top' }, h('span', { class: 'bz-kicker' }, `Drone basics · ${S.i + 1} of ${n}`), dots, h('button', { class: 'bz-x', onclick: () => closeBasics(), title: 'Leave the basics (your place is saved)' }, 'Exit ✕')),
     h('h2', {}, st.title));
   if (st.body) card.append(h('div', { class: 'bz-body', html: st.body }));
   const demo = DEMOS[st.id]?.(); if (demo) card.append(demo);
+  const content = h('div', {class:'bz-content',tabindex:0});
+  while (card.children.length > 1) content.append(card.children[1]);
+  card.append(content);
   const last = S.i === n - 1;
   if (!last) card.append(h('div', { class: 'bz-nav' },
     h('button', { class: 'ghost', disabled: S.i === 0, onclick: () => go(S.i - 1) }, '← Back'),
     h('button', { class: 'primary', onclick: next }, st.id === 'parts' && S.seen.size < PARTS.length ? 'Next part →' : 'Next →')));
-  requestAnimationFrame(() => { if (card) C.stage.setBottomInset(card.offsetHeight + 24); });
+  requestAnimationFrame(() => { if (card) layoutCard(); });
 }
 
 const DEMOS = {
   hover() {
     const m = C.metrics, W = m.auw;
     const out = h('div', { class: 'bz-read' });
-    const goal = h('div', { class: 'bz-goal' });
+    const goal = h('div', { class: 'bz-goal', role: 'status' });
+    const percent = h('output');
     const upd = () => {
+      percent.textContent = Math.round(S.throttle*100)+'%';
       const T = thrustAt(S.throttle), r = T / W;
       out.innerHTML = '';
       out.append(h('span', { class: 'bz-chip lift' }, `Lift ${T.toFixed(1)} kg`), h('span', { class: 'bz-chip weight' }, `Weight ${W.toFixed(1)} kg`),
@@ -143,11 +157,15 @@ const DEMOS = {
       goal.innerHTML = '';
       goal.append(S.hovered
         ? h('p', { class: 'ok' }, `✓ It hovers at about ${Math.round(m.hover * 100)}% throttle. The rest is spare power for climbing, wind and steering. A good drone can lift about twice its own weight; this one manages ${m.tw.toFixed(1)}×.`)
-        : h('p', {}, 'Try it: find the throttle where it just hovers.'));
+        : h('p', {}, 'Slide until lift matches weight. Use + and − for small changes.'));
     };
     const slider = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(S.throttle * 100), 'aria-label': 'Throttle', oninput: (e) => { S.throttle = +e.target.value / 100; upd(); C.stage.invalidate(); } });
+    const trim = delta => h('button', { type:'button', 'aria-label': (delta>0?'Raise':'Lower')+' throttle by one percent', onclick: () => {
+      slider.value = +slider.value + delta;
+      slider.dispatchEvent(new Event('input'));
+    } }, delta>0?'+':'−');
     upd();
-    return h('div', { class: 'bz-demo' }, h('label', { class: 'bz-slider' }, h('span', {}, 'Throttle'), slider), out, goal);
+    return h('div', { class: 'bz-demo' }, h('div', { class: 'bz-slider' }, h('span', {}, 'Throttle'), trim(-1), slider, trim(1), percent), out, goal);
   },
   steer() {
     const say = h('p', { class: 'bz-say' }, STEER[S.steer][1]);
@@ -168,33 +186,38 @@ const DEMOS = {
   },
   battery() {
     const ser = S.series; if (!ser?.length) return null;
-    if (!S.cap) S.cap = ser.findIndex((p) => p.base);
-    const p = ser[S.cap];
-    const best = Math.max(...ser.map((q) => q.endurance));
-    const status = p.tw < 1 ? ['bad', 'Too heavy to take off! The motors can\'t lift this much battery.'] : p.tw < 1.5 ? ['warn', 'Heavy: it flies, but with little power left for wind and steering.'] : p.endurance < best * 0.5 ? ['', 'Light and nimble, but the flight is short.'] : ['ok', 'A good balance of flight time and spare power.'];
-    const slider = h('input', { type: 'range', min: 0, max: ser.length - 1, step: 1, value: S.cap, 'aria-label': 'Battery size', oninput: (e) => { S.cap = +e.target.value; render(); applyScene(); } });
-    return h('div', { class: 'bz-demo' },
-      h('label', { class: 'bz-slider' }, h('span', {}, 'Battery size'), slider),
-      h('div', { class: 'bz-read' }, h('span', { class: 'bz-chip' }, `${p.cap.toLocaleString()} mAh`), h('span', { class: 'bz-chip' }, `drone weighs ${p.auw.toFixed(1)} kg`),
-        h('b', {}, p.tw < 1 ? 'No flight' : `about ${Math.round(p.endurance)} min in the air`)),
-      batteryChart(ser, S.cap),
-      h('p', { class: `bz-say ${status[0]}` }, status[1], ' ', h('span', { class: 'bz-hint' }, 'Battery size is measured in mAh: more mAh, more stored energy.')));
+    const demo = h('div', { class: 'bz-demo' });
+    const update = () => {
+      const p = ser[S.cap];
+      const best = Math.max(...ser.map((q) => q.endurance));
+      const status = p.tw < 1 ? ['bad', 'Too heavy to take off! The motors can\'t lift this much battery.'] : p.tw < 1.5 ? ['warn', 'Heavy: it flies, but with little power left for wind and steering.'] : p.endurance < best * 0.5 ? ['', 'Light and nimble, but the flight is short.'] : ['ok', 'A good balance of flight time and spare power.'];
+      while (demo.children.length > 1) demo.lastChild.remove();
+      demo.append(
+        h('div', { class: 'bz-read' }, h('span', { class: 'bz-chip' }, `${p.cap.toLocaleString()} mAh`), h('span', { class: 'bz-chip' }, `drone weighs ${p.auw.toFixed(1)} kg`),
+          h('b', {}, p.tw < 1 ? 'No flight' : `about ${Math.round(p.endurance)} min in the air`)),
+        batteryChart(ser, S.cap),
+        h('p', { class: `bz-say ${status[0]}` }, status[1], ' ', h('span', { class: 'bz-hint' }, 'Battery size is measured in mAh: more mAh, more stored energy.')));
+    };
+    const slider = h('input', { type: 'range', min: 0, max: ser.length - 1, step: 1, value: S.cap, 'aria-label': 'Battery size', oninput: (e) => { S.cap = +e.target.value; update(); applyScene(); } });
+    demo.append(h('label', { class: 'bz-slider' }, h('span', {}, 'Battery size'), slider));
+    update();
+    return demo;
   },
   done() {
     const ideas = ['Propellers push air down to make <b>lift</b>.', 'To <b>hover</b>, lift must equal weight; spare lift is for climbing and wind.', 'It <b>steers</b> by speeding some motors up and others down.', 'The <b>flight controller</b> is the brain; <b>speed controllers</b> drive the motors; the <b>battery</b> feeds it all.', 'A bigger battery is not always better: it adds <b>weight</b>.'];
     const leave = (fn, keepBuild) => { keep = keepBuild; closeBasics({ keepBuild }); fn(); };
     return h('div', { class: 'bz-demo' },
-      h('ul', { class: 'bz-ideas' }, ...ideas.map((t) => h('li', { html: t }))),
-      h('p', {}, 'Next, design a drone of your own. Answer four questions and the tool picks parts that work together. Then the Build tab shows you how to put it together, step by step.'),
+      h('details', { class:'bz-recap' }, h('summary', {}, 'Review the five big ideas'), h('ul', { class: 'bz-ideas' }, ...ideas.map((t) => h('li', { html: t })))),
+      h('p', {}, 'Pick a design in four steps, or practice putting this drone together in 3D.'),
       h('div', { class: 'bz-cta' },
         h('button', { class: 'primary', onclick: () => leave(() => C_after.guided(), true) }, '✦ Design my first drone'),
         h('button', { onclick: () => leave(() => C_after.course(), true) }, '🎓 Go deeper: the full course'),
-        h('button', { class: 'ghost', onclick: () => leave(() => C_after.builder(), true) }, 'Explore this drone')),
+        h('button', { class: 'ghost', onclick: () => leave(() => C_after.workshop(), true) }, 'Practice in 3D')),
       h('button', { class: 'linkbtn', onclick: () => go(0) }, '↺ Start the basics again'));
   },
 };
 // what the end-of-basics buttons open (set by main.js)
-let C_after = { guided() {}, course() {}, builder() {} };
+let C_after = { guided() {}, course() {}, builder() {}, workshop() {} };
 export function setBasicsExits(x) { C_after = x; }
 
 function pickPart(j) {
@@ -348,7 +371,7 @@ export function basicsFrame(dt) {
   // frame the camera once per step, after the drone has risen (hover/steer) so it stays in view
   if (S.framed !== S.i) {
     S.framed = S.i;
-    const st = C.stage, want = id === 'hover' ? 1.2 : lift, pad = { hello: 1.25, lift: 1.3, hover: 2.1, steer: 1.45, parts: 1.1, paths: 1.1, battery: 1.15, done: 1.25 }[id] || 1.2;
+    const st = C.stage, want = id === 'hover' ? 1.2 : lift, pad = { hello: 1.25, lift: 1.3, hover: 1.65, steer: 1.45, parts: 1.1, paths: 1.1, battery: 1.15, done: 1.25 }[id] || 1.2;
     st.frameObject(m.group, pad);
     const up = want * hoverH - S.cur.y; st.controls.target.y += up; st.camera.position.y += up;
   }

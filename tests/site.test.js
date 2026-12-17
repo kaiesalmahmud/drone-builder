@@ -6,7 +6,7 @@ import { cleanChallenge } from '../js/data/missions.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
-const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
 const html = read('index.html');
 ok(html.includes(preloadBlock()), `index.html preloads all ${moduleGraph().length} start-up modules (else run: node tools/site.mjs)`);

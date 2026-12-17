@@ -302,7 +302,7 @@ export function buildDroneModel(a, printedMeshes = []) {
     anchorObjs[s] = o;
   }
   return {
-    group: root, rotors: rotorObjs, motors: motorObjs, escs: escObjs, markers, cg, thrustArrows, anchors, anchorObjs,
+    group: root, rotors: rotorObjs, parts: explodeParts, motors: motorObjs, escs: escObjs, markers, cg, thrustArrows, anchors, anchorObjs,
     setExplode(t) { for (const p of explodeParts) p.position.copy(p.userData.base).addScaledVector(p.userData.explode, t); },
     // flight sim: lowest point offset (landing gear feet)
     footY: -gh - 0.011,

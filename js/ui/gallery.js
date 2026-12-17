@@ -21,7 +21,7 @@ function verdict(m, a, mission) {
     const notes = m.fails.filter((c) => NON_BLOCKING.has(c.id)).map((c) => NOTE[c.id] || c.title);
     return h('em', { class: 'ok', title: notes.length ? 'Missions do not count this: a separate part fixes it.' : '' }, `meets its brief${notes.length ? ` · ${notes.join(', ')}` : ''}`);
   }
-  return h('em', { class: m.fails.length ? 'bad' : 'ok' }, m.fails.length ? `${m.fails.length} issue${m.fails.length > 1 ? 's' : ''} to learn from` : 'passes all checks');
+  return h('em', { class: m.fails.length ? 'bad' : 'ok' }, m.fails.length ? `${m.fails.length} issue${m.fails.length > 1 ? 's' : ''} to learn from` : 'no blocking issues');
 }
 function card(ctx, close, { title, by, note, tag, build, mission }) {
   const { m, a } = stats(build);
@@ -29,7 +29,7 @@ function card(ctx, close, { title, by, note, tag, build, mission }) {
     h('div', { class: 'gl-t' }, h('b', {}, title), tag ? h('span', { class: `gl-tag ${tag.k}` }, tag.l) : null),
     by ? h('div', { class: 'gl-by' }, by) : null,
     note ? h('p', {}, note) : null,
-    h('div', { class: 'gl-m' }, m ? `${m.auw.toFixed(1)} kg · T/W ${m.tw.toFixed(1)} · ~${m.endurance.toFixed(0)} min · motor-out ${m.survivable}/${m.n}` : 'Could not analyse this design'),
+    h('div', { class: 'gl-m' }, m && ctx.state.simple ? `${m.n} motors · ${m.auw.toFixed(1)} kg · about ${m.endurance.toFixed(0)} min hovering` : m ? `${m.auw.toFixed(1)} kg · T/W ${m.tw.toFixed(1)} · ~${m.endurance.toFixed(0)} min · motor-out ${m.survivable}/${m.n}` : 'Could not analyse this design'),
     h('div', { class: 'gl-f' }, m ? verdict(m, a, mission) : h('em'),
       m ? h('button', { class: 'primary', onclick: () => { close(); ctx.openShared(build, title); } }, 'Open →') : null));
 }
@@ -40,7 +40,9 @@ export async function openGallery(ctx) {
   const close = () => ov.classList.add('hidden');
   ov.onclick = (e) => { if (e.target === ov) close(); };
   const sec = (title, sub, ...cards) => h('section', {}, h('h3', {}, title), sub ? h('p', { class: 'gl-sub' }, sub) : null, h('div', { class: 'gl-grid' }, ...cards));
-  const examples = Object.entries(PRESETS).map(([k, p]) => card(ctx, close, { title: p.name, tag: { k: 'ex', l: 'Example' }, build: defaultBuild(k) }));
+  const presets = Object.entries(PRESETS);
+  if (ctx.state.simple) presets.sort(([a],[b]) => Number(b === 'small') - Number(a === 'small'));
+  const examples = presets.map(([k, p]) => card(ctx, close, { title: p.name, tag: { k: 'ex', l: 'Example' }, build: defaultBuild(k) }));
   const refHost = h('div', { class: 'gl-grid' }, h('div', { class: 'gl-wait' }, 'Loading…')), comHost = h('div', { class: 'gl-grid' }, h('div', { class: 'gl-wait' }, 'Loading…'));
   const submit = h('button', { onclick: () => submitDesign(ctx) }, 'Submit your design');
   ov.append(h('div', { class: 'ms-wrap gl-wrap', role: 'dialog', 'aria-label': 'Gallery' },

@@ -141,7 +141,8 @@ export function openWiringSheet(ctx) {
   <div class="ws-head"><div><div class="wl-kicker">Wiring sheet</div><h2>${esc(a.build.name || 'Build')}</h2><div class="dim">${esc(plan.carrier.name)} · ${a.rotors.length} motors · ${a.r.layout.name} · ${a.r.pack.S}S${a.r.pack.P > 1 ? ` × ${a.r.pack.P} packs` : ''}</div></div>
     <div class="ws-act">${ctx.state.mode === 'assemble' ? '' : '<button id="wsGuide" class="primary">🔧 Step-by-step build guide</button>'}<button id="wsParams">⬇ .param</button><button id="wsPrint">🖨 Print</button><button class="x" id="wsClose" title="Close (Esc)">✕</button></div></div>
   <p class="ws-note">${esc(plan.carrier.note)} Hover a device or row to find it on the drone. Confidence: ${badge('H')} manufacturer doc · ${badge('M')} derived: check your part · ${badge('L')} not documented: verify before wiring.</p>
-  <div class="ws-diag">${wiringDiagram(plan, a)}</div>
+  <button class="ws-zoom" aria-pressed="false">Enlarge diagram</button>
+  <div class="ws-diag" tabindex="0" aria-label="Wiring diagram">${wiringDiagram(plan, a)}</div>
   <h3>Connections</h3>
   <table class="wt conn"><tr><th>From</th><th>To</th><th>Connector</th><th>Wire</th><th>Notes</th><th></th></tr>${rows.join('')}</table>
   <div class="ws-cols">
@@ -160,6 +161,17 @@ export function openWiringSheet(ctx) {
   </div>
   <h3>${esc(plan.carrier.name)}: port reference</h3>${portTable}
 </div>`;
+  const zoom = ov.querySelector('.ws-zoom');
+  zoom.onclick = () => {
+    const enlarged = ov.querySelector('.ws-diag').classList.toggle('enlarged');
+    zoom.setAttribute('aria-pressed',String(enlarged));
+    zoom.textContent = enlarged ? 'Fit diagram · scroll to explore' : 'Enlarge diagram';
+  };
+  for (const table of ov.querySelectorAll('table')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ws-table-wrap';
+    table.before(wrap); wrap.append(table);
+  }
   ov.onclick = (e) => { if (e.target === ov) closeWiringSheet(ctx); };
   ov.querySelector('#wsClose').onclick = () => closeWiringSheet(ctx);
   ov.querySelector('#wsPrint').onclick = () => { document.body.classList.add('print-wiring'); window.print(); setTimeout(() => document.body.classList.remove('print-wiring'), 500); };

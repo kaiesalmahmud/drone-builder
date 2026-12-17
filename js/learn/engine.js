@@ -62,14 +62,13 @@ export const AUTOFIX = {
 
 // --------------------------------------------------------------- design assistant
 // mission: { payload_g, endurance_min, redundancy: 'any'|'motorout', maxSize_mm }
-const IGNORE_FOR_SCREEN = new Set(['pdb', 'xt60', 'data', 'coaxmount']); // fixable with a separate PDB / info only
-export async function suggestBuilds(mission, base, onProgress = () => {}) {
+export async function suggestBuilds(mission, base, onProgress = () => {}, rankInventory = null) {
   const T = getTables(), combos = [];
   for (const f of Object.values(FRAMES)) {
     if (f.id === 'custom') continue;
     if (mission.maxSize_mm && f.wheelbase > mission.maxSize_mm) continue;
     const L = LAYOUTS[f.layout], maxD = Math.sin(Math.PI / L.arms) * f.wheelbase * 0.95;
-    if (mission.redundancy === 'motorout' && L.motors.length < 8) continue;
+    if (mission.redundancy === 'motorout' && L.motors.length < 6) continue;
     for (const list of Object.values(T)) for (const t of list) {
       const p = PROPS[t.prop], m = MOTORS[t.motor]; if (!p || !m) continue;
       if (p.d * 25.4 > maxD || p.d > m.maxPropIn || t.cells > f.maxCells) continue;
@@ -90,20 +89,30 @@ export async function suggestBuilds(mission, base, onProgress = () => {}) {
         let res; evaluated++;
         try { res = fullAnalysis(b, { discharge: false }); } catch { break; }
         AUTOFIX.esc.run(b, res.a);
+        // The right-sized ESC changes both current limits and mass. Screen that
+        // configuration, not the placeholder used to estimate motor current.
+        if (b.escId !== 'KDE-UAS95HVC') res = fullAnalysis(b, { discharge: false });
         const m = metricsOf(res);
-        const blocking = m.fails.filter((c) => !IGNORE_FOR_SCREEN.has(c.id) && c.id !== 'escI' && c.id !== 'crate');
+        const blocking = m.fails;
         // heavier packs only make hover throttle, T/W and MTOW worse: stop this sweep once they fail
         if (m.tw < 1.8 || m.hover > 0.65 || blocking.some((c) => c.id === 'mtow')) break;
         if (!blocking.length) out.push({ b, m });
       }
     }
-    if (++n % 6 === 0) { onProgress(n / combos.length); await new Promise((r) => setTimeout(r)); }
+    if (++n % 2 === 0) { onProgress(0.5 * n / combos.length); await new Promise((r) => setTimeout(r)); }
   }
-  // refine the best candidates with the full discharge simulation
-  out.sort((x, y) => y.m.endurance - x.m.endurance);
-  const pool = out.slice(0, 60);
-  for (const c of pool) c.m = metricsOf(fullAnalysis(c.b));
-  for (let i = pool.length - 1; i >= 0; i--) if (pool[i].m.fails.some((x) => !IGNORE_FOR_SCREEN.has(x.id))) pool.splice(i, 1);
+  // Full checks after the ESC change, including candidates with short flight times.
+  const pool = [];
+  for (const [i, c] of out.entries()) {
+    const res = fullAnalysis(c.b);
+    c.m = metricsOf(res);
+    if (!c.m.fails.length && res.wiring && c.m.tw >= 1.8 && c.m.hover <= 0.65
+        && (mission.redundancy !== 'motorout' || c.m.survivable === c.m.n)) {
+      if (rankInventory) c.stock = rankInventory(res);
+      pool.push(c);
+    }
+    if (i % 3 === 0) { onProgress(0.5 + 0.5 * i / out.length); await new Promise(r => setTimeout(r)); }
+  }
   const meets = pool.filter((c) => c.m.endurance >= mission.endurance_min);
   const picks = [];
   const add = (tag, c, why) => { if (c && !picks.some((p) => p.c === c)) picks.push({ tag, c, why }); };
@@ -111,12 +120,12 @@ export async function suggestBuilds(mission, base, onProgress = () => {}) {
   const byCost = [...(meets.length ? meets : pool)].sort((x, y) => x.m.cost - y.m.cost);
   const byRob = [...(meets.length ? meets : pool)].filter((c) => c.m.survivable === c.m.n).sort((x, y) => y.m.endurance - x.m.endurance);
   const byMargin = [...(meets.length ? meets : pool)].sort((x, y) => y.m.tw - x.m.tw);
-  add('Longest flight', byEnd[0], 'The most efficient combination found: big, slow props and a battery near the endurance sweet spot.');
-  add(meets.length ? 'Cheapest that meets the target' : 'Cheapest viable', byCost[0], 'The fewest, cheapest parts that still pass every check. A good first build.');
+  add('Longest flight', byEnd[0], 'Longest simulated hover among the designs checked.');
+  add(meets.length ? 'Cheapest that meets the target' : 'Cheapest viable', byCost[0], 'Lowest estimated cost among matching designs in this search.');
   add('Motor-out tolerant', byRob[0], 'Survives any single motor failure with full control. Costs extra motors, mass and money.');
   add('Most power margin', byMargin[0], 'The highest thrust-to-weight: best in wind and with heavier future payloads, at some cost in flight time.');
   onProgress(1);
-  return { picks, evaluated, viable: out.length, meets: meets.length };
+  return { picks, evaluated, viable: pool.length, pool: rankInventory ? pool : undefined, meets: meets.length };
 }
 
 export function explainBuild(b, m) {

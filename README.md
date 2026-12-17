@@ -1,25 +1,53 @@
 # Drone Builder
 
-A browser-based custom multirotor builder, course and flight simulator, built on a catalog of real parts: KDE Direct motors and props with dynamometer data, common frames, CubePilot avionics and power boards. No build step and no internet access needed. three.js r170 is vendored locally.
+Learn how a drone flies, assemble one in 3D and try your design in a flight simulator. The parts catalog includes KDE Direct motors and propellers with measured performance data, common frames and CubePilot electronics.
 
-## Run
+## Your first flight
 
-Any static file server works, since there is nothing to build or install:
+1. Choose **Start from zero** for eight short activities. Adjust the throttle until the drone hovers, then try steering. Returning learners can choose **Replay the basics**.
+2. Open **Workshop → Discover**. Select a motor on the drone or use the part picker. Find the speed controller and see what connects the two.
+3. Try **Build** and **Wire** in the workshop. If a socket turns red, try another or choose **Show me**.
+4. Open **Experiment** and predict what a bigger battery will do. Compare the extra flight time with the weight added, then keep or discard the change.
+5. Choose **Flight simulator** on the start screen. In Simple view, use a design with no blocking issues and select Beginner mode. Answer or skip the prediction, then select **Try a guided hover** to watch the drone rise to two meters and hold position.
+
+Want to choose your own parts? **Guided design** asks four questions and suggests builds. **Course** covers the reasoning behind those choices in 13 interactive lessons.
+
+## Run locally
+
+Install Node.js and run these commands in a terminal. The app includes three.js r170 and needs no package installation or build step.
 
 ```bash
 git clone https://github.com/kaiesalmahmud/drone-builder.git
 cd drone-builder
-python3 -m http.server 8765
-# open http://127.0.0.1:8765          (append #octo #hex #quad #small #heavy #heavyBad to open an example drone)
+node tools/serve.mjs
 ```
+
+Open [Drone Builder](http://127.0.0.1:8766/) or [start with a small quadcopter](http://127.0.0.1:8766/#small). Keep the terminal open while using the app. You can also use any static server, such as `python3 -m http.server 8765`, and visit the port it serves.
+
+The [responsive preview](http://127.0.0.1:8766/tools/preview.html#phone) switches between two phone sizes, landscape, tablet and laptop without restarting your lesson. It shares progress with the main preview in the same browser. These presets resize the page only. Test touch gestures on a physical device.
+
+## Try the workshop
+
+Choose **Workshop** on the welcome screen or above the 3D view. **Start from zero** teaches the basics first and offers **Practice in 3D** at the end. No account or extra downloads are required.
+
+1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections.
+2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.
+3. **Wire** follows the current wiring plan. Match the virtual lead to a socket. The animated lines illustrate functional connections, not actual wire routes or pinouts. Repeated motor connections appear once.
+4. **Experiment** asks for a prediction before showing the original and changed estimates. Try an added camera or a larger battery. Keep a change to update your design or discard it. The wind experiment opens the flight simulator.
+5. **My parts** records owned quantities and calculates shortages for one or two identical drones. Expand **Other catalog items** to enter parts outside this build. Search considers the current build, examples and a limited set of catalog combinations. The search prioritizes fewer unpriced items and lower estimated purchases. It cannot guarantee a global minimum. Inventory is shared across designs and is never automatically consumed.
+6. **Challenges** offers four fault scenarios, workshop badges and links to flight training. Practice uses an example quad without replacing your design.
+
+Practice progress and real build checklists are stored separately on this device. Changing hardware opens a separate checklist. Returning to the previous configuration restores its progress. Old global hardware ticks are not carried over because they cannot be matched to a particular build. Previous inventory checkmarks count as one item each until you enter quantities.
+
+Simulation results and practice completion do not certify a real aircraft. Review the design checks and the manufacturer's instructions for your exact hardware. The real Build guide stays in preview while a design has failed checks.
 
 ## What it does
 
-**New in v3.6 — start from zero.** The landing page has one button, **Start from zero**, which opens **Drone basics**: 8 short visual steps on a live 3D drone (lift, hover, steering, the parts, energy and commands, the battery trade-off). The builder then opens in **Simple view**: everyday names for the key numbers, only the problems that block flight, and part descriptions before specs. **Show all tools** brings back every panel. In Simple view the 13-lesson course reads in short chunks (**Continue**), and the first mention of each technical term has a tap-or-hover definition.
+**Simple view** uses everyday names for key numbers, shows blocking issues first and explains each part before listing specifications. Tap or hover over technical terms for definitions. **Show all tools** opens the full designer.
 
-**New in v3.8: the Build guide.** The top bar reads **Learn → Design → Build → Fly**. **Build** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
+**Build guide.** The top bar reads **Learn → Design → Build → Fly**. **Build** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
 
-**Learn to build a drone (v2).** From the welcome screen:
+**Learning tools**
 * The **🎓 Learn** mode is a 13-lesson course, from mission requirements to first flight, worked on your live build. It explains what each part does, why you need it, and the trade-offs, with 3D highlighting, experiments and quizzes.
 * The **design assistant** suggests complete builds from the parts catalog for a payload and flight-time target.
 * Every builder section has a **Why?** guide.
@@ -75,7 +103,7 @@ python3 -m http.server 8765
   * The 3D view stops drawing when nothing moves and after 30 s without input, which saves battery.
   * When the browser drops the WebGL context, a message shows and the view recovers.
   * Exported `.param`, report, STL and 3MF files carry props-off and untested-print notes.
-  * `<link rel=modulepreload>` for all 54 start-up modules, and WebApplication JSON-LD.
+  * `<link rel=modulepreload>` for the start-up modules, and WebApplication JSON-LD.
 
 **Publishing checklist**
 1. Serve the folder as static files; any subpath works (e.g. GitHub Pages project site → `yourdomain/drone-builder/`).
@@ -124,6 +152,7 @@ node tests/drills.test.js    # drill rules (synthetic flights) + a real Loiter h
 node tests/site.test.js      # preload list, CSP hash, community JSON, issue-form fields
 node tests/basics.test.js    # what the Drone basics walkthrough teaches stays true for its demo drone
 node tests/assemble.test.js  # build guide: safe order, every check placed, ArduPilot motor order, kit, escaping
+node tests/workshop.test.js # practice, wiring hints, inventory, checklists and design suggestions
 node tools/shot.mjs URL out.png [js] [waitMs]   # headless-Chrome screenshot + console errors (CHROME=path to override)
 ```
 
@@ -143,6 +172,7 @@ js/learn/       content (guide, glossary, check help, lessons), engine (compare,
 js/pipeline.js  shared analysis + cost
 js/share.js     share-link encode/decode + sanitiser
 js/wiring.js    port/connector data, wiring planner, wiring checks + params; js/ui/wiring.js draws it
+js/workshop.js  workshop progress, practice rounds and inventory, with views in js/ui/workshop.js and js/ui/activities.js
 js/assemble.js  build guide: stages and steps from the design, parts/tools kit, motor table; js/ui/assemble.js draws it
 js/             main.js (app), scene.js (three.js stage), input.js, export.js
 ```

@@ -69,7 +69,7 @@ export function renderVerdict(ctx) {
   if (ctx.state.simple) {
     // plain words; cautions are notes for later, not an alarm
     if (s.fail) { title = 'Not ready to fly yet'; sub = `${s.fail} thing${s.fail > 1 ? 's' : ''} to fix first. Start with: ${fails[0].title}`; }
-    else { lvl = 'pass'; icon = '✓'; title = s.warn ? 'Flyable' : 'Ready to fly'; sub = s.warn ? `Looks good. ${s.warn > 1 ? `${s.warn} notes` : 'One note'} below.` : 'Every check passes.'; }
+    else { lvl = 'pass'; icon = '✓'; title = s.warn ? 'Simulation has cautions' : 'Simulation checks passed'; sub = s.warn ? `Looks good. ${s.warn > 1 ? `${s.warn} notes` : 'One note'} below.` : 'Every check passes.'; }
   }
   el.className = `verdict ${lvl}`; el.innerHTML = '';
   const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; }
@@ -80,6 +80,8 @@ export function renderVerdict(ctx) {
 const CORE = ['endurance', 'tw', 'hover', 'auw'];
 // simple view: everyday names and one-line meanings for the four key numbers
 const PLAIN = {
+  cost: () => ({ label: 'Estimated cost', sub: 'parts with known prices + battery estimate' }),
+  cg: () => ({ label: 'Balance offset', sub: 'how far the weight sits from the centre' }),
   endurance: () => ({ sub: 'minutes of hovering on one battery' }),
   tw: (m) => ({ label: 'Spare lift', v: m.tw.toFixed(1), unit: '×', sub: 'how many times its own weight it can lift', fmtD: (d) => d.toFixed(1) }),
   hover: () => ({ label: 'Throttle to hover', sub: 'lower leaves more room to steer' }),
@@ -92,9 +94,9 @@ export function renderMetrics(ctx) {
   const simple = ctx.state.simple;
   const defs = metricDefs(ctx).map((d) => (simple && PLAIN[d.k] ? { ...d, ...PLAIN[d.k](ctx.metrics) } : d));
   // the motor-out card joins the core set when the mission asks for redundancy or the build has >4 motors
-  const core = simple ? CORE : [...CORE, ...(ctx.metrics.n > 4 || ctx.state.build.mission?.redundancy === 'motorout' ? ['survivable'] : [])];
+  const core = simple ? [...CORE,'cost','cg'] : [...CORE, ...(ctx.metrics.n > 4 || ctx.state.build.mission?.redundancy === 'motorout' ? ['survivable'] : [])];
   for (const d of defs) {
-    if (!more && !core.includes(d.k)) continue;
+    if ((simple || !more) && !core.includes(d.k)) continue;
     const raw = ctx.metrics[d.k], prev = base?.[d.k];
     let delta = null;
     if (prev != null && typeof raw === 'number' && Math.abs(raw - prev) > 1e-6 && d.fmtD && d.fmtD(Math.abs(raw - prev)).replace(/[$0.]/g, '') !== '') {

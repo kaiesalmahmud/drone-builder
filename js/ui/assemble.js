@@ -5,13 +5,21 @@ import { buildGuide } from '../assemble.js';
 import { arduParams, download } from '../export.js';
 import { openWiringSheet } from './wiring.js';
 
-const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } };
-export const asmProgress = load('ldb.assemble.v1', { done: {}, open: null });
-const have = load('ldb.have.v1', {});
-const save = () => { localStorage.setItem('ldb.assemble.v1', JSON.stringify(asmProgress)); localStorage.setItem('ldb.have.v1', JSON.stringify(have)); };
+import { designKey, readSaved, shortages, stock as have, setStock } from '../workshop.js';
+export let asmProgress = { done: {}, open: null };
+let progressKey;
+function syncProgress(ctx) {
+  const key = 'ldb.assemble.v2.' + designKey(ctx.state.build);
+  if (key !== progressKey) {
+    progressKey = key;
+    asmProgress = readSaved(key, { done: {}, open: null });
+  }
+}
+const save = () => localStorage.setItem(progressKey, JSON.stringify(asmProgress));
 
 let cache = null;
 export function currentGuide(ctx) {
+  syncProgress(ctx);
   if (!cache || cache.a !== ctx.analysis || cache.checks !== ctx.checks) cache = { a: ctx.analysis, checks: ctx.checks, g: buildGuide(ctx.analysis, ctx.checks, ctx.printed) };
   return cache.g;
 }
@@ -20,7 +28,7 @@ export function currentStep(ctx) {
   return g.steps.find((s) => s.id === asmProgress.open) || g.steps.find((s) => !asmProgress.done[s.id]) || g.steps.at(-1);
 }
 export const assembleSlots = (ctx) => currentStep(ctx)?.slots || [];
-export function openStep(ctx, id) { asmProgress.open = id; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); }
+export function openStep(ctx, id) { syncProgress(ctx); asmProgress.open = id; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); }
 
 const WIRING_STAGES = new Set(['power', 'fc']);
 const link = ([label, url]) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${label} ↗`);
@@ -30,9 +38,10 @@ export function renderAssemble(ctx) {
   const total = g.steps.length, doneN = g.steps.filter((s) => asmProgress.done[s.id]).length;
   const el = [];
   el.push(h('div', { class: 'as-head' },
-    h('div', { class: 'as-top' }, h('span', {}, 'Build guide'), h('span', { class: 'muted' }, `${doneN} of ${total} steps done`)),
+    h('button', { class: 'primary', onclick: () => ctx.workshop('Build') }, 'Practice on the 3D workbench →'),
+    h('div', { class: 'as-top' }, h('span', {}, 'Real build guide'), h('span', { class: 'muted' }, `${doneN} of ${total} steps done`)),
     h('div', { class: 'as-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': doneN }, h('i', { style: `width:${(doneN / total) * 100}%` })),
-    h('p', { class: 'as-lede' }, `From parts on the table to the first flight of `, h('b', {}, ctx.state.build.name || 'your drone'), '. Tick each step when it is done; your progress stays on this device.'),
+    h('p', { class: 'as-lede' }, `From parts on the table to the first flight of `, h('b', {}, ctx.state.build.name || 'your drone'), '. Tick each step when it is done; progress is saved for this exact design. Changing hardware starts a separate checklist.'),
     h('div', { class: 'as-tools' },
       h('button', { onclick: () => printBook(ctx) }, '🖨 Printable build book'),
       h('button', { onclick: () => openWiringSheet(ctx) }, '⌁ Wiring sheet'),
@@ -53,7 +62,7 @@ export function renderAssemble(ctx) {
         const done = !!asmProgress.done[s.id], isCur = s === cur;
         const row = h('div', { class: `as-step ${isCur ? 'cur' : ''} ${done ? 'done' : ''} ${s.checks.some((c) => c.level === 'fail') ? 'bad' : s.fix || s.checks.some((c) => c.level === 'warn' && c.id !== 'motorI') ? 'warn' : ''}` },
           h('div', { class: 'as-row' },
-            h('button', { class: 'as-tick', title: done ? 'Mark as not done' : 'Mark as done', 'aria-pressed': String(done), onclick: () => { toggle(s.id); ctx.rerenderLeft(); } }, done ? '✓' : ''),
+            h('button', { class: 'as-tick', disabled: !!g.blocked.length, title: done ? 'Mark as not done' : 'Mark as done', 'aria-pressed': String(done), onclick: () => { toggle(s.id); ctx.rerenderLeft(); } }, done ? '✓' : ''),
             h('button', { class: 'as-st', 'aria-expanded': String(isCur), onclick: () => openStep(ctx, s.id), html: s.title })));
         if (isCur) row.append(stepBody(ctx, g, st, s));
         sec.append(row);
@@ -73,14 +82,15 @@ function stepBody(ctx, g, st, s) {
   for (const c of s.checks || []) body.append(checkNote(ctx, c));
   if (s.why) body.append(h('p', { class: 'as-why' }, h('b', {}, 'Why: '), s.why));
   const tools = h('div', { class: 'as-acts' });
-  if (s.params) tools.append(h('button', { onclick: () => { download(`${ctx.state.build.name || 'drone'}.param`, arduParams(ctx.analysis)); ctx.toast('Settings file downloaded'); } }, '⬇ Download the settings file (.param)'));
+  if (s.params && !g.blocked.length) tools.append(h('button', { onclick: () => { download(`${ctx.state.build.name || 'drone'}.param`, arduParams(ctx.analysis)); ctx.toast('Settings file downloaded'); } }, '⬇ Download the settings file (.param)'));
   if (s.fly) tools.append(h('button', { onclick: () => ctx.goMode('fly') }, '✈ Open the simulator'));
-  if (WIRING_STAGES.has(st.id)) tools.append(h('button', { class: 'ghost', onclick: () => openWiringSheet(ctx) }, '⌁ Show the wiring sheet'));
+  if (WIRING_STAGES.has(st.id)) tools.append(h('button', { onclick: () => ctx.workshop('Wire') }, 'Practice wiring'), h('button', { class: 'ghost', onclick: () => openWiringSheet(ctx) }, '⌁ Show the wiring sheet'));
+  if (s.slots.length && !WIRING_STAGES.has(st.id)) tools.append(h('button', { onclick: () => ctx.workshop('Discover', s.slots[0]) }, 'Inspect in 3D'));
   if (tools.childNodes.length) body.append(tools);
   if (s.src?.length) body.append(h('div', { class: 'as-src' }, h('span', {}, 'Based on: '), ...s.src.flatMap((x, i) => [i ? ' · ' : '', link(x)])));
-  const next = () => { const i = g.steps.indexOf(s); asmProgress.done[s.id] = 1; asmProgress.open = (g.steps.slice(i + 1).find((x) => !asmProgress.done[x.id]) || g.steps[i + 1] || s).id; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); requestAnimationFrame(() => document.querySelector('.as-step.cur')?.scrollIntoView({ block: 'nearest' })); };
+  const next = () => { const i = g.steps.indexOf(s); asmProgress.done[s.id] = 1; asmProgress.open = (g.steps.slice(i + 1).find((x) => !asmProgress.done[x.id]) || g.steps.find(x => !asmProgress.done[x.id]) || s).id; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); requestAnimationFrame(() => document.querySelector('.as-step.cur')?.scrollIntoView({ block: 'nearest' })); };
   const last = s === g.steps.at(-1);
-  body.append(h('div', { class: 'as-nav' }, h('button', { class: 'primary', onclick: next }, last ? '✓ Done: the build is complete' : '✓ Done, next step')));
+  body.append(h('div', { class: 'as-nav' }, h('button', { class: 'primary', disabled: !!g.blocked.length, onclick: next }, g.blocked.length ? 'Preview only · fix design first' : last && g.steps.every(x => x === s || asmProgress.done[x.id]) ? '✓ Done: the build is complete' : '✓ Done, next step')));
   return body;
 }
 
@@ -105,20 +115,20 @@ function kitBox(ctx, g) {
   const box = h('div', { class: 'kit' }), sum = h('div', { class: 'kit-sum' }), heads = [];
   // ticking updates the row and the counts in place, so keyboard focus stays where it is
   const refresh = () => {
-    const need = g.kit.filter((i) => !i.optional && !have[i.key]);
+    const need = shortages(g.kit, have);
     sum.className = `kit-sum ${need.length ? '' : 'ok'}`; sum.innerHTML = '';
     sum.append(need.length ? `${need.length} item${need.length > 1 ? 's' : ''} still to get` : '✓ You have everything you need',
       need.length ? h('span', {}, h('button', { onclick: () => copyList(ctx, need) }, 'Copy shopping list'), h('button', { class: 'ghost', onclick: () => download(`${ctx.state.build.name || 'drone'}-shopping-list.csv`, shoppingCSV(need), 'text/csv') }, '.csv')) : '');
-    for (const [el, items] of heads) el.textContent = `${items.filter((i) => have[i.key]).length}/${items.length}`;
+    for (const [el, items] of heads) el.textContent = `${items.filter((i) => have[i.key] >= i.qty).length}/${items.length}`;
   };
-  box.append(sum);
+  box.append(h('p', {}, 'Enter how many you own. The list shows how many you need.'), sum);
   for (const grp of [...new Set(g.kit.map((i) => i.group))]) {
     const items = g.kit.filter((i) => i.group === grp), count = h('span');
     heads.push([count, items]);
     box.append(h('div', { class: 'kit-g' }, h('h5', {}, grp, count),
       ...items.map((i) => {
-        const row = h('label', { class: `kit-i ${have[i.key] ? 'have' : ''}` },
-          h('input', { type: 'checkbox', checked: !!have[i.key], onchange: (e) => { if (e.target.checked) have[i.key] = 1; else delete have[i.key]; save(); row.classList.toggle('have', e.target.checked); refresh(); } }),
+        const row = h('label', { class: `kit-i ${have[i.key] >= i.qty ? 'have' : ''}` },
+          h('input', { type: 'number', min: 0, step: 1, style: 'width:55px', 'aria-label': 'Owned '+i.name, value: have[i.key] || 0, onchange: e => { setStock(i.key, e.target.value); e.target.value = have[i.key]; row.classList.toggle('have', have[i.key] >= i.qty); refresh(); } }),
           h('span', { class: 'kq' }, `${i.qty}×`),
           h('span', { class: 'kn' }, i.name, i.optional ? h('em', {}, ' (optional)') : null, i.note ? h('small', {}, i.note) : null));
         return row;

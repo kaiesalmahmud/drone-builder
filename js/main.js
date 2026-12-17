@@ -1,3 +1,4 @@
+import { openWorkshop } from './ui/workshop.js';
 // Drone Builder — application controller.
 import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
@@ -33,7 +34,7 @@ import { CrashRecorder, diagnose, showCrashCard } from './ui/crash.js';
 import { milestone, FlightMilestones } from './milestones.js';
 import { openPalette, closePalette } from './ui/palette.js';
 import { DrillRun } from './sim/drills.js';
-import { renderAssemble, assembleSlots, currentStep as asmStep, asmProgress } from './ui/assemble.js';
+import { renderAssemble, assembleSlots, currentStep as asmStep, openStep as asmOpen } from './ui/assemble.js';
 import { PropWash, MotorSound, attachHeat, setHeat, HeatModel } from './fx.js';
 import { buildCourse, styleCourse, drillBar, showDrillResult, closeDrillResult, drillMenu } from './ui/drills.js';
 import { openBasics, closeBasics, basicsActive, basicsFrame, basicsCallouts, basicsName, basicsPick, basicsProgress, setBasicsExits, BASICS_STEPS } from './learn/basics.js';
@@ -253,11 +254,13 @@ function renderAnalyzeSide() {
 
 // ---------------------------------------------------------------- fly mode
 const flight_ = { mode: localStorage.getItem('ldb.assist') || 'loiter', cam: 'chase', camPos: new THREE.Vector3(), tune: 1, paused: false, lastT: 0, trailT: 0 };
+let demoUntil = 0;
 function enterFly() {
+  demoUntil = 0;
   if (!ctx.analysis) return;
   const { a } = fullAnalysis(state.build, { discharge: false });
   flight = new FlightSim(a); flight.gains(flight_.tune); crashRec.clear();
-  if (flightModel) { stage.field.remove(flightModel.group); disposeTree(flightModel.group); }
+  if (flightModel) { stage.field.remove(flightModel.holder); disposeTree(flightModel.group); }
   flightModel = buildDroneModel(a, processPrinted(a, state.build).meshes);
   flightModel.markers.visible = false;
   // shift model so its origin is the CG (physics state is at the CG)
@@ -276,6 +279,7 @@ const crashRec = new CrashRecorder();
 let wash = null, heatModel = null; const sound = new MotorSound();
 function toggleSound() { sound.setOn(!sound.on, flight); localStorage.setItem('ldb.sound', sound.on ? '1' : '0'); const b = $('#hudSound'); if (b) { b.textContent = sound.on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', String(sound.on)); } toast(sound.on ? 'Motor sound on: pitch follows each motor\'s RPM (M to mute)' : 'Motor sound off'); }
 function resetFlight() {
+  demoUntil = 0;
   if (!flight) return; crashRec.clear(); wash?.clear(); flight_.paused = false; flight.reset(drill ? drill.startPos : undefined); input.thrStab = 0; input.touch?.reset(); stage.trailPts = []; stage.updateTrail();
   if (drill) { drill.restart(); closeDrillResult(); flight_.camPos.set(drill.startPos[0], 3, drill.startPos[2] + 8); }
 }
@@ -337,6 +341,12 @@ function buildHud() {
     h('div', { class: 'bl glass' }, h('canvas', { id: 'horizon', width: 300, height: 300 }), h('div', { style: 'margin-top:6px' }, h('div', { class: 'stick', id: 'stickL' }, h('i')), h('div', { class: 'stick', id: 'stickR' }, h('i')))),
     h('div', { class: 'br glass' }, h('div', { style: 'font-size:11px;color:#8b97a9' }, 'Motor throttle'), h('div', { class: 'motorbars', id: 'mbars' })),
     h('div', { class: 'hudmsg', id: 'hudMsg' }));
+  hud.append(h('button', {id:'demoHover', class:'primary', hidden:true, onclick: () => {
+    if (!flight || flight.crashed || drill || flight_.mode !== 'loiter' || $('#predict')) return;
+    if (!flight.armed) flight.arm(true);
+    flight_.paused = false;
+    demoUntil = flight.t + 2.5;
+  }}, '↑ Try a guided hover'));
   const mb = $('#mbars'); for (const r of flight.rotors) mb.append(h('div', {}, h('i'), h('em', {}, r.n)));
 }
 function drawHorizon(f) {
@@ -354,22 +364,38 @@ function drawHorizon(f) {
   g.fillStyle = '#fff'; g.font = 'bold 20px JetBrains Mono, monospace'; g.textAlign = 'center'; g.fillText(`${(Math.round(-e.yaw * 180 / Math.PI) % 360 + 360) % 360}°`, W / 2, 28);
 }
 function updateHud(f, inp) {
-  if (!$('#hudMode')) return;
+  // Limit DOM work independently from the physics and WebGL animation rates.
+  const now = performance.now();
+  if (now - (flight_.lastDisplay || 0) < 100 || !$('#hudMode')) return;
+  flight_.lastDisplay = now;
+  const write = (id, html) => {
+    const el = $(id);
+    if (el.rendered !== html) { el.innerHTML = html; el.rendered = html; }
+  };
   const sp = Math.hypot(f.vel[0], f.vel[2]), alt = f.pos[1] + f.footY;
-  $('#hudMode').innerHTML = `${flight_.mode.toUpperCase()} <small>${f.crashed ? '<span style="color:#ff6b7d">CRASHED</span>' : f.armed ? '<span style="color:#57e3a4">ARMED</span>' : 'DISARMED'}</small>`;
-  $('#hudL').innerHTML = `<span>ALT</span><b>${alt.toFixed(1)} m</b><span>VS</span><b>${f.vel[1].toFixed(1)} m/s</b><span>GS</span><b>${sp.toFixed(1)} m/s</b><span>DIST</span><b>${Math.hypot(f.pos[0], f.pos[2]).toFixed(0)} m</b><span>WIND</span><b>${Math.hypot(f.wind[0], f.wind[2]).toFixed(1)} m/s</b><span>TIME</span><b>${fmtMin(f.flightTime)}</b>`;
+  write('#hudMode', `${flight_.mode.toUpperCase()} <small>${f.crashed ? '<span style="color:#ff6b7d">CRASHED</span>' : f.armed ? '<span style="color:#57e3a4">ARMED</span>' : 'DISARMED'}</small>`);
+  write('#hudL', `<span>ALT</span><b>${alt.toFixed(1)} m</b><span>VS</span><b>${f.vel[1].toFixed(1)} m/s</b><span>GS</span><b>${sp.toFixed(1)} m/s</b><span>DIST</span><b>${Math.hypot(f.pos[0], f.pos[2]).toFixed(0)} m</b><span>WIND</span><b>${Math.hypot(f.wind[0], f.wind[2]).toFixed(1)} m/s</b><span>TIME</span><b>${fmtMin(f.flightTime)}</b>`);
   const pct = Math.max(0, f.soc * 100);
-  $('#hudBatt').innerHTML = `${f.V.toFixed(1)}<small>V · ${pct.toFixed(0)}%</small>`;
-  $('#hudR').innerHTML = `<span>CURRENT</span><b>${f.I.toFixed(1)} A</b><span>POWER</span><b>${(f.I * f.V / 1000).toFixed(2)} kW</b><span>USED</span><b>${f.mAh.toFixed(0)} mAh</b><span>PER CELL</span><b>${(f.V / f.pack.S).toFixed(2)} V</b><span>CTRL</span><b>${inp.source || ''}</b>`;
+  write('#hudBatt', `${f.V.toFixed(1)}<small>V · ${pct.toFixed(0)}%</small>`);
+  write('#hudR', `<span>CURRENT</span><b>${f.I.toFixed(1)} A</b><span>POWER</span><b>${(f.I * f.V / 1000).toFixed(2)} kW</b><span>USED</span><b>${f.mAh.toFixed(0)} mAh</b><span>PER CELL</span><b>${(f.V / f.pack.S).toFixed(2)} V</b><span>CTRL</span><b>${inp.source || ''}</b>`);
   const bars = $('#mbars').children;
   f.rotors.forEach((r, i) => { const b = bars[i]; b.classList.toggle('dead', f.failed[i]); b.firstChild.style.height = `${(f.failed[i] ? 100 : f.sigma[i] * 100).toFixed(0)}%`; b.firstChild.style.background = f.sigma[i] > 0.95 ? '#ff5c6c' : f.sigma[i] > 0.8 ? '#ffb020' : ''; });
   const stick = (id, x, y) => { const i = $(id).firstChild; i.style.left = `${50 + x * 45}%`; i.style.top = `${50 - y * 45}%`; };
   stick('#stickL', inp.yaw, inp.thr * 2 - 1); stick('#stickR', inp.roll, inp.pitch);
   const ev = f.events.slice(-3).filter((e) => f.t - e.t < 4).map((e) => `<div class="${/CRASH|FAIL|LOW/.test(e.e) ? 'bad' : 'ok'}">${e.e}</div>`).join('');
   const sat = f.armed && f.sat ? '<div class="bad">THRUST LIMIT</div>' : '';
-  $('#hudMsg').innerHTML = crashRec.replay ? '<div class="bad">⏪ REPLAY · 0.3× speed</div>' : (!f.armed && !f.crashed ? '<div>Press Space to arm</div>' : '') + ev + sat;
+  const sticks = document.body.classList.contains('touchfly');
+  $('#demoHover').hidden = !ctx.state.simple || !!drill || flight_.mode !== 'loiter' || f.crashed || alt > 0.25 || demoUntil > 0 || !!$('#predict') || !!ctx.metrics.fails.length;
+  const first = demoUntil ? 'Climbing to hover · move a control to take over' : !f.armed ? (sticks ? 'Tap Arm to start the motors' : 'Press Space to start the motors')
+    : flight_.mode !== 'loiter' ? ''
+    : alt < 0.4 ? (sticks ? 'Push the left stick up to lift off' : 'Hold W to lift off')
+    : alt < 2 && f.vel[1] > 0.2 ? (sticks ? 'Centre the stick to hover' : 'Release W to hover')
+    : (sticks ? 'Right stick to steer · left down to land' : 'Arrow keys to steer · S to land');
+  const hint = !f.crashed && !drill && first && (!f.armed || ctx.state.simple) ? '<div class="flight-tip">'+first+'</div>' : '';
+  write('#hudMsg', crashRec.replay ? '<div class="bad">⏪ REPLAY · 0.3× speed</div>' : hint + ev + sat);
   drawHorizon(f);
-  const ab = document.querySelector('.ts-btns button'); if (ab) ab.textContent = f.armed ? 'Disarm' : 'Arm';
+  const ab = document.querySelector('.ts-btns button'), action = f.armed ? 'Disarm' : 'Arm';
+  if (ab && ab.textContent !== action) ab.textContent = action;
   const al = $('#axisLive'); const p = input.pad(); if (al && p) al.textContent = p.axes.map((v, i) => `${i}:${v.toFixed(2)}`).join('  ');
 }
 function renderFlightTelemetry() {
@@ -378,9 +404,15 @@ function renderFlightTelemetry() {
 }
 function flightFrame(dt) {
   const f = flight; if (!f) return;
-  const inp = input.read(dt, flight_.mode);
+  let inp = input.read(dt, flight_.mode);
+  if (demoUntil) {
+    // A short stick demonstration in the simulator. Any pilot input cancels it.
+    const takeover = Math.max(Math.abs(inp.thr - 0.5), Math.abs(inp.roll), Math.abs(inp.pitch), Math.abs(inp.yaw)) > 0.08;
+    if (takeover || !f.armed || f.crashed || f.t >= demoUntil || f.pos[1] + f.footY >= 2 || flight_.mode !== 'loiter') demoUntil = 0;
+    else inp = { ...inp, thr:0.8 };
+  }
   if (crashRec.replayStep(f, dt)) { /* replay drives the model */ }
-  else if (!flight_.paused) f.step(Math.min(dt, 0.05), { ...inp, mode: flight_.mode }, { wind_ms: state.build.env.wind_ms, gust_ms: state.build.env.gust_ms, windDir: state.build.env.windDir ?? 270 });
+  else if (!flight_.paused && !$('#predict')) f.step(Math.min(dt, 0.05), { ...inp, mode: flight_.mode }, { wind_ms: state.build.env.wind_ms, gust_ms: state.build.env.gust_ms, windDir: state.build.env.windDir ?? 270 });
   if (!crashRec.replay && !flight_.paused && (f.armed || f.crashed) && !crashRec.seen) crashRec.record(f);
   if (!crashRec.replay && !flight_.paused) flightMs.update(ctx, f, dt);
   if (drill) {
@@ -441,7 +473,7 @@ ctx.toggleDrawer = (open) => {
   drawerPref[state.mode] = want; localStorage.setItem('ldb.drawer', JSON.stringify(drawerPref)); applyDrawer();
   setTimeout(() => { stage.resize(); renderChartTabs(); renderChart(); }, 220);
 };
-const narrow = () => matchMedia('(max-width: 839px)').matches;
+const narrow = () => matchMedia('(max-width: 919px)').matches;
 ctx.sheet = (which) => {
   for (const k of ['left', 'right', 'drawer']) document.body.classList.toggle(`show-${k}`, k === which);
   const el = which && narrow() ? $(which === 'drawer' ? '#drawer' : `#${which}`) : null; stage?.setBottomInset(el ? el.offsetHeight : 0); if (which === 'drawer') setTimeout(() => { renderChartTabs(); renderChart(); }, 260); };
@@ -457,7 +489,7 @@ function setMode(m) {
   closeGuide();
   document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
   $('#viewTools').classList.toggle('hidden', m === 'fly'); $('#flightHud').classList.toggle('hidden', m !== 'fly');
-  input.touch.show(m === 'fly' && (matchMedia('(pointer: coarse)').matches || input.touch.active));
+  input.touch.show(m === 'fly' && (narrow() || matchMedia('(pointer: coarse)').matches || input.touch.active));
   stage.setMode(m === 'fly' ? 'fly' : 'build');
   if (m === 'fly') { enterFly(); maybePredict(ctx); }
   else { closePredict(); crashRec.clear(); endDrill(); sound.silence(); wash?.clear(); stage.controls.enabled = true; if (model) stage.frameObject(model.group); }
@@ -490,7 +522,7 @@ function wireTopbar() {
   for (const o of presetOptions()) pre.append(h('option', { value: o.value }, o.label));
   pre.append(h('option', { value: '', disabled: true, selected: true }, 'Open an example drone…'));
   pre.onchange = () => { if (!pre.value) return; ctx.applyBuild(defaultBuild(pre.value), PRESETS[pre.value].name); pre.value = ''; };
-  $('#btnHome').onclick = () => showWelcome();
+  $('#btnStartMobile').onclick = $('#btnHome').onclick = () => showWelcome();
   $('#buildName').onchange = (e) => ctx.set((B) => { B.name = e.target.value; });
   document.querySelectorAll('.modes button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
@@ -545,7 +577,7 @@ function wireTopbar() {
   $('#btnParts').onclick = (e) => { e.stopPropagation(); ctx.sheet(document.body.classList.contains('show-left') ? null : 'left'); };
   $('#btnResults').onclick = (e) => { e.stopPropagation(); ctx.sheet(document.body.classList.contains('show-right') ? null : 'right'); };
   $('#canvasHost').addEventListener('pointerdown', () => ctx.sheet(null));
-  if (matchMedia('(pointer: coarse)').matches) $('#navHintText').textContent = '☝ Drag to orbit · pinch to zoom · two fingers to pan · tap a part to learn what it does';
+  if (narrow() || matchMedia('(pointer: coarse)').matches) $('#navHintText').textContent = '☝ Drag to orbit · pinch to zoom · two fingers to pan · tap a part to learn what it does';
   window.addEventListener('gamepadconnected', (e) => { toast(`🎮 ${e.gamepad.id.slice(0, 40)} connected: left stick throttle/yaw, right stick pitch/roll, A arms`); if (state.mode === 'fly') renderLeftPanel(); });
   ctx.openWiring = () => openWiringSheet(ctx);
   $('#actParams').onclick = () => download(`${state.build.name || 'build'}.param`, arduParams(ctx.analysis));
@@ -608,6 +640,7 @@ ctx.inspect = (k) => openInspector(ctx, k);
 ctx.openGuided = () => openGuided(ctx);
 ctx.openMissions = () => openMissions(ctx);
 ctx.openGallery = () => openGallery(ctx);
+ctx.workshop = (tab, slot) => openWorkshop(ctx, tab, slot);
 ctx.goMode = (m) => setMode(m);
 ctx.goLessonById = (id) => { const k = LESSONS.findIndex((l) => l.id === id); if (k < 0) return; setMode('learn'); goLesson(ctx, k); };
 ctx.goBuild = (tab) => { state.leftTab = tab; setMode('build'); };
@@ -620,6 +653,18 @@ ctx.applyBuild = (b, label, opts = {}) => {
 ctx.snapshotBuild = () => snapshot();
 ctx.restoreBuild = (json) => { ctx.baseline = ctx.metrics; restore(json); recompute(); renderLeftPanel(); saveLocal(); };
 ctx.getModel = () => model;
+// A disposable preview never touches the saved design, undo history or hardware checklist.
+ctx.previewModel = res => {
+  const trial = buildDroneModel(res.a, res.printed.meshes);
+  trial.group.position.y = -trial.footY;
+  trial.thrustArrows.visible = false;
+  trial.cg.visible = res.a.cgOffset_mm > 2;
+  stage.studio.add(trial.group);
+  stage.frameObject(trial.group, 0.87);
+  const dispose = () => { stage.studio.remove(trial.group); disposeTree(trial.group); };
+  dispose.group = trial.group;
+  return dispose;
+};
 ctx.openBasics = (opts) => { $('#welcome').classList.add('hidden'); if (state.mode !== 'build') setMode('build'); openBasics(ctx, opts); };
 ctx.lessonSlots = () => (state.mode === 'learn' ? currentLesson().slots : null);
 ctx.onLesson = (L) => {
@@ -637,7 +682,7 @@ ctx.onAssembleStep = () => {
   if (model && ctx.analysis) model.setExplode(state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
 };
 ctx.assembleSlots = () => assembleSlots(ctx);
-ctx.goAssemble = (stepId) => { $('#welcome').classList.add('hidden'); if (stepId) asmProgress.open = stepId; setMode('assemble'); };
+ctx.goAssemble = (stepId) => { $('#welcome').classList.add('hidden'); if (stepId) asmOpen(ctx, stepId); setMode('assemble'); };
 // open a failing check in Design, from the build guide
 ctx.goFix = (c) => {
   setMode('build');
@@ -727,15 +772,17 @@ function showWelcome() {
     : [h('button', { class: 'wl-go', onclick: () => ctx.openBasics() }, started ? `Continue the basics (step ${bp.step + 1} of ${BASICS_STEPS}) →` : 'Start from zero →'),
       h('span', { class: 'wl-meta' }, `${BASICS_STEPS} short steps · about 10 minutes`)];
   const more = [
+    ['✦', 'Workshop', 'build in 3D', () => ctx.workshop()],
     ['🎓', 'Course', `${LESSONS.length} lessons`, course],
     ['✦', 'Guided design', '4 questions', () => openGuided(ctx)],
     ['🛠', 'Designer', 'every part and number', () => { setMode('build'); if (state.simple) setSimple(false); }],
     ['🔧', 'Build guide', 'parts to first flight', () => ctx.goAssemble()],
     ['🏁', 'Missions', 'design challenges', () => openMissions(ctx)],
     ['▦', 'Examples', 'drones to explore', () => openGallery(ctx)],
+    ['✈', 'Flight simulator', 'practice flying', () => setMode('fly')],
   ];
   w.append(h('div', { class: 'wl wl-simple' },
-    h('div', { class: 'wl-hero' }, h('div', { class: 'wl-kicker' }, 'Drone Builder'), h('h1', {}, 'Learn how drones fly,', h('br'), 'then design and build your own'), h('p', {}, 'No experience needed. Start with the basics, one idea at a time.')),
+    h('div', { class: 'wl-hero' }, h('img', {class:'wl-drone', src:'assets/quad.svg', alt:''}), h('div', { class: 'wl-kicker' }, 'Drone Builder'), h('h1', {}, 'Learn how drones fly,', h('br'), 'then design and build your own'), h('p', {}, 'No experience needed. Start with the basics, one idea at a time.')),
     h('div', { class: 'wl-start' }, ...start),
     h('div', { class: 'wl-sub' }, bp.done ? 'More ways in' : 'Already know the basics?'),
     h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub)))),
@@ -806,9 +853,23 @@ async function boot() {
     else if (hsh.startsWith('b=')) { try { const b = await decodeBuild(hsh.slice(2)); stashMine(snapshot()); ctx.applyBuild(b, 'shared build'); sharedBanner(); } catch (e) { toast(`This share link could not be opened: ${e.message}`); } clearHash(); }
   });
   drawer = new Drawer(ctx); ctx.stage = stage;
-  setBasicsExits({ guided: () => openGuided(ctx), course: () => { goLesson(ctx, learnProgress.lesson || 0); setMode('learn'); }, builder: () => setMode('build') });
+  setBasicsExits({ workshop: () => ctx.workshop(), guided: () => openGuided(ctx), course: () => { goLesson(ctx, learnProgress.lesson || 0); setMode('learn'); }, builder: () => setMode('build') });
   setSimple(state.simple, { initial: true });
   wireTopbar(); wireGlobalUI();
+  // Recompute the visible area when a phone rotates or a bottom sheet becomes a sidebar.
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (ctx.workshopFrame || basicsActive() || !model) return;
+      const open = ['left','right','drawer'].find(k => document.body.classList.contains('show-'+k));
+      ctx.sheet(narrow() ? open || (['learn','assemble'].includes(state.mode) ? 'left' : null) : null);
+      stage.resize();
+      if (state.mode !== 'fly') stage.frameObject(model.group);
+      else input.touch.show(narrow() || matchMedia('(pointer: coarse)').matches || input.touch.active);
+    }, 120);
+  });
+  $('#btnWorkshop').onclick = () => ctx.workshop();
   $('#btnSimple').onclick = () => setSimple(!state.simple);
   $('#actSimple').onclick = () => setSimple(!state.simple);
   recompute(); ctx.baseline = null;
@@ -842,7 +903,7 @@ async function boot() {
     if (state.mode !== 'fly') buildHeatFrame(t / 1000);
     if (stage.hoverBox) stage.hoverBox.update();
     stage.render();
-    updateCallouts();
+    if (ctx.workshopFrame) ctx.workshopFrame(); else updateCallouts();
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
