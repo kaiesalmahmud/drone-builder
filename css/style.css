@@ -709,6 +709,7 @@ body.basics #topbar > :not(.brand), body.basics #left, body.basics #right, body.
 body.basics #navHint, body.basics #sharedBanner, body.basics #missionBar, body.basics #ctxLost { display: none !important; }
 body.basics #app { grid-template-columns: 0 minmax(0, 1fr) 0 !important; grid-template-rows: 1fr 0 !important; }
 body.basics #viewport { grid-row: 1 / span 2; grid-column: 1 / -1; }
+body.basics #canvasHost, body.basics #callouts { bottom:var(--lesson-bottom,0); overflow:hidden; }
 #basics { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(620px, calc(100% - 24px)); max-height: 64%; overflow: auto; z-index: 30;
   background: rgba(14, 19, 27, .92); backdrop-filter: blur(12px); border: 1px solid #2c3747; border-radius: 16px; padding: 14px 20px 16px; box-shadow: 0 18px 50px #0009; animation: fade .25s ease; }
 #basics h2 { margin: 8px 0 6px; font-size: 22px; letter-spacing: -.2px; }
@@ -887,7 +888,7 @@ body.simple #leftBody > .note:not(.warn) { display: none; }
 @media (max-height:500px) and (min-width:600px) {
   #basics {left:auto;right:8px;transform:none;width:48%;max-height:calc(100% - 16px)}
   body.basics #viewport {overflow:visible}
-  body.basics #canvasHost, body.basics #callouts {width:50%}
+  body.basics #canvasHost, body.basics #callouts {width:50%;bottom:0}
 }
 
 .bz-recap summary {cursor:pointer;color:#cbb7ff;padding:8px 0}

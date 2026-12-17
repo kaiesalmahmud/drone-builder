@@ -56,6 +56,7 @@ export const BASICS_STEPS = STEPS.length;
 // ------------------------------------------------------------------ state
 let C = null; // ctx while open
 let card = null, prevSnap = null, keep = false;
+let layoutObserver;
 let S = null; // per-run demo state
 let attached = null; // model the demo objects are attached to
 
@@ -74,6 +75,10 @@ export function openBasics(ctx, { restart = false } = {}) {
   document.body.classList.add('basics');
   card = h('div', { id: 'basics', role: 'dialog', 'aria-label': 'Drone basics' });
   document.querySelector('#viewport').append(card);
+  ctx.stage.setBottomInset(0);
+  layoutObserver = new ResizeObserver(layoutCard);
+  layoutObserver.observe(card);
+  layoutObserver.observe(card.parentElement);
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', layoutCard);
   go(S.i);
@@ -84,6 +89,8 @@ export function closeBasics({ keepBuild = false } = {}) {
   resetModel();
   window.removeEventListener('keydown', onKey);
   window.removeEventListener('resize', layoutCard);
+  layoutObserver.disconnect();
+  card.parentElement.style.removeProperty('--lesson-bottom');
   card?.remove(); card = null;
   document.body.classList.remove('basics');
   ctx.stage.controls.autoRotate = false; ctx.stage.setBottomInset(0);
@@ -118,7 +125,11 @@ function go(i) {
 // ------------------------------------------------------------------ card UI
 function layoutCard() {
   if (!card || !C) return;
-  C.stage.setBottomInset(matchMedia('(max-height:500px) and (min-width:600px)').matches ? 0 : card.offsetHeight + 16);
+  // Size both projection layers to the free area, including after text reflows.
+  const viewport = card.parentElement;
+  const bottom = Math.ceil(viewport.getBoundingClientRect().bottom - card.getBoundingClientRect().top) + 8;
+  viewport.style.setProperty('--lesson-bottom', bottom + 'px');
+  C.stage.resize();
   S.framed = -1;
 }
 function render() {
@@ -138,7 +149,7 @@ function render() {
   if (!last) card.append(h('div', { class: 'bz-nav' },
     h('button', { class: 'ghost', disabled: S.i === 0, onclick: () => go(S.i - 1) }, '← Back'),
     h('button', { class: 'primary', onclick: next }, st.id === 'parts' && S.seen.size < PARTS.length ? 'Next part →' : 'Next →')));
-  requestAnimationFrame(() => { if (card) layoutCard(); });
+  layoutCard();
 }
 
 const DEMOS = {
@@ -261,7 +272,10 @@ const ARROW = new THREE.Color(0x3ecf8e);
 const smooth = (cur, target, dt, rate = 4) => cur + (target - cur) * (1 - Math.exp(-dt * rate));
 function attach(model) {
   attached = model;
-  const box = new THREE.Box3().setFromObject(model.group);
+  // Hidden force arrows can extend well beyond the landing gear and propellers.
+  const box = new THREE.Box3();
+  model.group.updateWorldMatrix(true, false);
+  for (const part of model.parts) box.expandByObject(part);
   const R = Math.max(0.15, Math.max(...model.rotors.map((r) => Math.hypot(r.q.x, r.q.z))));
   const top = Math.max(...model.rotors.map((r) => r.q.discY));
   const cgY = model.cg.position.y;
@@ -274,7 +288,7 @@ function attach(model) {
   lift.position.set(0, top + 0.02, 0); weight.position.set(0, cgY, 0);
   const frontZ = Math.min(...model.rotors.map((r) => r.q.z));
   model.anchors.front = [0, top * 0.3, frontZ * 1.05];
-  S.extra = { lift, weight, R, top, cgY, baseY: model.group.position.y, size: box.getSize(new THREE.Vector3()) };
+  S.extra = { lift, weight, R, top, cgY, baseY: model.group.position.y, centerY: box.getCenter(new THREE.Vector3()).y };
   S.cur.thr = model.rotors.map(() => 0);
   S.framed = -1;
   applyScene(true);
@@ -344,6 +358,7 @@ export function basicsFrame(dt) {
   }
   const still = reduced();
   const hoverH = Math.max(0.25, X.R * 1.1);
+  if (id === 'hello' && S.framed !== S.i) S.cur.y = hoverH;
   S.cur.y = smooth(S.cur.y, lift * hoverH, dt, 2.5);
   S.cur.rx = smooth(S.cur.rx, rx, dt); S.cur.rz = smooth(S.cur.rz, rz, dt);
   m.group.position.y = X.baseY + S.cur.y + (lift === 1 && !still ? Math.sin(performance.now() / 700) * 0.01 : 0);
@@ -368,12 +383,13 @@ export function basicsFrame(dt) {
     X.weight.setLength(Lw, 0.08, 0.06); X.lift.setLength(Ll, Math.min(0.08, Ll * 0.5), 0.06);
     m.anchors.lift = [0, X.top + 0.02 + Ll * 0.75, 0]; m.anchors.weight = [0, X.cgY - Lw * 0.75, 0];
   }
-  // frame the camera once per step, after the drone has risen (hover/steer) so it stays in view
+  // Center on the airframe. Reserve travel in both directions for the throttle demo.
   if (S.framed !== S.i) {
     S.framed = S.i;
-    const st = C.stage, want = id === 'hover' ? 1.2 : lift, pad = { hello: 1.25, lift: 1.3, hover: 1.65, steer: 1.45, parts: 1.1, paths: 1.1, battery: 1.15, done: 1.25 }[id] || 1.2;
+    const st = C.stage, want = id === 'hover' ? 0.8 : lift, pad = { hello: 1.04, lift: 1.12, hover: 1.4, steer: 1.2, parts: 1.1, paths: 1.1, battery: 1.06, done: 1.04 }[id] || 1.1;
     st.frameObject(m.group, pad);
-    const up = want * hoverH - S.cur.y; st.controls.target.y += up; st.camera.position.y += up;
+    const up = X.centerY + want * hoverH - st.controls.target.y;
+    st.controls.target.y += up; st.camera.position.y += up;
   }
   C.stage.invalidate();
 }
