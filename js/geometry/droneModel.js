@@ -286,11 +286,12 @@ export function buildDroneModel(a, printedMeshes = []) {
   // anchor points (model space) for 3D callout labels in learn mode
   const q0 = rotors[0], anchors = {
     frame: [R * 0.5 * Math.sin(armAngles[0] * Math.PI / 180), 0.0, -R * 0.5 * Math.cos(armAngles[0] * Math.PI / 180)],
-    motor: [q0.x, q0.motorY, q0.z], prop: [q0.x * 0.8, q0.discY + 0.01, q0.z * 0.8], esc: [q0.x * 0.62, -(q0.armR + 0.01), q0.z * 0.62],
+    motor: [q0.x, q0.motorY, q0.z], prop: [q0.x, q0.discY + 0.01, q0.z], esc: [q0.x * 0.62, -(q0.armR + 0.01), q0.z * 0.62],
     battery: [0, batY, bl / 2], gear: [gs, -gh * 0.6, gl * 0.2], pdb: [0, hubH / 2 + 0.006, 0.07],
   };
   for (const [id, on] of Object.entries(build.avionics || {})) if (on && AVIONICS[id]) anchors[id] = [AVIONICS[id].pos[0] * MM, hubH / 2 + AVIONICS[id].pos[1] * MM + 0.01, AVIONICS[id].pos[2] * MM];
   if (build.payload?.mass_g > 0) anchors.payload = build.payload.offset.map((v) => v * MM);
+  // Keep the prop label on the shaft axis so blade rotation never moves it.
   // anchor objects parented to the exploding parts so callouts follow the exploded view
   const anchorObjs = {};
   const byslot = {}; for (const p of explodeParts) { let s = null; p.traverse((o) => { if (!s && o.userData.info?.slot) s = o.userData.info.slot; }); if (s && !byslot[s]) byslot[s] = p; }

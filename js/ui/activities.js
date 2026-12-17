@@ -35,7 +35,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show}) {
   const experiment = h('select', { 'aria-label':'Choose experiment', onchange: setup },
     ...Object.entries(choices).map(([k,[l]]) => option(l,k)));
   const area = h('div');
-  pane.append(...heading('04  /  EXPERIMENT','What changes?'), experiment, area);
+  pane.append(...heading('05  /  EXPERIMENT','What changes?'), experiment, area);
   function setup() {
     preview();
     const k = experiment.value, slot = COMPARE_SLOTS[k];
@@ -122,7 +122,7 @@ export function inventory({ctx,pane,guide,button,note,close,alive}) {
   const list = h('div');
   const search = button('Find builds for my shelf', find, 'primary');
   const owned = h('input',{type:'checkbox',onchange: refresh});
-  pane.append(...heading('05  /  MY PARTS','What can I build?'), note('Enter quantities you own. Your shelf is shared across designs on this device.'),
+  pane.append(...heading('06  /  MY PARTS','What can I build?'), note('Enter quantities you own. Your shelf is shared across designs on this device.'),
     h('select', { 'aria-label':'Drone quantity', onchange: e => { copies = +e.target.value; refresh(); } }, option('One drone',1),option('Two identical drones · shared tools and ground gear',2)),
     summary, h('label',{},owned,' Only show builds I can make now'),search,matches,list,
     button('Shopping list & hardware guide →', () => close(() => ctx.goAssemble('prep-kit'))));
@@ -184,7 +184,7 @@ export function inventory({ctx,pane,guide,button,note,close,alive}) {
 }
 
 export function challenges({alive,preview,ctx,pane,button,note,close,progress,reward,show}) {
-  pane.append(...heading('06  /  CHALLENGES','Fix this drone'), note('Diagnose a practice quad. Your own design stays unchanged.'));
+  pane.append(...heading('07  /  CHALLENGES','Fix this drone'), note('Diagnose a practice quad. Your own design stays unchanged.'));
   const badges = h('div',{class:'ws-awards'});
   const cases = [
     ['Missing controller', b => { b.avionics.cube = 0; }, 'Flight controller', (_,x) => x.avionics.cube ? 'present' : 'missing', 'Restore the controller', 'Add a GPS mast', b => { b.avionics.cube = 1; }, 'The flight controller coordinates the speed controllers. GPS alone cannot balance a drone.'],

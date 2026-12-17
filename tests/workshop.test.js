@@ -1,12 +1,13 @@
 // Exercise the actual activity handlers with the bundled Three model and a minimal DOM.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { setTables } from '../js/physics/propulsion.js';
 import { defaultBuild } from '../js/data/components.js';
 import { fullAnalysis, metricsOf } from '../js/pipeline.js';
 import { buildDroneModel } from '../js/geometry/droneModel.js';
 import { designKey, shortages, wiringRounds } from '../js/workshop.js';
+import { describePort } from '../js/ui/setup.js';
 import { openWorkshop } from '../js/ui/workshop.js';
 import { suggestBuilds } from '../js/learn/engine.js';
 import { renderAssemble, currentGuide, asmProgress } from '../js/ui/assemble.js';
@@ -55,11 +56,23 @@ class Element {
 const body = new Element('body'), home = new Element('div'), canvas = new Element('canvas');
 globalThis.document = {body,createElement:t=>new Element(t),createTextNode:s=>s,querySelector:s=>body.querySelector(s)};
 const model = buildDroneModel(res.a,res.printed.meshes);
+const marker = () => model.anchorObjs.prop.getWorldPosition(new Vector3());
+const startPosition = marker();
+model.rotors[0].mesh.rotation.y += 1.7;
+assert.ok(marker().distanceTo(startPosition)<1e-8);
+model.setExplode(0.8);
+assert.ok(marker().distanceTo(startPosition)>0.05);
+model.setExplode(0);
+for (const key of ['small','octo','hex','heavy','quad','heavyBad']) {
+  for (const link of fullAnalysis(defaultBuild(key)).wiring.links) {
+    for (const port of [link.from,link.to]) assert.ok(describePort(port),port);
+  }
+}
 const stage = { renderer:{domElement:canvas}, container:home, camera:new PerspectiveCamera(), setBottomInset(){}, resize(){}, frameObject(){}, invalidate(){} };
 let trial;
 const ctx = { previewModel:r=>{ trial = buildDroneModel(r.a,r.printed.meshes); return ()=>{ trial = null; }; }, stage, getModel:()=>model, state:{build:b, explode:0,toggles:{}}, metrics:metricsOf(res), analysis:res.a, checks:res.checks, printed:res.printed, highlight(){},rerenderLeft(){} };
 const click = label => {
-  const el = body.all().find(e=>e.tag === 'button' && e.textContent === label);
+  const el = body.all().find(e=>e.tag === 'button' && (e.textContent === label || (label.startsWith('◎') && e.children[0] === label)));
   assert.ok(el,'Missing button '+label);
   assert.equal(el.disabled,undefined);
   el.onclick();
@@ -90,6 +103,27 @@ for(const [index,{link,choices}] of rounds.entries()) {
   click(index === rounds.length - 1 ? 'Finish wiring ✓' : 'Next connection →');
 }
 assert.match(body.textContent,/Wiring wizard/);
+click('Set up Mission Planner →');
+click('Next setup step →');
+assert.match(body.textContent,/FRAME_CLASS = [0-9]/);
+const param = body.all().find(x=>x['aria-label']==='Explore a parameter');
+for (const option of param.children) {
+  param.value = option.value; param.onchange();
+  assert.doesNotMatch(body.textContent,/undefined/);
+}
+click('Next setup step →');
+for(let i=0;i<5;i++) click('Next pose →');
+assert.match(body.textContent,/Upside down/);
+click('Next setup step →');
+click('Next setup step →');
+assert.match(body.textContent,/Handheld transmitter/);
+click('Next setup step →');
+const pitch = body.all().find(x=>x['aria-label']?.startsWith('Pitch'));
+pitch.value = 80; pitch.oninput();
+assert.equal(body.all().find(x=>x['aria-label']==='Channel 2 response').value,20);
+for(let i=0;i<3;i++) click('Next setup step →');
+assert.match(body.textContent,/Review bench checks/);
+assert.deepEqual(asmProgress.done,{});
 click('Experiment'); click('Show me');
 assert.match(body.textContent,/Estimated hover/);
 assert.ok(trial);

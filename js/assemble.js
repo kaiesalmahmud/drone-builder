@@ -23,6 +23,8 @@ export const SRC = {
   radio: ['ArduPilot: radio calibration', 'https://ardupilot.org/copter/docs/common-radio-control-calibration.html'],
   esc: ['ArduPilot: ESC calibration', 'https://ardupilot.org/copter/docs/esc-calibration.html'],
   motors: ['ArduPilot: motor order and motor test', 'https://ardupilot.org/copter/docs/connect-escs-and-motors.html'],
+  parameters: ['Mission Planner configuration', 'https://ardupilot.org/planner/docs/mission-planner-configuration-and-tuning.html'],
+  switches: ['ArduPilot transmitter switches', 'https://ardupilot.org/copter/docs/common-rc-transmitter-flight-mode-configuration.html'],
   modes: ['ArduPilot: flight modes', 'https://ardupilot.org/copter/docs/flight-modes.html'],
   radioFs: ['ArduPilot: radio failsafe', 'https://ardupilot.org/copter/docs/radio-failsafe.html'],
   battFs: ['ArduPilot: battery failsafe', 'https://ardupilot.org/copter/docs/failsafe-battery.html'],
@@ -265,35 +267,41 @@ export function buildGuide(a, checks = [], printed = null) {
 
   // ---- 5. software (USB power, no battery)
   const kde = /^KDE/.test(r.esc.id);
-  stage('setup', '💻', 'Software setup', 'With the flight controller connected to your computer by USB. No battery and no props.', [
+  stage('setup', '💻', 'Mission Planner & radio setup', 'Remove the propellers. Use USB with the flight battery disconnected. If a device needs separate power, defer its checks until the protected power test and follow the board manual.', [
     step({ id: 'sw-firmware', title: 'Install Mission Planner and the ArduCopter firmware', slots: ['cube'], do: [
-      'Install Mission Planner (Windows) or QGroundControl on your computer.',
+      'Install Mission Planner on Windows. These menus are for Mission Planner. If updating an existing controller, back up its configuration first.',
       'Connect the Cube by USB. In Mission Planner, open <b>SETUP → Install Firmware</b>, click the picture that matches your frame, and confirm. This installs the latest stable ArduCopter.',
       'Do not press Connect while the firmware is loading.',
     ], src: [SRC.setup, SRC.firmware] }),
     step({ id: 'sw-params', title: 'Load this drone\'s settings', slots: ['cube'], params: true, do: [
-      'Download the settings file made from this design (button below).',
-      'Press <b>Connect</b>. In <b>CONFIG → Full Parameter List</b>, choose <b>Load from file</b>, pick the file, then <b>Write Params</b>, and reboot the Cube.',
-      `It sets the frame type (FRAME_CLASS ${r.layout.frameClass}, ${esc(r.layout.name)}), the battery monitor and warnings, the failsafes, vibration filters and the motor outputs. Check under <b>SETUP → Mandatory Hardware → Frame Type</b> that the right frame is shown.`,
-      'The values are estimates from this simulator: read the notes in the file.',
-    ], src: [SRC.frame] }),
+      'After installation, connect to the controller. In <b>CONFIG → Full Parameter List</b>, use <b>Save to file</b> to back up its current settings.',
+      'Review the suggested file alongside the backup and the documentation for your firmware and hardware. Compare frame geometry, output assignments, power sensor and failsafe actions. Simulator estimates need verification.',
+      'Use <b>Load from file</b> only for reviewed settings. Inspect the changes before <b>Write Params</b>. Stop if a name or value is unfamiliar. Reboot as required, reconnect and read back the values.',
+      `Check <b>SETUP → Mandatory Hardware → Frame Type</b> against the real frame (FRAME_CLASS ${r.layout.frameClass}, ${esc(r.layout.name)}). Verify the controller orientation before calibrating.`,
+    ], src: [SRC.frame, SRC.parameters] }),
     step({ id: 'sw-accel', title: 'Calibrate the accelerometer', slots: ['cube'], do: [
       'Open <b>SETUP → Mandatory Hardware → Accel Calibration</b> and follow the prompts: place the drone level, then on its left and right sides, nose down, nose up and on its back.',
-      'Then run <b>Calibrate Level</b> with the drone sitting level.',
+      'Keep each pose still until accepted. Check for calibration success. Then run <b>Calibrate Level</b> with the drone sitting level.',
     ], src: [SRC.accel] }),
-    av.here4 ? step({ id: 'sw-compass', title: 'Calibrate the compass', slots: ['here4'], do: [
-      'Go outside, away from cars, steel and reinforced concrete, and wait for a good GPS lock.',
+    step({ id: 'sw-compass', title: 'Check and calibrate the compass', slots: av.here4 ? ['here4'] : ['cube'], do: [
+      'Check which compasses are detected and enabled. If an expected sensor is missing, resolve that first. Work outdoors away from vehicles, steel and reinforced concrete. If GPS is installed, wait for a good fix.',
       'In <b>SETUP → Mandatory Hardware → Compass</b>, press <b>Start</b> under Onboard Mag Calibration and rotate the drone so that each side points down in turn, until you hear the rising tones.',
       'Reboot when it asks. If the drone is too heavy to turn over, ArduPilot\'s "Large Vehicle MagCal" uses the GPS and the drone\'s true heading instead.',
-    ], src: [SRC.compass] }) : null,
-    step({ id: 'sw-radio', title: 'Pair and calibrate your radio', slots: ['rx'], do: [
-      av.rx ? 'Pair (bind) the receiver to your transmitter using the transmitter\'s receiver menu (FrSky ACCESS).' : 'Pair (bind) the receiver to your transmitter, following their manuals.',
-      'In <b>SETUP → Mandatory Hardware → Radio Calibration</b>, press <b>Calibrate Radio</b> and move every stick and switch to both ends, then click when done.',
-    ], src: [SRC.radio, ...(av.rx ? [SRC.archer] : [])] }),
+    ], src: [SRC.compass] }),
+    step({ id: 'sw-bind', title: 'Set up the handheld transmitter', slots: ['rx'], do: [
+      'Create a separate model on the transmitter. Use independent channels without aircraft mixing. Check the stick layout in its channel monitor.',
+      av.rx ? 'For the Archer R10 Pro, check transmitter and firmware compatibility. Follow the FrSky ACCESS instructions to register and bind the receiver. Binding pairs the two radios.' : 'This design has no selected receiver. For manual flight, add a compatible receiver and follow the transmitter and receiver manuals to pair them.',
+      'Assign a three-position switch to the mode channel (usually channel 5). Verify the receiver reports signal loss instead of holding the last commands. Follow its manual for a range check before flight.',
+    ], src: [SRC.radio, SRC.switches, SRC.radioFs, ...(av.rx ? [SRC.archer] : [])] }),
+    step({ id: 'sw-radio', title: 'Calibrate the radio channels', slots: ['rx'], do: [
+      'Keep propellers off and the aircraft disarmed. In <b>SETUP → Mandatory Hardware → Radio Calibration</b>, move one stick axis at a time. No bars moving? Check receiver power, binding, output protocol and input wiring before continuing.',
+      'Verify the channel labels. Roll, yaw and throttle bars follow the stick. The pitch bar moves the opposite way. Correct mapping or direction errors before calibration.',
+      'Select <b>Calibrate Radio</b>. Move sticks, switches and knobs through their full travel. Follow the prompts, centre the steering controls and lower throttle fully when asked. Check the recorded endpoints and centres.',
+    ], src: [SRC.radio] }),
     step({ id: 'sw-modes', title: 'Choose your flight modes', do: [
-      'In <b>SETUP → Mandatory Hardware → Flight Modes</b>, put a 3-position switch on <b>Stabilize, AltHold and Loiter</b>' + (av.here4 ? ', and give RTL (return to launch) its own switch.' : '.'),
-      'ArduPilot suggests learning them in this order: Stabilize, AltHold, Loiter, RTL, then Auto, getting comfortable with each before moving on.',
-    ], src: [SRC.modes] }),
+      'Open <b>SETUP → Mandatory Hardware → Flight Modes</b>. Move the switch through each position. Assign modes to the highlighted slots, save and verify each position again while disarmed.',
+      'Stabilize levels the aircraft when steering is released. AltHold helps maintain altitude. ' + (av.here4 ? 'Loiter also holds position. Only use Loiter or return to launch (RTL) after confirming position, heading and home.' : 'Without a verified position source, avoid position-dependent modes such as Loiter and return to launch (RTL).'),
+    ], src: [SRC.modes, SRC.switches] }),
     step({ id: 'sw-esc', title: 'Speed controller calibration', do: kde ? [
       'KDE says its UAS ESCs are factory calibrated and recognise the throttle signal automatically, so the ArduPilot ESC calibration should not be needed.',
       'In the motor test (bench stage), all motors should start together at the same low throttle. If they do not, follow the ESC manual or ArduPilot\'s ESC calibration page, with the props off.',
@@ -301,7 +309,7 @@ export function buildGuide(a, checks = [], printed = null) {
       'Most PWM speed controllers need calibrating once, so they all agree on what "zero" and "full" throttle mean. Follow ArduPilot\'s ESC calibration page, with the <b>props off</b>.',
     ], src: kde ? [SRC.kdeEsc, SRC.esc] : [SRC.esc] }),
     step({ id: 'sw-failsafe', title: 'Check the failsafes', do: [
-      `The settings file sets: <b>low battery → ${av.here4 ? 'return home (RTL)' : 'land'}</b>, <b>critical battery → land</b>, and <b>radio signal lost → ${av.here4 ? 'return home (RTL)' : 'land'}</b>.`,
+      `The suggested file proposes: <b>low battery → ${av.here4 ? 'return home (RTL)' : 'land'}</b>, <b>critical battery → land</b>, and <b>radio signal lost → ${av.here4 ? 'return home (RTL)' : 'land'}</b>.`,
       'Look them over in <b>SETUP → Mandatory Hardware → Failsafe</b>. You test the radio failsafe in the bench stage.',
     ], src: [SRC.battFs, SRC.radioFs], why: 'Failsafes are what the drone does by itself when something goes wrong, so you never have to improvise.' }),
   ]);
@@ -326,8 +334,8 @@ export function buildGuide(a, checks = [], printed = null) {
       motorFix && motorFix.level !== 'pass' ? `<b>Note:</b> ${esc(motorFix.detail)}` : '',
     ].filter(Boolean), src: [SRC.motors] }),
     step({ id: 'bench-failsafe', title: 'Test the radio failsafe', do: [
-      '<b>Props off.</b> Arm the drone (throttle stick down and yaw stick right for 5 seconds), then switch the transmitter off.',
-      `Mission Planner should show the mode change to ${av.here4 ? 'RTL or Land' : 'Land'}. Switch the transmitter back on and disarm.`,
+      '<b>Remove all propellers and keep the aircraft disarmed.</b> Check the receiver’s signal-loss configuration against the radio failsafe guide. Monitor the receiver status and failsafe messages using the documented test for your receiver.',
+      'A ground test does not always produce a flight mode change. A landed vehicle may disarm. Confirm the link is restored and all controls respond. Stop if the receiver holds stale commands or signal loss is not detected. Never bypass arming checks.',
     ], src: [SRC.radioFs, SRC.arming] }),
   ]);
 

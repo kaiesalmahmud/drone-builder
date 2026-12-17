@@ -32,10 +32,11 @@ Choose **Workshop** on the welcome screen or above the 3D view. **Start from zer
 
 1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections.
 2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.
-3. **Wire** follows the current wiring plan. Match the virtual lead to a socket. The animated lines illustrate functional connections, not actual wire routes or pinouts. Repeated motor connections appear once.
-4. **Experiment** asks for a prediction before showing the original and changed estimates. Try an added camera or a larger battery. Keep a change to update your design or discard it. The wind experiment opens the flight simulator.
-5. **My parts** records owned quantities and calculates shortages for one or two identical drones. Expand **Other catalog items** to enter parts outside this build. Search considers the current build, examples and a limited set of catalog combinations. The search prioritizes fewer unpriced items and lower estimated purchases. It cannot guarantee a global minimum. Inventory is shared across designs and is never automatically consumed.
-6. **Challenges** offers four fault scenarios, workshop badges and links to flight training. Practice uses an example quad without replacing your design.
+3. **Wire** follows the current wiring plan. Each lead and socket has a plain-language explanation. Match the virtual lead to a socket. The animated lines illustrate functional connections, not actual wire routes or pinouts. Repeated motor connections appear once.
+4. **Setup** walks through Mission Planner and your radio. Explore the proposed parameters for this design, step through six accelerometer poses and try transmitter Modes 1 and 2. The simulated channel bars show how each stick moves. Open the matching Build guide step for the real checklist and official references. The app cannot connect to hardware, write settings or calibrate a real aircraft.
+5. **Experiment** asks for a prediction before showing the original and changed estimates. Try an added camera or a larger battery. Keep a change to update your design or discard it. The wind experiment opens the flight simulator.
+6. **My parts** records owned quantities and calculates shortages for one or two identical drones. Expand **Other catalog items** to enter parts outside this build. Search considers the current build, examples and a limited set of catalog combinations. The search prioritizes fewer unpriced items and lower estimated purchases. It cannot guarantee a global minimum. Inventory is shared across designs and is never automatically consumed.
+7. **Challenges** offers four fault scenarios, workshop badges and links to flight training. Practice uses an example quad without replacing your design.
 
 Practice progress and real build checklists are stored separately on this device. Changing hardware opens a separate checklist. Returning to the previous configuration restores its progress. Old global hardware ticks are not carried over because they cannot be matched to a particular build. Previous inventory checkmarks count as one item each until you enter quantities.
 
@@ -172,7 +173,7 @@ js/learn/       content (guide, glossary, check help, lessons), engine (compare,
 js/pipeline.js  shared analysis + cost
 js/share.js     share-link encode/decode + sanitiser
 js/wiring.js    port/connector data, wiring planner, wiring checks + params; js/ui/wiring.js draws it
-js/workshop.js  workshop progress, practice rounds and inventory, with views in js/ui/workshop.js and js/ui/activities.js
+js/workshop.js  workshop progress, practice rounds and inventory, with views in js/ui/workshop.js, js/ui/setup.js and js/ui/activities.js
 js/assemble.js  build guide: stages and steps from the design, parts/tools kit, motor table; js/ui/assemble.js draws it
 js/             main.js (app), scene.js (three.js stage), input.js, export.js
 ```

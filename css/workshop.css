@@ -90,9 +90,11 @@
 
 @media(max-width:600px) {
   .workshop header { padding:5px; }
-  .workshop nav { display:grid;grid-template-columns:repeat(3,1fr);flex:1;gap:2px;overflow:visible; }
+  .workshop nav { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;gap:2px;overflow:visible; }
   .workshop nav button {padding:3px 1px;min-height:36px;font-size:12px}
-  .workshop header > button {padding:5px;min-height:45px}
+  .workshop header {position:relative}
+  .workshop header > button {position:absolute;right:5px;bottom:5px;width:calc(25% - 4px);padding:4px;min-height:36px}
+  .workshop nav button {white-space:normal;overflow-wrap:anywhere;font-size:clamp(11px,3.25vw,13px)}
   .workshop[open] { grid-template-rows:auto minmax(0,32%) minmax(0,1fr) }
   .ws-pane h1 {margin:4px 0 8px}
   .ws-pane {padding:12px 15px 28px}
@@ -117,3 +119,15 @@
 .ws-result:not(:empty) {padding:12px;border-radius:12px;background:#152638}
 .ws-focus {position:absolute; color:#b6ffe5; text-shadow:0 1px 4px #000; border:1px solid #78f2c9; background:#102824eb; border-radius:10px; font-size:13px; font-weight:650; padding:4px 8px; pointer-events:none; transform:translate(-50%,-150%); }
 .ws-focus::after {content:'';position:absolute;left:50%;top:calc(100% + 7px);width:10px;height:10px;background:#78f2c9;box-shadow:0 0 0 6px #78f2c945,0 0 15px #78f2c9; border-radius:50%}
+
+.ws-meaning {display:block;font-weight:400;font-size:13px;line-height:1.35;margin-top:4px;color:#cbddee}
+.ws-pane li {margin-bottom:10px;line-height:1.5}
+.ws-doc {display:block;color:var(--mint);padding:9px 0}
+.ws-axis {display:grid;gap:4px;margin:10px 0 18px;font-size:14px}
+.ws-axis span {display:flex;justify-content:space-between;color:#bfcee2;font-size:12px}
+.ws-axis input,.ws-axis progress {width:100%;margin:0;accent-color:var(--mint)}
+.ws-axis input {height:30px;accent-color:#89bfff}
+.ws-pose {display:grid;place-items:center;height:144px;background:#0e1724;border-bottom:3px solid #62778e;border-radius:10px;margin:10px 0}
+.ws-pose div {width:110px;height:28px;display:flex;justify-content:space-between;align-items:center;color:#0b2130;background:var(--mint);border-radius:8px;padding:0 8px;font-weight:bold}
+.ws-pose b {font-size:24px;color:#0b2130}
+.ws-pane select {max-width:100%;text-overflow:ellipsis}

@@ -5,7 +5,9 @@ import { currentGuide } from './assemble.js';
 import { wiringRounds, readSaved, designKey } from '../workshop.js';
 import { experiments, inventory, challenges } from './activities.js';
 
-const tabs = ['Discover', 'Build', 'Wire', 'Experiment', 'My parts', 'Challenges'];
+import { setupPractice, describePort } from './setup.js';
+
+const tabs = ['Discover', 'Build', 'Wire', 'Setup', 'Experiment', 'My parts', 'Challenges'];
 const button = (label, onclick, cls = '') => h('button', { class: cls, onclick }, label);
 const note = text => h('p', {}, text);
 const facts = {
@@ -17,6 +19,13 @@ const facts = {
   battery: ['Strapped to the body', 'Power board', 'There is no stored energy for flight.'],
   prop: ['On the motor shaft', 'Motor and adapter', 'A spinning shaft alone produces almost no lift.'],
   rx: ['On the body', 'Flight controller', 'The pilot loses the radio command path.'],
+  gpsmast: ['Above the frame', 'Navigation sensor and frame', 'The sensor sits closer to electrical interference.'],
+  sik: ['On the frame', 'Flight controller and ground radio', 'The laptop loses this wireless data link.'],
+  cubeid: ['On the frame', 'Flight controller data port', 'This module cannot broadcast identification.'],
+  ruko: ['On the frame', 'Its own battery and antenna', 'This beacon cannot broadcast identification.'],
+  ubec: ['Near the power board', 'Battery supply and compatible accessories', 'Accessories may need another regulated power supply.'],
+  rail: ['Under the frame', 'Frame and payload mount', 'The payload needs another secure mount.'],
+  payload: ['On its mount', 'Frame or payload rail', 'The drone flies lighter but cannot carry out the same task.'],
   here4: ['Above the frame', 'Flight controller', 'Satellite position is unavailable.'],
 };
 const alias = s => s === 'gear' ? 'frame' : s;
@@ -165,6 +174,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     if (tab === 'Discover') discover();
     if (tab === 'Build') assemble();
     if (tab === 'Wire') wire();
+    if (tab === 'Setup') { setupPractice(api, focus); focus = null; }
     if (tab === 'Experiment') experiments(api);
     if (tab === 'My parts') inventory(api);
     if (tab === 'Challenges') challenges(api);
@@ -252,7 +262,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tile.onpointermove = e => {
       if (!start || !e.isPrimary || (!dragged && Math.hypot(e.clientX-start[0],e.clientY-start[1]) < 7)) return;
       dragged = true;
-      if (!ghost) { ghost = h('div',{class:'ws-drag'},tile.textContent); dialog.append(ghost); }
+      if (!ghost) { ghost = h('div',{class:'ws-drag'},tile.firstChild?.nodeType === 3 ? tile.firstChild.textContent : tile.textContent); dialog.append(ghost); }
       ghost.style.left = e.clientX+'px'; ghost.style.top = e.clientY+'px';
     };
     tile.onpointerup = e => {
@@ -293,6 +303,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       view.append(target);
       pane.append(note('Drag the part onto the glowing + or tap either one to snap it into place.'), tile,
         note(PARTS.find(x => x[0] === slot)?.[2] || GUIDE[slot]?.role || 'Fit the accessory to your model.'));
+      if (facts[slot]) pane.append(note('📍 '+facts[slot][0]+' · Connects to '+facts[slot][1]));
       if (number > 1) pane.append(button('Fit remaining '+name(slot).toLowerCase(), () => advance(i+groups.get(slot).length-number+1)));
       pane.append(button('💡 Hint', () => say(facts[slot]?.[0] || 'Look for the + on the model.')));
       pane.append(h('h3', {}, 'Parts tray'), ...slots.map(s => {
@@ -307,7 +318,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const i = progress.wired, round = rounds[i];
     pane.append(h('small', {}, '03  /  CONNECTION PRACTICE'), h('h1', {}, 'Follow the wire'), meter(i, rounds.length));
     if (!round) {
-      pane.append(note('You matched each connection type on this design. Repeated motor connections are shown once.'), next('Try an experiment','Experiment'),
+      pane.append(note('You matched each connection type on this design. Repeated motor connections are shown once.'), next('Set up Mission Planner','Setup'), next('Try an experiment','Experiment'),
         button('Play again', () => { progress.wired = 0; save(); show(active); }),
         button('Open real build guide', () => close(() => ctx.goAssemble())));
       return;
@@ -330,17 +341,21 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const response = h('div', { role: 'status', class:'ws-result' });
     const reveal = () => response.scrollIntoView({block:'nearest'});
     const start = button('◉  '+link.from, () => say('Choose the matching socket below.'), 'ws-part');
+    start.setAttribute('aria-label',link.from+' — '+describePort(link.from));
+    start.append(h('span', {class:'ws-meaning'}, describePort(link.from)));
     const sockets = h('div', { class: 'ws-sockets' });
+    const options = new Map();
     function choose(t) {
       if (t !== link.to) {
         say('Try again · '+t+' is a different connection.');
-        for (const b of sockets.children) if (b.textContent === '◎  '+t) b.classList.add('wrong');
-        response.replaceChildren(note('Try again. '+(power ? 'Follow the energy path. Look for the next device that needs power.' : 'Follow the signal path. Look for a control or data port.')), button('Show me', () => choose(link.to)));
+        options.get(t).classList.add('wrong');
+        response.replaceChildren(note(t+' — '+describePort(t)+' Look for a match for this lead. '+describePort(link.from)), button('Show me', () => choose(link.to)));
         reveal();
         return;
       }
       say('✓ '+link.from+' → '+link.to);
-      for (const b of sockets.children) { b.disabled = true; if (b.textContent === '◎  '+link.to) b.classList.add('on'); }
+      for (const b of options.values()) b.disabled = true;
+      options.get(link.to).classList.add('on');
       response.replaceChildren(h('b', {}, '✓ Matched · '+link.conn), note(link.detail), button(progress.wired + 1 === rounds.length ? 'Finish wiring ✓' : 'Next connection →', () => {
         progress.wired++; save(); show(active); if (progress.wired === rounds.length) reward('Wiring wizard');
       }, 'primary'));
@@ -348,6 +363,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     }
     for (const t of choices) {
       const b = button('◎  '+t, () => choose(t));
+      b.append(h('span', {class:'ws-meaning'}, describePort(t)));
+      options.set(t,b);
       sockets.append(b);
     }
     draggable(start, () => [...sockets.children]);

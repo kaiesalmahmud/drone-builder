@@ -82,6 +82,7 @@ function stepBody(ctx, g, st, s) {
   for (const c of s.checks || []) body.append(checkNote(ctx, c));
   if (s.why) body.append(h('p', { class: 'as-why' }, h('b', {}, 'Why: '), s.why));
   const tools = h('div', { class: 'as-acts' });
+  if (st.id === 'setup') tools.append(h('button', {onclick: () => ctx.workshop('Setup', s.id)}, 'Practice this step'));
   if (s.params && !g.blocked.length) tools.append(h('button', { onclick: () => { download(`${ctx.state.build.name || 'drone'}.param`, arduParams(ctx.analysis)); ctx.toast('Settings file downloaded'); } }, '⬇ Download the settings file (.param)'));
   if (s.fly) tools.append(h('button', { onclick: () => ctx.goMode('fly') }, '✈ Open the simulator'));
   if (WIRING_STAGES.has(st.id)) tools.append(h('button', { onclick: () => ctx.workshop('Wire') }, 'Practice wiring'), h('button', { class: 'ghost', onclick: () => openWiringSheet(ctx) }, '⌁ Show the wiring sheet'));
