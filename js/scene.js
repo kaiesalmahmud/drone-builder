@@ -153,8 +153,12 @@ export class Stage {
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight; if (!w || !h) return;
     this.renderer.setSize(w, h); this.camera.aspect = w / h; this.invalidate();
-    // a bottom sheet covers part of the view on phones: shift the picture up so the drone stays visible
-    if (this.inset) this.camera.setViewOffset(w, h, 0, Math.min(this.inset, h * 0.8) / 2, w, h); else this.camera.clearViewOffset();
+    // The lesson area starts at the top left. Extend its camera projection across
+    // the entire canvas without changing the scale or center of the drone.
+    if (this.frameArea?.clientWidth && this.frameArea.clientHeight) {
+      this.camera.setViewOffset(this.frameArea.clientWidth, this.frameArea.clientHeight, 0, 0, w, h);
+    } else if (this.inset) this.camera.setViewOffset(w, h, 0, Math.min(this.inset, h * 0.8) / 2, w, h);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
   setBottomInset(px) { if ((px | 0) === (this.inset | 0)) return; this.inset = px | 0; this.resize(); }

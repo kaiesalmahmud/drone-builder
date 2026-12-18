@@ -743,12 +743,15 @@ function updateCallouts() {
   if (!slots.length) return;
   // project anchors, then lay labels out in two columns (left/right of the model) without overlap
   const W = host.clientWidth, H = host.clientHeight, v = new THREE.Vector3();
+  const projection = stage.camera.view;
+  const width = projection?.enabled ? projection.width : W;
+  const height = projection?.enabled ? projection.height : H;
   model.group.updateMatrixWorld();
   const pts = [...host.querySelectorAll('.callout')].map((el) => {
     const exp = model.anchorObjs?.[el.dataset.slot];
     if (exp) exp.getWorldPosition(v); else { v.set(...model.anchors[el.dataset.slot]); model.group.localToWorld(v); }
     v.project(stage.camera);
-    return { el, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, vis: v.z < 1 };
+    return { el, x: (v.x * 0.5 + 0.5) * width, y: (-v.y * 0.5 + 0.5) * height, vis: v.z < 1 };
   }).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
   if (!pts.length) return;
   // Keep both columns within the visible stage even when all anchors project to one side.

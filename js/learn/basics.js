@@ -76,6 +76,7 @@ export function openBasics(ctx, { restart = false } = {}) {
   card = h('div', { id: 'basics', role: 'dialog', 'aria-label': 'Drone basics' });
   document.querySelector('#viewport').append(card);
   ctx.stage.setBottomInset(0);
+  ctx.stage.frameArea = document.querySelector('#callouts');
   layoutObserver = new ResizeObserver(layoutCard);
   layoutObserver.observe(card);
   layoutObserver.observe(card.parentElement);
@@ -93,6 +94,8 @@ export function closeBasics({ keepBuild = false } = {}) {
   card.parentElement.style.removeProperty('--lesson-bottom');
   card?.remove(); card = null;
   document.body.classList.remove('basics');
+  ctx.stage.frameArea = null;
+  ctx.stage.resize();
   ctx.stage.controls.autoRotate = false; ctx.stage.setBottomInset(0);
   C = null; attached = null;
   if (!keepBuild && !keep && prevSnap) ctx.restoreBuild(prevSnap);
@@ -125,7 +128,7 @@ function go(i) {
 // ------------------------------------------------------------------ card UI
 function layoutCard() {
   if (!card || !C) return;
-  // Size both projection layers to the free area, including after text reflows.
+  // Frame the drone in the label area while the floor continues under the card.
   const viewport = card.parentElement;
   const bottom = Math.ceil(viewport.getBoundingClientRect().bottom - card.getBoundingClientRect().top) + 8;
   viewport.style.setProperty('--lesson-bottom', bottom + 'px');

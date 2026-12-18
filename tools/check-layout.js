@@ -31,7 +31,23 @@
       check(!tags.slice(i+1).some(a=>hit(a,b)),name+' label collision');
     }
   }
-  click('.wl-close');
+  for(let i=0;i<100 && !q('.wl-go');i++) await new Promise(resolve=>setTimeout(resolve,100));
+  click('.wl-go');
+  for(let i=0;i<20;i++){
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const view=rect(q('#viewport')), canvas=rect(q('#canvasHost canvas'));
+    const area=rect(q('#callouts')), card=rect(q('#basics'));
+    check(Math.abs(canvas.width-view.width)<1 && Math.abs(canvas.height-view.height)<1,'Basics background cropped');
+    check(!hit(area,card),'Basics labels behind card');
+    for(const anchor of document.querySelectorAll('#callouts circle')){
+      const x=Number(anchor.getAttribute('cx')), y=Number(anchor.getAttribute('cy'));
+      check(x>=0 && x<=area.width && y>=0 && y<=area.height,'Basics anchor outside available space at '+i);
+    }
+    if(!q('.bz-nav .primary'))break;
+    click('.bz-nav .primary');
+  }
+  click('.bz-x');
+  await wait();
   click('[data-mode=learn]');
   await studio('Learn');
   click('.callout');
