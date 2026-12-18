@@ -8,7 +8,7 @@ Learn how a drone works by building one in 3D. Pick parts, practice wiring, cali
 
 ## Your first build
 
-Choose **Start with the basics**. One guided path takes you through **Basics → Build → Setup → Fly**. Turn the drone, try the throttle and explore its parts. Then choose **Continue to the workbench** to assemble the same quadcopter, match wires, practice setup and land.
+Choose **Start with the basics**. One guided path takes you through **Basics → Build → Setup → Fly**. Turn the drone, try the throttle and explore its parts. Then choose **Start building** to assemble the same quadcopter, match wires, practice setup and land.
 
 Use **Home** to resume on this device. **Explore all tools** opens the full menu. Experiments, part markings, tools and repairs are optional activities in the workbench step menu. Practice leaves your design and hardware checklist alone.
 

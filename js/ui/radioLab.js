@@ -7,7 +7,7 @@ const clamp = x => Math.max(-1, Math.min(1,x));
 const el = (tag,cls,...children) => h(tag,{class:'rc-'+cls},...children);
 const btn = (label,onclick,cls='') => h('button',{class:cls,onclick},label);
 
-export function openRadioLab(onComplete) {
+export function openRadioLab(onComplete,onContinue) {
   const dialog = h('dialog',{class:'rc-lab','aria-label':'Virtual radio practice',onkeydown:e=>e.stopPropagation()});
   const state = {layout:2, phase:0, values:[0,0,-1,0,-1,-1], low:[], high:[], assignments:['','',''], verified:new Set()};
   const {values,low,high,assignments,verified} = state;
@@ -145,7 +145,7 @@ export function openRadioLab(onComplete) {
   }
   function advance(){
     if(action.disabled)return;
-    if(state.phase===5){dialog.close();return;}
+    if(state.phase===5){dialog.close();onContinue?.();return;}
     state.phase++;
     if(state.phase===5 && typeof onComplete==='function')onComplete();
     if(state.phase===1){low.push(...values);high.push(...values);}
@@ -207,7 +207,7 @@ export function openRadioLab(onComplete) {
     }
     if(p===5)message='✓ Six channels calibrated and three modes verified in practice. Real hardware still needs its own checks.';
     if(hint.textContent!==message)hint.textContent=message;
-    action.textContent=['Calibrate Radio','Done','OK','Save modes','Finish',backLabel][p];
+    action.textContent=['Calibrate Radio','Done','OK','Save modes','Finish',(onContinue?'Sensors →':backLabel)][p];
     action.disabled=!ready;
   }
   reset();

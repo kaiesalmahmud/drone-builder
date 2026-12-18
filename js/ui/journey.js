@@ -56,6 +56,7 @@ export function startJourney(api) {
     next.replaceWith(action);
     next=action;
   }
+  const onward={frame:'Electronics',install:'Wiring',wire:'Setup',planner:'Radio',radio:'Sensors',sensors:'Motor tests',bench:'First flight',fly:'Finish'};
   function finish(message){
     if(next.dataset.ready) return;
     if(!state.done.includes(id)) state.done.push(id);
@@ -64,7 +65,7 @@ export function startJourney(api) {
     next.disabled=false;
     next.className='primary';
     next.dataset.ready='yes';
-    next.textContent=index<0?'Return →':id==='fly'?'Finish →':'Next →';
+    next.textContent=index<0?'Return →':onward[id]+' →';
     say('★ '+(message || 'Step complete!'));
   }
   function advance(){
@@ -92,8 +93,8 @@ export function startJourney(api) {
     save();
     const back=button('← Back',()=>go(path[index-1]));
     back.disabled=index<=0;
-    next=button(index<0?'Return →':state.done.includes(id)?'Next →':'Skip →',advance,'j-skip');
-    if(id==='fly'){ next.textContent='Finish'; next.disabled=true; }
+    next=button(index<0?'Return →':onward[id]+' →',advance,'j-skip');
+    next.disabled=index>=0 && (!state.done.includes(id) || id==='fly' || again);
     foot.replaceChildren(...(index>0?[back]:[]),button('↻ Retry',()=>go(id,true)),next);
     pane.dataset.step=id;
     const phase=index<0?'Optional':index<3?'Build':index<7?'Setup':'Fly';
@@ -113,8 +114,13 @@ export function startJourney(api) {
       }
       case 'wire': api.trace(finish,replay,continueWith); break;
       case 'radio':
-        pane.append(note('Move the sticks and watch the bars. Follow the yellow arrows to find each limit, then try the switches.'),
-          button('🎮 Open virtual radio',()=>openRadioLab(()=>finish('Radio calibrated')),'primary'));
+        say('Next · open the virtual radio');
+        const launch=button('🎮 Open virtual radio',()=>openRadioLab(()=>{
+          launch.textContent='Practice radio again';
+          launch.className='';
+          finish('Radio calibrated');
+        },advance),'primary');
+        pane.append(note('Follow the yellow arrows to move both sticks. Then use the switches to try three flight modes.'),launch);
         break;
       case 'sensors': sensors();break;
       case 'bench': bench(); break;
@@ -231,7 +237,9 @@ export function startJourney(api) {
       model.group.position.y=.52;
       resize();
       if(i!==j) return say('Look for '+poses[i][0].toLowerCase());
-      choices.children[[0,4,3,5,2,1].indexOf(j)].classList.add('on');
+      const matched=choices.children[order.indexOf(j)];
+      matched.textContent='✓ '+poses[j][0];
+      matched.disabled=true;
       i++;prompt();
       if(i===6){
         let axes=0;
@@ -239,11 +247,15 @@ export function startJourney(api) {
         choices.replaceChildren(...['Roll · tilt sideways','Pitch · tip the nose','Yaw · turn left or right'].map((label,k)=>button('↻ '+label,e=>{
           model.group.rotation[['z','x','y'][k]]+=Math.PI/2;
           resize(); e.currentTarget.disabled=true;
-          if(++axes===3) finish('Orientation practice complete');
+          if(++axes===3){
+            face.textContent='✓ All three turns complete';
+            finish('Sensors checked');
+          } else face.textContent='Compass · '+axes+' of 3 turns complete';
         })));
       }
     }
-    choices.append(...[0,4,3,5,2,1].map(j=>button(poses[j][0],()=>turn(j))));
+    const order=[0,4,3,5,2,1];
+    choices.append(...order.map(j=>button(poses[j][0],()=>turn(j))));
     pane.append(face,choices,note('The tilt sensor needs six still poses. The compass needs movement.'));
     prompt();
   }
@@ -263,18 +275,45 @@ export function startJourney(api) {
     sim.arm(true);
     let step=0;
     const command=['Climb','Hold','Land'],output=h('div',{class:'j-readout'}),buttons=h('div',{class:'ws-pills'});
+    const runId=generation;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function highlight(){
+      Array.from(buttons.children).forEach((b,i)=>{
+        b.disabled=i!==step;
+        b.classList.toggle('on',i===step);
+        if(i<step) b.textContent='✓ '+command[i];
+      });
+      if(step<3) say('Tap '+command[step]);
+    }
     function run(i){
-      if(i!==step) return say('Try '+command[step].toLowerCase()+' first');
-      sim.advance(2,{thr:[1,.5,0][i],roll:0,pitch:0,yaw:0,mode:'althold'});
-      const altitude=Math.max(0,sim.pos[1]+sim.footY);
-      model.group.position.y=-model.footY+altitude*.035;
-      stage.invalidate();
-      output.textContent=altitude.toFixed(1)+' m · '+['Climbing','Holding height','Touchdown'][i];
+      if(i!==step)return;
       buttons.children[i].disabled=true;
-      if(++step===3){
-        if(!sim.crashed && altitude<.1) finish('Landed safely!');
-        else say('Try again with Retry');
-      } else say('Now tap '+command[step]);
+      const input={thr:[1,.5,0][i],roll:0,pitch:0,yaw:0,mode:'althold'};
+      const start=performance.now();
+      let elapsed=0;
+      say(['Climbing…','Holding height…','Landing…'][i]);
+      function tick(now){
+        if(runId!==generation || !dialog.open)return;
+        const t=reduced?2:Math.min(2000,Math.round(now-start))/1000;
+        const dt=t-elapsed;
+        if(dt>0)sim.advance(dt,input);
+        elapsed=t;
+        const altitude=Math.max(0,sim.pos[1]+sim.footY);
+        model.group.position.y=-model.footY+altitude*.035;
+        if(!reduced) for(const {mesh} of model.rotors)mesh.rotation.y+=mesh.userData.spinDir*dt*10;
+        stage.invalidate();
+        output.textContent=altitude.toFixed(1)+' m · '+['Climbing','Hovering','Descending'][i];
+        if(t<2){requestAnimationFrame(tick);return;}
+        step++;
+        highlight();
+        if(step===3){
+          const landed=!sim.crashed && altitude<.1;
+          output.textContent=landed?'0.0 m · Landed':'Landing incomplete';
+          if(landed)finish('Landed safely!');
+          else say('Tap Retry to try again');
+        } else output.textContent=altitude.toFixed(1)+' m · '+(step===1?'Ready to hover':'Ready to land');
+      }
+      tick(start);
     }
     output.textContent='0.0 m · Ready to climb';
     buttons.append(...command.map((label,i)=>button(['↑ ','● ','↓ '][i]+label,()=>run(i))));
@@ -283,10 +322,10 @@ export function startJourney(api) {
       groups.get('prop').forEach(p=>p.visible=true);
       stage.invalidate();
       fit.replaceWith(output,buttons);
-      say('Ready · tap Climb');
+      highlight();
     },'primary');
-    say('Simulation · virtual power off');
-    pane.append(note('Fit the blades, then climb, hold still and land. Each tap simulates two seconds.'),fit);
+    say('Fit the virtual propellers first');
+    pane.append(note('Follow the highlighted controls to climb, hover and land.'),fit);
   }
   function repair(){
     const i=state.repairs.length%faults.length;

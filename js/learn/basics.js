@@ -43,11 +43,11 @@ const STEER = {
 // ------------------------------------------------------------------ steps
 const STEPS = [
   { id: 'hello', title: 'Meet a drone', body: '<p>This drone has four propellers. It flies and steers by changing how fast they spin.</p><p class="bz-hint">Drag to turn it. Pinch or scroll to zoom.</p>' },
-  { id: 'lift', title: 'Propellers make lift', body: '<p>Each propeller is a small spinning wing. It pushes air <b>down</b>, and the air pushes the drone <b>up</b>. That push is called <b>thrust</b>, or lift.</p><p>The arrows show each propeller\'s push.</p>' },
-  { id: 'hover', title: 'Lift against weight', body: '<p>Gravity pulls the drone down with its <b>weight</b>. To <b>hover</b>, the propellers must push up exactly as hard. The <b>throttle</b> sets how hard they push.</p>' },
-  { id: 'steer', title: 'How it steers', body: '<p>To move, the drone speeds some motors up and slows others down. Watch the arrows and the propellers.</p>' },
+  { id: 'lift', title: 'Propellers make lift', body: '<p>The propellers push air <b>down</b>. The arrows show how the air pushes the drone <b>up</b>. That upward push is called lift.</p>' },
+  { id: 'hover', title: 'Lift against weight', body: '<p>Move the <b>throttle</b> slider until lift balances the drone’s weight. That’s a hover.</p>' },
+  { id: 'steer', title: 'How it steers', body: '<p>Choose a direction. Watch which motors speed up and which slow down.</p>' },
   { id: 'parts', title: 'Meet the parts', body: '' },
-  { id: 'paths', title: 'Energy and commands', body: '<p>Two things travel through every drone: <b>energy</b> to turn the propellers, and <b>commands</b> that say how fast.</p>' },
+  { id: 'paths', title: 'Energy and commands', body: '<p>Switch between <b>Energy</b> and <b>Commands</b> to follow each path.</p>' },
   { id: 'battery', title: 'The battery trade-off', body: '<p>A bigger battery stores more energy, but it is heavier, so the motors work harder to carry it. Slide to see what happens to flight time.</p>' },
   { id: 'done', title: 'You know the basics', body: '' },
 ];
@@ -148,9 +148,10 @@ function render() {
   while (card.children.length > 1) content.append(card.children[1]);
   card.append(content);
   const last = S.i === n - 1;
+  const labels=['See lift','Try hovering','Try steering','Explore parts','Trace the paths','Try a battery','Wrap up'];
   if (!last) card.append(h('div', { class: 'bz-nav' },
     h('button', { class: 'ghost', disabled: S.i === 0, onclick: () => go(S.i - 1) }, '← Back'),
-    h('button', { class: 'primary', onclick: next }, 'Next →')));
+    h('button', { class: 'primary', onclick: next }, labels[S.i]+' →')));
   layoutCard();
 }
 
@@ -168,9 +169,8 @@ const DEMOS = {
         h('b', {}, S.throttle === 0 ? 'Motors off.' : r < 0.97 ? 'Not enough lift: it stays on the ground.' : r <= 1.04 ? 'Hovering: lift equals weight.' : 'More lift than weight: it climbs.'));
       if (!S.hovered && r >= 0.97 && r <= 1.04) S.hovered = true;
       goal.innerHTML = '';
-      goal.append(S.hovered
-        ? h('p', { class: 'ok' }, `✓ It hovers at about ${Math.round(m.hover * 100)}% throttle. The rest is spare power for climbing, wind and steering. A good drone can lift about twice its own weight; this one manages ${m.tw.toFixed(1)}×.`)
-        : h('p', {}, 'Slide until lift matches weight. Use + and − for small changes.'));
+      const balanced = r>=.97 && r<=1.04;
+      goal.append(h('p',{class:balanced?'ok':''},balanced?'✓ Hold it here to hover.':r<.97?'Raise the throttle. Tap + for a small adjustment.':'Lower the throttle. Tap − for a small adjustment.'));
     };
     const slider = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(S.throttle * 100), 'aria-label': 'Throttle', oninput: (e) => { S.throttle = +e.target.value / 100; upd(); C.stage.invalidate(); } });
     const trim = delta => h('button', { type:'button', 'aria-label': (delta>0?'Raise':'Lower')+' throttle by one percent', onclick: () => {
@@ -220,7 +220,7 @@ const DEMOS = {
     const ideas = ['Propellers push air down to make <b>lift</b>.', 'To <b>hover</b>, lift must equal weight; spare lift is for climbing and wind.', 'It <b>steers</b> by speeding some motors up and others down.', 'The <b>flight controller</b> is the brain; <b>speed controllers</b> drive the motors; the <b>battery</b> feeds it all.', 'A bigger battery is not always better: it adds <b>weight</b>.'];
     return h('div', {class:'bz-demo'},
       h('p',{},'Now put the same quadcopter together, connect its wires and try a flight.'),
-      h('div',{class:'bz-cta'},h('button',{class:'primary',onclick:()=>{closeBasics(); C_after.workshop();}},'Continue to the workbench →')),
+      h('div',{class:'bz-cta'},h('button',{class:'ghost',onclick:()=>go(S.i-1)},'← Back'),h('button',{class:'primary',onclick:()=>{closeBasics(); C_after.workshop();}},'Start building →')),
       h('details',{class:'bz-recap'},h('summary',{},'Review the basics'),h('ul',{class:'bz-ideas'},...ideas.map(t=>h('li',{html:t})))));
   },
 };

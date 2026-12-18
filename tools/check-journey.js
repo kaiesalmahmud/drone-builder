@@ -15,7 +15,22 @@
   tap('.wl-go');
   await wait();
   check(stored===localStorage.getItem('ldb.build.v1'),'demo overwrote saved design');
-  for(let i=0;i<7;i++){tap('.bz-nav .primary');await wait();}
+  for(let i=0;i<7;i++){
+    const range=q('#basics input[type=range]');
+    if(range){
+      const move=value=>{range.value=value;range.dispatchEvent(new Event('input'));};
+      if(i===2){
+        for(let n=0;n<=100 && !q('.bz-goal .ok');n++)move(n);
+        check(q('.bz-goal .ok'),'no reachable hover');
+        move(100);
+        check(!q('.bz-goal .ok'),'stale hover message');
+      } else move(range.max);
+    }
+    if(i===3 || i===5)tap('.bz-seg button:nth-child(2)');
+    if(i===4)tap('.bz-parts button:nth-child(2)');
+    tap('.bz-nav .primary');
+    await wait();
+  }
   tap('.bz-cta .primary');
   check(saved().current==='frame','workbench handoff');
   check(original===JSON.stringify(window.__ldb.state.build),'tour modified design');
@@ -58,13 +73,18 @@
   for(let i=0;i<2;i++){
     solve();
     await geometry();
-    for(let n=0;n<24 && q('.ws-target');n++){await wait();tap('.ws-target');}
+    for(let n=0;n<24 && q('.ws-target');n++){
+      await wait();
+      const batch=all('.ws-pane button').find(b=>b.textContent.startsWith('Fit all remaining'));
+      tap(batch || (n%2?'.ws-part':'.ws-target'));
+    }
     await next();
   }
   for(let i=0;i<30 && q('.ws-sockets');i++){
     await wait();
     if(innerHeight>=800)check(all('.ws-sockets button').at(-1).getBoundingClientRect().bottom<=q('.journey footer').getBoundingClientRect().top,'sockets below fold');
     for(const b of all('.ws-sockets button')){tap(b);if(b.disabled)break;}
+    if(!q('.journey footer .j-continue'))break;
     tap('.journey footer .j-continue');
   }
   await next();
@@ -77,18 +97,33 @@
   modes.forEach(tap);tap('.rc-aux');tap('.rc-go');tap('.rc-go');
   all('.rc-modes select').forEach((select,i)=>{tap(modes[i]);select.selectedIndex=i+1;select.onchange()});
   tap('.rc-go');modes.forEach(tap);tap('.rc-go');tap('.rc-go');
-  await next();
+  check(saved().done.includes('radio') && saved().current==='sensors','radio handoff');
   const poses=all('.ws-pills button');
   for(const n of [0,5,4,2,1,3])tap(poses[n]);
   all('.ws-pills button').forEach(tap);
   await next();
   solve();await next();
   tap('.ws-pane .primary');
-  all('.ws-pills button').forEach(tap);
+  for(const b of all('.ws-pills button')){
+    check(b.classList.contains('on'),'missing flight cue');
+    tap(b);
+    for(let i=0;i<100 && b.classList.contains('on');i++)await new Promise(r=>setTimeout(r,100));
+  }
   await next();
   check(q('.ws-pane h1').textContent.includes('landed'),'finish');
   tap('.journey header button');await wait();
   check(original===JSON.stringify(window.__ldb.state.build),'modified design');
   check(q('#canvasHost canvas') && window.__ldb.ctx.getModel().group.visible,'restore');
+  tap('[data-mode=assemble]');
+  await wait();
+  const practice=q('.as-practice');
+  if(practice.getBoundingClientRect().top>=innerHeight && !document.body.classList.contains('show-left'))tap('#btnParts');
+  await wait();
+  const box=practice.getBoundingClientRect();
+  check(box.top>q('.as-head').getBoundingClientRect().bottom && box.height>=44,'practice button placement');
+  check(Math.abs(box.width-q('.as-overview').clientWidth)<2,'practice button width');
+  tap(practice);await wait();
+  check(q('.workshop nav .on')?.textContent==='Build','workbench launch');
+  q('.workshop').close();await wait();
   return 'passed';
 })()

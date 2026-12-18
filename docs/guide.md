@@ -4,7 +4,7 @@
 
 ## Try the workshop
 
-Choose **Start with the basics**, then **Continue to the workbench**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore all tools → Workshop** or choose **Workshop** above the 3D view.
+Choose **Start with the basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore all tools → Workshop** or choose **Workshop** above the 3D view.
 
 1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections.
 2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.

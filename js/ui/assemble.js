@@ -38,10 +38,13 @@ export function renderAssemble(ctx) {
   const total = g.steps.length, doneN = g.steps.filter((s) => asmProgress.done[s.id]).length;
   const el = [];
   el.push(h('div', { class: 'as-head' },
-    h('button', { class: 'primary', onclick: () => ctx.workshop('Build') }, 'Practice on the 3D workbench →'),
     h('div', { class: 'as-top' }, h('span', {}, 'Real build guide'), h('span', { class: 'muted' }, `${doneN} of ${total} steps done`)),
     h('div', { class: 'as-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': doneN }, h('i', { style: `width:${(doneN / total) * 100}%` })),
-    h('p', { class: 'as-lede' }, `From parts on the table to the first flight of `, h('b', {}, ctx.state.build.name || 'your drone'), '. Tick each step when it is done; progress is saved for this exact design. Changing hardware starts a separate checklist.'),
+  ));
+  el.push(h('div',{ class:'as-overview' },
+    h('p', { class: 'as-lede' }, h('b', {}, ctx.state.build.name || 'Your drone'), h('br'), 'Check off each step as you go. Each hardware configuration has its own checklist.'),
+    h('button', { class:'as-practice', onclick: () => ctx.workshop('Build') },
+      h('span',{},'Practice on the 3D workbench'),h('span',{'aria-hidden':true},'→')),
     h('div', { class: 'as-tools' },
       h('button', { onclick: () => printBook(ctx) }, '🖨 Printable build book'),
       h('button', { onclick: () => openWiringSheet(ctx) }, '⌁ Wiring sheet'),

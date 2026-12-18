@@ -312,12 +312,13 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       return;
     }
     if(!guided) pane.append(h('small', {}, '02  /  PRACTICE ONLY'));
-    pane.append(h(guided?'h2':'h1', {}, part ? 'Fit ' + name(part.slot).toLowerCase() : 'Drone assembled!'), meter(i-min,end-min));
+    if(!guided) pane.append(h('h1', {}, part ? 'Fit ' + name(part.slot).toLowerCase() : 'Drone assembled!'));
+    pane.append(meter(i-min,end-min));
     function advance(n) {
       progress.fitted = n; save(); show(active);
       if (n === pieces.length) reward('Apprentice builder');
       else if (n > i) {
-        say('✓ ' + name(part.slot) + ' fitted');
+        if(!guided) say('✓ ' + name(part.slot) + ' fitted');
         if (!reduced()) snap(part.objects);
       }
     }
@@ -326,16 +327,18 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       const fit = () => advance(i+1);
       const label = name(slot) + (number ? ' · '+number+' of '+groups.get(slot).length : '');
       const tile = button('＋  '+label, fit, 'ws-part');
-      tile.replaceChildren(glyph(slot),label);
+      tile.replaceChildren(glyph(slot),guided?'Fit '+label:label);
+      if(guided) say(i===0?'Tap + to place the frame':'Tap + or the part below');
       place = part.objects[0];
       target = button('＋', fit, 'ws-target');
       target.setAttribute('aria-label','Fit '+label);
       draggable(tile, () => [target]);
       view.append(target);
-      pane.append(note(guided?'Tap the part or the glowing + to fit it.':'Drag the part onto the glowing + or tap either one to snap it into place.'), tile,
+      if(!guided) pane.append(note('Drag the part onto the glowing + or tap either one to snap it into place.'));
+      pane.append(tile,
         note(PARTS.find(x => x[0] === slot)?.[2] || GUIDE[slot]?.role || 'Fit the accessory to your model.'));
       if (facts[slot] && !guided) pane.append(note('📍 '+facts[slot][0]+' · Connects to '+facts[slot][1]));
-      if (number > 1) pane.append(button('Fit remaining '+name(slot).toLowerCase(), () => advance(i+groups.get(slot).length-number+1)));
+      if (number > 1 && number<groups.get(slot).length) pane.append(button('Fit all remaining ('+(groups.get(slot).length-number+1)+')', () => advance(i+groups.get(slot).length-number+1)));
       if(guided && facts[slot]) pane.append(h('details',{},h('summary',{},'Where does it go?'),note(facts[slot][0]+' · Connects to '+facts[slot][1])));
       else pane.append(button('💡 Hint', () => say(facts[slot]?.[0] || 'Look for the + on the model.')));
       if (!guided) pane.append(h('h3', {}, 'Parts tray'), ...slots.map(s => {
@@ -343,7 +346,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         return h('div', { class: 'ws-count' }, name(s), h('b', {}, pieces.slice(0,i).filter(x => x.slot === s).length+' / '+all.length));
       }));
     } else pane.append(note('The virtual parts are in place. Next, learn how they communicate.'), next('Practice wiring','Wire'));
-    if (i>min) pane.append(button('↶ Undo', () => advance(i-1)), button('Start over', () => advance(min)));
+    if (i>min) pane.append(button('↶ Undo', () => advance(i-1)));
+    if (!guided && i>min) pane.append(button('Start over', () => advance(min)));
   }
 
   function wire(finish,continueWith) {
@@ -400,23 +404,27 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const options = new Map();
     function choose(t) {
       if (t !== link.to) {
-        say('Try again · '+t+' is a different connection.');
+        say('Try again · choose another socket');
         options.get(t).classList.add('wrong');
-        response.replaceChildren(guided ? note(brief(t)+'. Try another socket.') : note(t+' — '+describePort(t)+' Look for a match for this lead. '+describePort(link.from)), button('Show me', () => choose(link.to)));
+        response.replaceChildren(guided ? note(brief(t)+'. Look for a match for '+link.from+'.') : note(t+' — '+describePort(t)+' Look for a match for this lead. '+describePort(link.from)), button('Show me', () => choose(link.to)));
         reveal();
         return;
       }
       say('✓ '+link.from+' → '+link.to);
       for (const b of options.values()) b.disabled = true;
       options.get(link.to).classList.add('on');
-      const label=progress.wired+1===rounds.length?'Finish wiring ✓':'Next wire →';
+      const label=progress.wired+1===rounds.length?'Finish wiring ✓':guided?'Next wire →':'Next connection →';
       const run=()=>{
         progress.wired++; save(); show(active); if (progress.wired === rounds.length) reward('Wiring wizard');
       };
       if(guided){
         response.replaceChildren(h('b',{},'✓ '+link.from+' → '+link.to),h('details',{},h('summary',{},'Connection details'),note(link.detail)));
-        continueWith(label,run);
-      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.conn), note(link.detail), button(progress.wired + 1 === rounds.length ? 'Finish wiring ✓' : 'Next connection →', run,'primary'));
+        if(progress.wired+1===rounds.length){
+          progress.wired++;
+          save();
+          finish('All wires matched');
+        } else continueWith(label,run);
+      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.conn), note(link.detail), button(label,run,'primary'));
       reveal();
     }
     for (const t of choices) {

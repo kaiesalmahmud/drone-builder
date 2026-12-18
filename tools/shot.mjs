@@ -19,7 +19,9 @@ ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
 const [w, h] = size.split(',').map(Number);
-await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+const mobile = script === '--journey' && Math.min(w,h)<=500;
+await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+if(mobile) await send('Emulation.setTouchEmulationEnabled',{enabled:true});
 await send('Page.navigate', { url }); await sleep(+wait);
 const checkLayout = ['--layout','--journey'].includes(script);
 if (checkLayout) {

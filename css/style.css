@@ -796,7 +796,14 @@ body.simple #leftBody .card .note, body.simple #leftBody .sec > .note:not(.warn)
 :root { --build: #ffb020; }
 .modes button[data-mode="assemble"].active { background: var(--build); color: #2a1d00; }
 .as-head { position: sticky; top: -12px; background: var(--panel); margin: -12px -12px 6px; padding: 12px 12px 10px; z-index: 2; border-bottom: 1px solid var(--line); }
-.as-top { display: flex; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--build); font-weight: 700; }
+.as-overview { display:grid; gap:10px; padding:5px 0 8px; }
+.as-overview .as-lede { margin:0; overflow-wrap:anywhere; }
+.as-overview .as-lede b { font-size:14px; }
+.as-practice { width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#12352f; color:#88f3d3; border:1px solid #317663; font-weight:650; text-align:left; white-space:normal; }
+.as-practice:hover { background:#19483e; border-color:#72e4c1; }
+.as-practice span:last-child {font-size:18px}
+.as-overview .as-tools button {flex:1 1 auto;min-height:36px}
+.as-top { display: flex; flex-wrap:wrap; gap:4px; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--build); font-weight: 700; }
 .as-top .muted { color: var(--muted); font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12px; }
 .as-bar { height: 5px; background: var(--line); border-radius: 3px; margin: 8px 0; overflow: hidden; } .as-bar i { display: block; height: 100%; background: var(--build); border-radius: 3px; transition: width .3s; }
 .as-lede { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; line-height: 1.45; } .as-lede b { color: var(--text); font-weight: 600; }
@@ -843,7 +850,7 @@ body.simple #leftBody .card .note, body.simple #leftBody .sec > .note:not(.warn)
 .kit-i.have .kn { color: var(--muted); text-decoration: line-through; text-decoration-color: #ffffff33; }
 .check .t .bt { font-size: 12px; margin-left: 2px; }
 body.simple #leftBody > .note:not(.warn) { display: none; }
-.as-step { scroll-margin-top: 170px; }
+.as-step { scroll-margin-top: 68px; }
 @media (max-width: 919px) { .as-head { position: static; } .as-step { scroll-margin-top: 8px; } }
 
 /* Keep lesson controls reachable even when the chart needs to scroll. */
