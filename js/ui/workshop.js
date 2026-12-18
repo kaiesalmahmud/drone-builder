@@ -71,16 +71,17 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const view = h('div', { class: 'ws-view' }), pane = h('section', { class: 'ws-pane' });
   const nav = h('nav', { 'aria-label': 'Workshop activities' });
   const notice = h('div', { class: 'ws-notice', role: 'status' });
+  const controls = h('div', { class: 'ws-controls' });
   let active, selected = alias(focus), split = true, target, place, token = 0, audio;
   const dialog = h('dialog', { class: 'workshop', 'aria-label': 'Practice workshop', onkeydown: e => e.stopPropagation() },
     h('header', {}, h('b', {}, '✦ Workshop'), nav, button('Close ✕', () => dialog.close())),
-    view, pane);
+    h('div',{class:'ws-stage'},controls,view,notice), pane);
   document.body.append(dialog);
   dialog.showModal();
   stage.container = view;
   oldHover?.(null);
   stage.hoverCb = null;
-  view.append(canvas, notice);
+  view.append(canvas);
   stage.setBottomInset(0);
   let removeTrial, route, focusTag, focusAnchor;
   const resize = () => { stage.resize(); stage.frameObject(removeTrial?.group || model.group, 0.84); };
@@ -144,7 +145,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   });
   const soundLabel = () => { sound.textContent = 'Sound ' + (localStorage.getItem('ldb.practiceSound') === '1' ? 'on' : 'off'); };
   soundLabel();
-  view.append(h('div', { class: 'ws-controls' }, button('Recenter', resize), sound));
+  controls.append(button('Recenter', resize), sound);
   function animateSpread(to) {
     const start = performance.now(), id = token;
     function tick(t) {
@@ -226,7 +227,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       const edge = focusTag.offsetWidth/2+6;
       focusTag.hidden = Math.abs(p.x)>1 || Math.abs(p.y)>1;
       focusTag.style.left = Math.max(edge,Math.min(view.clientWidth-edge,x))+'px';
-      focusTag.style.top = Math.max(44,y)+'px';
+      focusTag.style.top = Math.min(view.clientHeight-8,Math.max(44,y))+'px';
     }
     if (route) {
       const points = route.ends.map(obj => obj.getWorldPosition(obj.position.clone()).project(stage.camera));
@@ -236,8 +237,9 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     }
     if (!target || !place) return;
     const p = place.getWorldPosition(place.position.clone()).project(stage.camera);
-    target.style.left = Math.max(8,Math.min(92,50+50*p.x)) + '%';
-    target.style.top = Math.max(12,Math.min(87,50-50*p.y)) + '%';
+    const edge = target.offsetWidth/2+4;
+    target.style.left = Math.max(edge,Math.min(view.clientWidth-edge,(1+p.x)*view.clientWidth/2)) + 'px';
+    target.style.top = Math.max(edge,Math.min(view.clientHeight-edge,(1-p.y)*view.clientHeight/2)) + 'px';
   };
   function snap(objects) {
     const id = token, start = performance.now();

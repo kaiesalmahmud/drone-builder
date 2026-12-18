@@ -18,9 +18,10 @@
 .workshop :focus-visible { outline: 3px solid #ffd16a; outline-offset: -3px; }
 .ws-view { position: relative; min-height: 0; min-width: 0; overflow: hidden; background: #0e1116; }
 .ws-view canvas { position: absolute; inset: 0; touch-action: none; }
-.ws-controls, .ws-notice { position: absolute; left: 16px; top: 16px; }
+.ws-stage {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;background:#0e1116}
+.ws-controls {padding:6px 10px}
 .ws-controls button { min-height: 34px; font-size: 12px; padding: 6px 12px; background: #17202dcc; }
-.ws-notice { top: auto; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%; text-align: center; color: #bcd5ed; background: #142335ec; border: 1px solid #35506c; border-radius: 20px; padding: 8px 14px; font-size: 13px; pointer-events: none; }
+.ws-notice { margin:4px auto 8px; width:max-content; max-width:94%; text-align:center; color:#bcd5ed; background:#142335ec; border:1px solid #35506c; border-radius:20px; padding:8px 14px; font-size:13px; }
 .ws-pane { overflow: auto; padding: clamp(18px,2vw,32px); border-left: 1px solid #273347; scrollbar-width: thin; background: linear-gradient(155deg,#182739,#101722 310px); }
 .ws-pane h1 { margin: 7px 0 14px; font-size: 29px; line-height: 1.12; letter-spacing: -.04em; }
 .ws-pane h2 { font-size: 21px; margin: 18px 0 6px; }
@@ -64,8 +65,8 @@
   .workshop header { gap: 4px; padding: 6px; }
   .workshop header b { display: none; }
   .workshop header button { white-space: nowrap; padding: 7px; font-size: 13px; }
-  .ws-controls { top: 5px; left: 6px; }
-  .ws-notice { bottom: 4px; font-size: 11px; padding: 5px 9px; }
+  .ws-controls { padding:4px 6px; }
+  .ws-notice { margin:3px auto; font-size:12px; padding:4px 8px; }
   .ws-pane { border-top: 1px solid #34465c; padding: 16px; }
   .ws-pane h1 { font-size: 24px; }
 }
@@ -95,7 +96,7 @@
   .workshop header {position:relative}
   .workshop header > button {position:absolute;right:5px;bottom:5px;width:calc(25% - 4px);padding:4px;min-height:36px}
   .workshop nav button {white-space:normal;overflow-wrap:anywhere;font-size:clamp(11px,3.25vw,13px)}
-  .workshop[open] { grid-template-rows:auto minmax(0,32%) minmax(0,1fr) }
+  .workshop[open] { grid-template-rows:auto minmax(0,39%) minmax(0,1fr) }
   .ws-pane h1 {margin:4px 0 8px}
   .ws-pane {padding:12px 15px 28px}
   .ws-meter {margin:6px 0}
@@ -119,6 +120,7 @@
 .ws-result:not(:empty) {padding:12px;border-radius:12px;background:#152638}
 .ws-focus {position:absolute; color:#b6ffe5; text-shadow:0 1px 4px #000; border:1px solid #78f2c9; background:#102824eb; border-radius:10px; font-size:13px; font-weight:650; padding:4px 8px; pointer-events:none; transform:translate(-50%,-150%); }
 .ws-focus::after {content:'';position:absolute;left:50%;top:calc(100% + 7px);width:10px;height:10px;background:#78f2c9;box-shadow:0 0 0 6px #78f2c945,0 0 15px #78f2c9; border-radius:50%}
+.ws-focus {white-space:nowrap;max-width:calc(100% - 12px)}
 
 .ws-meaning {display:block;font-weight:400;font-size:13px;line-height:1.35;margin-top:4px;color:#cbddee}
 .ws-pane li {margin-bottom:10px;line-height:1.5}

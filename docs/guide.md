@@ -140,7 +140,10 @@ node tests/basics.test.js    # what the Drone basics walkthrough teaches stays t
 node tests/assemble.test.js  # build guide: safe order, every check placed, ArduPilot motor order, kit, escaping
 node tests/workshop.test.js # practice, wiring hints, inventory, checklists and design suggestions
 node tools/shot.mjs URL out.png [js] [waitMs]   # headless-Chrome screenshot + console errors (CHROME=path to override)
+node tools/shot.mjs http://127.0.0.1:8766/ phone.png --layout 3500 390,844
 ```
+
+The optional `--layout` check uses a running local preview and a fresh Chrome profile. It checks panel and label placement, part guide access, workshop activities and flight controls. Change the last argument to try a different width and height, such as `844,390` or `1366,768`.
 
 `tools/test.mjs` links `node_modules/three` to `vendor/three` on first run, so Node can import the geometry modules.
 

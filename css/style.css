@@ -944,3 +944,126 @@ body.simple #leftBody > .note:not(.warn) { display: none; }
 .wl-drone {width:116px;position:absolute;right:0;top:0;filter:drop-shadow(0 9px 14px #655aff4a);pointer-events:none}
 @media(max-width:810px) { .wl-drone {width:65px;top:12px} .wl-simple .wl-hero h1 {padding-right:50px;font-size:clamp(23px,4vw,32px)} }
 @media(prefers-reduced-motion:no-preference){ .wl-drone {animation:quadHover 3.4s ease-in-out infinite alternate} @keyframes quadHover {to{transform:translateY(6px) rotate(-3deg)}} }
+
+/* Give the camera and the label overlay the same unobstructed rectangle. */
+body:not(.basics,.fly) #viewport { --tool-space:58px; container-type:inline-size; }
+body:not(.basics,.fly) :is(#canvasHost,#callouts) { top:var(--tool-space); }
+#viewTools { z-index:8; top:5px; }
+#viewport:has(.callout) #navHint, body.learn #viewport::after {display:none}
+#navHint {max-width:94%;width:max-content;white-space:normal;text-align:center}
+#canvasHost {overflow:hidden}
+button.callout {border:0;padding:0;background:none;translate:0 -50%}
+button.callout span {transform:none;line-height:16px;padding:5px 7px}
+.menu > .menu-items {max-height:calc(100dvh - 52px);overflow-y:auto}
+.menu-items .sub > .menu-items {position:static;min-width:0;padding:2px;box-shadow:none}
+#viewTools,.viewmore > button {white-space:nowrap}
+#guideSheet {z-index:23}
+#left .icontabs {overflow-x:auto;scrollbar-width:thin}
+#left .icontabs button {min-width:max-content;padding-inline:5px}
+#chartTabs {scrollbar-width:thin}
+#viewport #sharedBanner {top:auto;bottom:4px;max-width:98%;width:max-content;flex-wrap:nowrap;padding:4px;gap:4px}
+#viewport #sharedBanner button {white-space:nowrap}
+#viewport:has(#sharedBanner) #navHint {display:none}
+body:not(.basics,.fly) #viewport:has(#sharedBanner) :is(#canvasHost,#callouts) {bottom:46px}
+@container (max-width:480px) {
+  #viewTools {padding:4px;gap:4px}
+  #viewTools button {font-size:12px;padding:6px}
+  #navHint {font-size:11px;bottom:5px}
+  button.callout span {font-size:11px;padding:4px}
+}
+@container (max-width:350px) {
+  #viewTools [data-tog="cg"] {display:none}
+  #viewTools button {padding:5px 4px}
+}
+@media(min-width:920px) and (max-height:640px) {
+  body:not(.fly,.basics,.drawer-min):is(.learn,:not(.simple)) #app {grid-template-rows:minmax(0,1fr) min(34dvh,215px)}
+}
+@media(min-width:920px) and (max-width:1279px) {
+  body.show-right:not(.basics) #app {grid-template-columns:clamp(280px,28vw,320px) minmax(0,1fr) clamp(290px,29vw,360px)}
+  body.show-right #right {position:relative;inset:auto;width:auto;box-shadow:none}
+  #topbar .modes button {padding:6px 8px}
+  #topbar .preset select {max-width:140px}
+}
+@media(min-width:920px) and (max-width:1150px) {
+  #topbar #buildName {display:none}
+  #topbar .actions {gap:4px}
+}
+@media(min-width:920px) and (max-width:980px) {
+  #topbar .preset {display:none}
+}
+@media(max-width:919px) {
+  body {--panel-size:min(53dvh,calc(100dvh - 274px))}
+  body:not(.fly) :is(#left,#right,#drawer) {height:var(--panel-size)}
+  body:not(.basics,.fly):is(.show-left,.show-right,.show-drawer) #viewport {margin-bottom:var(--panel-size)}
+  body:is(.show-left,.show-right,.show-drawer) #navHint {display:none}
+  body.simple.show-drawer:not(.fly) #drawer {display:flex}
+  body.show-drawer #chartBody {display:grid}
+  #viewTools .viewpop {max-height:calc(100dvh - 108px);overflow:auto}
+  body:is(.show-left,.show-right,.show-drawer) #viewTools .viewpop {max-height:calc(100dvh - var(--panel-size) - 108px)}
+  #leftBody,.sheet-body,#right {overscroll-behavior:contain}
+  #leftBody {padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  #topbar .modes button {padding-inline:5px}
+}
+@media(min-width:600px) and (max-width:919px) and (max-height:560px) {
+  body:not(.fly) :is(#left,#right,#drawer) {top:48px;left:auto;right:0;width:48%;height:auto;border-radius:0;box-shadow:none}
+  body:not(.basics,.fly):is(.show-left,.show-right,.show-drawer) #viewport {margin-bottom:0;margin-right:48%}
+  body:is(.show-left,.show-right,.show-drawer) #viewTools .viewpop {max-height:calc(100dvh - 108px)}
+}
+@media(max-width:599px) and (max-height:540px) {
+  body {--panel-size:46dvh}
+  body:not(.basics,.fly) #viewport {--tool-space:48px}
+  #viewTools {top:0}
+}
+@media(max-width:700px) {
+  #topbar #btnGuided::before {content:'✦'}
+  #topbar .brand {display:none}
+}
+@media(max-width:590px) {
+  #topbar #btnParts, #topbar #btnResults {font-size:0;gap:0;padding:6px 8px}
+  #btnParts::before {content:'☰';font-size:15px}
+  #topbar .modes button {font-size:12px;padding:6px 4px}
+}
+@media(max-width:420px) {
+  body:not(.simple) #btnGuided {display:none}
+}
+@media(max-width:350px) {
+  #topbar {gap:1px;padding:0 2px}
+  #topbar .actions {gap:1px}
+  #topbar .modes button {padding-inline:3px}
+  #topbar .menu>button {padding-inline:4px}
+  #topbar #btnGuided {display:none}
+}
+@media(max-width:919px) {
+  body.fly:is(.show-left,.show-right) #viewport {margin-bottom:50dvh}
+  body.fly #right {height:50dvh}
+  body.fly:is(.show-left,.show-right) :is(#touchSticks,#demoHover,.flight-tip,#flightHud .hudgrid) {display:none}
+  body.fly:is(.show-left,.show-right) #viewport::after {content:'Tap the view to return to flight';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:#101722db;color:white;padding:5px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
+  #drillCard {max-height:88%;overflow:auto;max-width:96%}
+}
+@media(max-width:599px) and (max-height:700px) {
+  #flightHud :is(.tl,.tr) {padding:6px}
+  #flightHud .hudgrid {font-size:11px;line-height:13px}
+  #flightHud .hudmsg {top:126px}
+  #demoHover {top:170px;font-size:13px;padding:10px}
+  .ts-zone {bottom:6px;width: min(34vw,22dvh)}
+  .ts-ring {width:100%;height:auto;aspect-ratio:1}
+}
+@media(min-width:600px) and (max-width:919px) and (max-height:560px) {
+  body.fly:is(.show-left,.show-right) #viewport {margin-right:48%;margin-bottom:0}
+  body.fly :is(#left,#right) {left:auto;top:48px;width:48%;height:auto}
+  #flightHud .hudmsg {top:5px;width:45%}
+  #demoHover {top:auto;bottom:12px}
+  .ts-btns {top:62px;left:50%;right:auto;transform:translateX(-50%);flex-direction:row;gap:4px}
+  .ts-zone {bottom:6px}
+}
+body.fly #viewport {container-type:inline-size}
+@container (max-width:590px) {
+  #flightHud .hudbig {font-size:19px}
+  #flightHud :is(.tl,.tr) {padding:6px}
+  #flightHud :is(.bl,.br) {scale:.7;transform-origin:bottom left}
+  #flightHud .br {transform-origin:bottom right}
+}
+@container (max-width:520px) {
+  body:not(.touchfly) #flightHud .hudmsg {top:202px;width:96%}
+  body:not(.touchfly) #demoHover {top:252px}
+}

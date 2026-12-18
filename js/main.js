@@ -476,7 +476,8 @@ ctx.toggleDrawer = (open) => {
 const narrow = () => matchMedia('(max-width: 919px)').matches;
 ctx.sheet = (which) => {
   for (const k of ['left', 'right', 'drawer']) document.body.classList.toggle(`show-${k}`, k === which);
-  const el = which && narrow() ? $(which === 'drawer' ? '#drawer' : `#${which}`) : null; stage?.setBottomInset(el ? el.offsetHeight : 0); if (which === 'drawer') setTimeout(() => { renderChartTabs(); renderChart(); }, 260); };
+  if (which === 'drawer') setTimeout(() => { renderChartTabs(); renderChart(); }, 260);
+};
 ctx.openChart = (id) => {
   if (narrow()) { if (id) state.chartTab = id; ctx.sheet('drawer'); return; } if (id) state.chartTab = id; if (document.body.classList.contains('drawer-min')) ctx.toggleDrawer(true); else { renderChartTabs(); renderChart(); } };
 function hideNavHint() { $('#navHint')?.classList.add('hidden'); localStorage.setItem('ldb.navhint', '1'); }
@@ -576,7 +577,8 @@ function wireTopbar() {
   $('#actAbout').onclick = () => openAbout(ctx);
   $('#btnParts').onclick = (e) => { e.stopPropagation(); ctx.sheet(document.body.classList.contains('show-left') ? null : 'left'); };
   $('#btnResults').onclick = (e) => { e.stopPropagation(); ctx.sheet(document.body.classList.contains('show-right') ? null : 'right'); };
-  $('#canvasHost').addEventListener('pointerdown', () => ctx.sheet(null));
+  // Orbit and zoom without dismissing the lesson or moving the model under a finger.
+  $('#canvasHost').addEventListener('pointerdown', () => { if (state.mode === 'fly') ctx.sheet(null); });
   if (narrow() || matchMedia('(pointer: coarse)').matches) $('#navHintText').textContent = '☝ Drag to orbit · pinch to zoom · two fingers to pan · tap a part to learn what it does';
   window.addEventListener('gamepadconnected', (e) => { toast(`🎮 ${e.gamepad.id.slice(0, 40)} connected: left stick throttle/yaw, right stick pitch/roll, A arms`); if (state.mode === 'fly') renderLeftPanel(); });
   ctx.openWiring = () => openWiringSheet(ctx);
@@ -591,9 +593,10 @@ function wireTopbar() {
     s.forEach((x, i) => setTimeout(() => { const m = new THREE.Mesh(geometryToMM(x.geo)); download(`${TEMPLATES[x.part.template].name.replace(/[^\w]+/g, '_')}_x${x.count}.stl`, new Blob([ex.parse(m, { binary: true })])); }, i * 300));
   };
   $('#explode').oninput = (e) => { state.explode = +e.target.value; model?.setExplode(state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000)); if (stage.hoverBox) stage.hoverBox.update(); };
+  $('#explode').onchange = fitStudio;
   document.querySelectorAll('.tog').forEach((b) => b.classList.toggle('on', !!state.toggles[b.dataset.tog]));
   document.querySelectorAll('.tog').forEach((b) => (b.onclick = () => { const k = b.dataset.tog; state.toggles[k] = !state.toggles[k]; b.classList.toggle('on', state.toggles[k]); applyToggles(); }));
-  $('#btnFrame').onclick = () => model && stage.frameObject(model.group);
+  $('#btnFrame').onclick = fitStudio;
   $('#stlInput').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     const geo = new STLLoader().parse(await f.arrayBuffer());
@@ -635,7 +638,11 @@ ctx.toast = (m) => toast(m);
 ctx.milestone = (id, text) => milestone(ctx, id, text);
 const flightMs = new FlightMilestones();
 ctx.fullAnalysis = fullAnalysis;
-ctx.openGuide = (slot) => { if (state.mode !== 'build' && state.mode !== 'learn') setMode('build'); openGuide(ctx, slot); if (narrow()) ctx.sheet('left'); };
+ctx.openGuide = (slot) => {
+  if (state.mode === 'fly') setMode('build');
+  if (narrow()) ctx.sheet('left');
+  openGuide(ctx, slot);
+};
 ctx.inspect = (k) => openInspector(ctx, k);
 ctx.openGuided = () => openGuided(ctx);
 ctx.openMissions = () => openMissions(ctx);
@@ -667,10 +674,15 @@ ctx.previewModel = res => {
 };
 ctx.openBasics = (opts) => { $('#welcome').classList.add('hidden'); if (state.mode !== 'build') setMode('build'); openBasics(ctx, opts); };
 ctx.lessonSlots = () => (state.mode === 'learn' ? currentLesson().slots : null);
+function fitStudio() {
+  if (!model || basicsActive() || ctx.workshopFrame || state.mode === 'fly') return;
+  stage.frameObject(model.group, stage.container.clientHeight < 300 ? 0.9 : 1.08);
+}
 ctx.onLesson = (L) => {
   ctx.highlight(L.slots?.length ? L.slots : null);
   state.explode = L.id === 'anatomy' ? 0.45 : 0; const ex = $('#explode'); if (ex) ex.value = state.explode;
   if (model && ctx.analysis) model.setExplode(state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
+  fitStudio();
   state.chartTab = L.chart || state.chartTab; renderChartTabs(); renderChart();
 };
 // Build mode: light up the parts of the current step (and spread them a little where it helps)
@@ -680,6 +692,7 @@ ctx.onAssembleStep = () => {
   ctx.highlight(s?.slots?.length ? s.slots : null);
   state.explode = s?.explode || 0; const ex = $('#explode'); if (ex) ex.value = state.explode;
   if (model && ctx.analysis) model.setExplode(state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
+  fitStudio();
 };
 ctx.assembleSlots = () => assembleSlots(ctx);
 ctx.goAssemble = (stepId) => { $('#welcome').classList.add('hidden'); if (stepId) asmOpen(ctx, stepId); setMode('assemble'); };
@@ -725,7 +738,7 @@ function updateCallouts() {
     if (slots.length) host.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
     for (const s of slots) host.append(bz
       ? h('div', { class: `callout bz-c ${s}`, 'data-slot': s, onclick: () => basicsPick(s) }, h('span', {}, basicsName(s) || CALLOUT_NAMES[s] || s))
-      : h('div', { class: 'callout', 'data-slot': s, onclick: () => openGuide(ctx, s), onmouseenter: () => ctx.highlight([s]), onmouseleave: () => ctx.highlight(ctx.lessonSlots()) }, h('span', {}, (state.simple && SIMPLE_NAMES[s]) || CALLOUT_NAMES[s] || s)));
+      : h('button', { class: 'callout', 'data-slot': s, onclick: () => ctx.openGuide(s), onmouseenter: () => ctx.highlight([s]), onmouseleave: () => ctx.highlight(ctx.lessonSlots()) }, h('span', {}, (state.simple && SIMPLE_NAMES[s]) || CALLOUT_NAMES[s] || s)));
   }
   if (!slots.length) return;
   // project anchors, then lay labels out in two columns (left/right of the model) without overlap
@@ -738,13 +751,19 @@ function updateCallouts() {
     return { el, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, vis: v.z < 1 };
   }).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
   if (!pts.length) return;
-  const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+  // Keep both columns within the visible stage even when all anchors project to one side.
+  pts.sort((a,b) => a.x-b.x);
+  const gap = Math.min(32, (H-4)/Math.ceil(pts.length/2));
+  const split = pts.length === 1 ? Number(pts[0].x < W/2) : Math.ceil(pts.length/2);
   const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x));
   const colL = Math.max(8, minX - 150), colR = Math.min(W - 150, maxX + 40);
   for (const side of ['L', 'R']) {
-    const col = pts.filter((p) => (side === 'L' ? p.x < cx : p.x >= cx)).sort((a, b) => a.y - b.y);
-    let y = -1e9; for (const p of col) { p.ly = Math.max(p.y, y + 27); y = p.ly; }
-    const over = y - (H - 20); if (over > 0) for (const p of col) p.ly -= over;
+    const col = (side === 'L' ? pts.slice(0,split) : pts.slice(split)).sort((a,b)=>a.y-b.y);
+    let y = 2-gap/2;
+    for (const [i,p] of col.entries()) {
+      const limit = H-2-gap*(col.length-i-0.5);
+      p.ly = y = Math.min(limit, Math.max(p.y, y+gap));
+    }
     for (const p of col) p.lx = side === 'L' ? colL : colR, p.side = side;
   }
   const svg = host.querySelector('svg'); let lines = '';
@@ -819,6 +838,7 @@ function wireGlobalUI() {
 // ---------------------------------------------------------------- boot
 async function boot() {
   stage = new Stage($('#canvasHost'));
+  new ResizeObserver(fitStudio).observe($('#canvasHost'));
   stage.hoverCb = (hit) => showTooltip(basicsActive() ? null : hit);
   stage.clickCb = (hit) => { if (basicsActive()) { basicsPick(hit.info.slot); return; } if (hit.info.slot && GUIDE[hit.info.slot] && state.mode !== 'fly') { if (state.mode === 'analyze') setMode('build'); ctx.openGuide(hit.info.slot); } else if (hit.info.src) window.open(hit.info.src, '_blank', 'noopener'); };
   input = new PilotInput();
