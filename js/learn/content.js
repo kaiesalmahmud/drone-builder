@@ -216,6 +216,7 @@ export const GLOSS_MATCH = [
 
 // ------------------------------------------------------------------ check help: why it matters / how to fix / auto-fix key / related slot
 export const CHECK_HELP = {
+  controller: { slot:'cube', why:'The flight controller coordinates the motors.', fix:['Select Flight controller in Avionics.'] },
   tw: { slot: 'prop', why: 'Spare thrust lets the drone climb, brake, fight gusts and keep attitude control. Low T/W means motors saturate in manoeuvres.', fix: ['Use larger props (if the frame allows) or more powerful motors.', 'Raise the voltage within component limits.', 'Cut mass: smaller battery, fewer accessories.'] },
   hover: { slot: 'prop', why: 'Control works by speeding some motors up and slowing others. If hover already needs most of the throttle, there is no room left to correct, and the drone can flip in wind.', fix: ['Increase thrust (props, motors, voltage) or reduce weight.', 'Very low hover throttle (<30%) means the propulsion is oversized for this weight.'] },
   eff: { slot: 'prop', why: 'g/W converts battery energy into flight time. A small change here is a big change in minutes.', fix: ['Use bigger, slower props with lower-Kv motors.', 'Reduce weight.'] },
@@ -249,7 +250,7 @@ export const CHECK_HELP = {
   cg: { slot: 'payload', autofix: 'centre', why: 'An off-centre CG makes some motors work harder, wasting energy and control margin.', fix: ['Centre the payload or battery (one click).'] },
   acai: { slot: 'frame', why: 'If the drone cannot generate a needed force or torque at hover, it cannot be stabilised.', fix: ['Move the CG back to the centre and increase thrust margin.'] },
   motorout: { slot: 'layout', autofix: 'ppnnpn', why: 'A single motor failure is the most common propulsion fault. Redundancy decides whether you land or crash.', fix: ['Hexa: switch to the PPNNPN spin pattern (one click).', 'Or use an octo / X8 for full redundancy.'] },
-  rid: { slot: 'cubeid', autofix: 'rid', why: 'Remote ID is a legal requirement and one compliant source is enough.', fix: ['Keep CubeID and drop the redundant broadcaster (one click).'] },
+  rid: { slot: 'cubeid', autofix: 'rid', why: 'This check looks for a single Remote ID device.', fix: ['Choose one device in Avionics. Verify the requirements for your flight.'] },
   coaxmount: { slot: 'frame', why: 'Coaxial motors need a stiff mount for both motors on one arm.', fix: ['Print the arm-tube clamp template or source a 30 mm coaxial mount.'] },
   data: { slot: null, why: 'Results are only as good as the inputs. Estimated values can hide real problems.', fix: ['Weigh and measure the flagged parts and enter real values.'] },
 };
@@ -272,7 +273,7 @@ export const LESSONS = [
   {
     id: 'mission', title: 'Start from the mission', icon: '◎', slots: ['payload'], chart: 'mass', mission: true,
     body: `<p>Every design starts with <b>what the drone has to do</b>: how much it carries, for how long, how far, and in what wind.</p>
-<p>Set your mission below. The <b>design assistant</b> searches the parts catalog (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
+<p>Open the <b>design assistant</b> below. It searches the parts catalog (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
 <p>It is fine to start from a suggestion. The lessons that follow explain <i>why</i> each part was chosen and what changing it would do.</p>`,
     takeaways: ['Payload and endurance drive everything else.', 'The heaviest part, the battery, is chosen last, once efficiency is known.'],
     quiz: [{ q: 'You double the payload. What happens to the motors?', o: ['Nothing, they are already strong enough', 'They must make more thrust, so they run at higher throttle and draw more current', 'They spin slower'], a: 1, why: 'More weight means more hover thrust. Throttle, current and power all rise, flight time drops, and control headroom shrinks.' }],

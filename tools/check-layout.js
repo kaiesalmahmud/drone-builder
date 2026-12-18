@@ -57,7 +57,7 @@
   click('[data-mode=assemble]');
   await studio('Build guide');
   click('[data-mode=build]');
-  click('#btnGuided');
+  click(q('#btnGuided').offsetWidth ? '#btnGuided' : '#panelAssistant');
   await studio('Guided design');
   click('#guided .x');
   if(q('#btnResults').offsetWidth){

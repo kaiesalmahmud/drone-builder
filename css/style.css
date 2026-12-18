@@ -251,6 +251,11 @@ table.trade { width: 100%; border-collapse: collapse; font-size: 12px; }
 .cmp-foot { font-size: 10.5px; color: var(--dim); margin-top: 5px; }
 
 /* course */
+body.learn #leftBody {scroll-padding-top:76px}
+@media(max-width:350px) {
+  .course-top {font-size:10px;letter-spacing:.02em}
+  .steps {gap:2px}
+}
 .course-head { position: sticky; top: -12px; background: var(--panel); margin: -12px -12px 0; padding: 12px 12px 8px; z-index: 2; border-bottom: 1px solid var(--line); }
 .course-top { display: flex; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--learn); font-weight: 700; margin-bottom: 8px; }
 .steps { display: flex; gap: 4px; }
@@ -518,7 +523,7 @@ details.more-opts > summary { cursor: pointer; color: var(--accent); font-size: 
   #topbar { gap: 6px; padding: 0 8px; }
   #topbar button { white-space: nowrap; }
   .modes button { padding: 5px 8px; }
-  #btnGuided { font-size: 0; } #btnGuided::before { content: '✦'; font-size: 14px; }
+
   #viewTools { transform: translateX(-50%); width:max-content; max-width:calc(100% - 8px); transform-origin:top center; }
   #navHint { white-space: normal; width: 90%; font-size: 12px; }
   .wl { padding: 22px 18px 18px; } .wl h1 { font-size: 26px; } .wl-hero p { font-size: 13.5px; }
@@ -542,7 +547,7 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .modes .ti { display: inline; font-size: inherit; margin: 0; }
 @media (max-width: 1279px) { .modes .ti { display: none; } #topbar { gap: 8px; } }
 @media (max-width: 1100px) { .preset select { max-width: 150px; } #buildName { width: 110px; } .brand span { display: none; } }
-@media (max-width: 980px) { #buildName { display: none; } #btnGuided { font-size: 0; } #btnGuided::before { content: '✦ Guided'; font-size: 13px; } }
+@media (max-width: 980px) { #buildName { display: none; } }
 @media (max-width: 1100px) { #navHint { white-space: normal; max-width: 92%; text-align: center; } }
 
 /* ---------- touch sticks (Fly mode on phones/tablets) */
@@ -560,7 +565,7 @@ body.touchfly #flightHud .bl { display: none; }
   #flightHud .tl, #flightHud .tr { transform: scale(.78); transform-origin: top left; } #flightHud .tr { transform-origin: top right; }
   #flightHud .br { display: none; } .ts-ring { width: 130px; height: 130px; } .ts-zone { width: 130px; }
 }
-@media (max-width: 919px) { #btnGuided::before { content: '✦'; font-size: 14px; } }
+
 
 /* ---------- missions */
 .overlay { position: fixed; inset: 0; z-index: 90; background: rgba(5, 8, 14, .78); backdrop-filter: blur(8px); display: grid; place-items: center; animation: fade .2s ease; }
@@ -606,8 +611,16 @@ body.touchfly #flightHud .bl { display: none; }
 .pd-k.bad { color: #ff6b7d; } .cr-notes { margin: 6px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; color: #c8d1de; } .cr-notes li { margin: 4px 0; }
 
 /* ---------- milestones */
-#milestone { position: fixed; left: 16px; bottom: 16px; z-index: 95; display: flex; gap: 12px; align-items: flex-start; max-width: 380px; padding: 12px 14px; border-radius: 14px; background: #101828f2; border: 1px solid #2f5d48; box-shadow: 0 14px 40px #000a; animation: slidein .25s ease; }
+#milestone { position: absolute; left: 8px; bottom: 8px; z-index: 95; display: flex; gap: 12px; align-items: flex-start; max-width: 380px; padding: 12px 14px; border-radius: 14px; background: #101828f2; border: 1px solid #2f5d48; box-shadow: 0 14px 40px #000a; animation: slidein .25s ease; }
 #milestone .mi-ic { font-size: 24px; } #milestone b { display: block; color: #57e3a4; font-size: 13.5px; } #milestone div > div { color: #c8d1de; font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
+#viewport:has(#toast:not(.hidden)) #milestone {display:none}
+@media(max-width:919px) {
+  #milestone {align-items:center;padding:3px 8px;gap:6px;max-width:calc(100% - 16px)}
+  #milestone .mi-ic {font-size:16px}
+  #milestone div > div {display:none}
+  #milestone > div {display:flex;align-items:center;gap:8px}
+  #milestone .x {min-width:34px;min-height:34px}
+}
 #milestone .x { border: 0; background: none; color: var(--muted); padding: 0 2px; }
 .ml-list { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; } .ml-list h5 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ml-item { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 0; } .ml-item em { margin-left: auto; color: var(--dim); font-style: normal; font-size: 11px; }
@@ -890,7 +903,7 @@ body.simple #leftBody > .note:not(.warn) { display: none; }
 }
 @media (max-width: 359px) {
   #viewTools button[data-tog="cg"] {display:none}
-  #btnGuided {display:none}
+
 }
 @media (max-height:500px) and (min-width:600px) {
   #basics {left:auto;right:8px;transform:none;width:48%;max-height:calc(100% - 16px)}
@@ -1022,7 +1035,7 @@ body:not(.basics,.fly) #viewport:has(#sharedBanner) :is(#canvasHost,#callouts) {
   #viewTools {top:0}
 }
 @media(max-width:700px) {
-  #topbar #btnGuided::before {content:'✦'}
+
   #topbar .brand {display:none}
 }
 @media(max-width:590px) {
@@ -1030,15 +1043,13 @@ body:not(.basics,.fly) #viewport:has(#sharedBanner) :is(#canvasHost,#callouts) {
   #btnParts::before {content:'☰';font-size:15px}
   #topbar .modes button {font-size:12px;padding:6px 4px}
 }
-@media(max-width:420px) {
-  body:not(.simple) #btnGuided {display:none}
-}
+
 @media(max-width:350px) {
   #topbar {gap:1px;padding:0 2px}
   #topbar .actions {gap:1px}
   #topbar .modes button {padding-inline:3px}
   #topbar .menu>button {padding-inline:4px}
-  #topbar #btnGuided {display:none}
+
 }
 @media(max-width:919px) {
   body.fly:is(.show-left,.show-right) #viewport {margin-bottom:50dvh}
@@ -1079,8 +1090,8 @@ body.fly #viewport {container-type:inline-size}
 .short-mode {display:none}
 @media(max-width:1450px) {
   #topbar .modes button {padding-inline:7px}
-  #btnGuided {font-size:0}
-  #btnGuided::before {content:'✦';font-size:15px}
+
+
 }
 @media(max-width:1190px){
   #topbar #buildName {display:none}
@@ -1089,7 +1100,7 @@ body.fly #viewport {container-type:inline-size}
 }
 @media(max-width:540px){
   #topbar .modes button {padding-inline:4px;font-size:12px}
-  #topbar #btnGuided {display:none}
+
 }
 @media(max-width:365px){
   #topbar .modes button {padding-inline:2px;font-size:11px}
@@ -1110,4 +1121,24 @@ body.fly #right,body.fly #topbar #btnResults {display:none}
 .edit-part,.gd-actions button {min-height:42px;width:100%}
 .gd-actions {display:grid;gap:8px;margin-top:12px}
 .gd-ready {color:var(--pass);font-weight:700;font-size:18px}
-body.simple #leftBody .card .note.warn {display:block}
+body.simple #leftBody .card .note.engineering {display:block}
+
+/* Keep the design actions named when the top bar gets crowded. */
+.design-start, #panelPreset, body.simple #actCompareAdd {display:none}
+@media(max-width:1450px) {
+  #topbar #btnGuided {display:none}
+  .design-start {display:grid;gap:6px;margin-bottom:12px;grid-template-columns:minmax(0,1fr)}
+  .design-start button {color:#d9cbff;background:#25203c;border-color:#59488b;min-height:42px;font-weight:650}
+}
+@media(max-width:980px) {
+  #panelPreset {display:block;width:100%;min-height:42px}
+}
+#fixFlight {pointer-events:auto;white-space:normal;max-width:100%;font-size:13px;line-height:1.35;color:#ffe2af;background:#201c17f5;border-color:#cc9444;padding:8px 12px;box-shadow:0 3px 12px #0004}
+#fixFlight b {display:block;color:#fff;margin-top:3px}
+.av-group {font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#bfadff;margin:15px 0 4px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.chk input {flex:none}
+body.simple .chk {min-height:44px}
+.balance-help {display:grid;gap:7px;background:#151e2b;padding:10px;border-radius:9px;margin:10px 0;font-size:13px;line-height:1.45}
+#balanceReadout::first-letter {color:#ffd400}
+.balance-help button,.lesson-design {min-height:42px}
+.resume-lesson {grid-column:1/-1}

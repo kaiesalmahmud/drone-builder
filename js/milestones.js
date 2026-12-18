@@ -23,7 +23,7 @@ export function milestone(ctx, id, text) {
     h('div', {}, h('b', {}, M.title), h('div', {}, text || M.text),
       M.lesson ? h('button', { class: 'linkbtn', onclick: () => { el.remove(); ctx.goLessonById(M.lesson); } }, 'Related lesson →') : null),
     h('button', { class: 'x', 'aria-label': 'Dismiss', onclick: () => el.remove() }, '✕'));
-  document.body.append(el);
+  document.querySelector('#viewport').append(el);
   setTimeout(() => el.remove(), 9000);
   return true;
 }

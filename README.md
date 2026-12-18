@@ -18,7 +18,7 @@ Use **Home** to resume on this device. **Explore independently** opens the full 
 2. **Meet the parts.** Open **Practice → Discover** and spread the drone apart. Tap a motor to see what it does, where it sits and what connects to it.
 3. **Put it together.** In **Practice → Build**, drag each part to the glowing target or tap to fit it. Switch to **Wire** to match cables to sockets. Each option explains its job. If you get stuck, choose **Show me**.
 4. **Practice radio setup.** Choose **Practice → Setup → Practice with a virtual radio**. Move both sticks and flip the switches. Watch the channel bars respond on the simulated Mission Planner screen, then assign and verify three flight modes.
-5. **Try a guided hover.** Open **Simulator** under **Explore independently**. The first available guided hover in Simple view skips the prediction prompt. In Simple view, choose Beginner mode, then select **Try a guided hover**. If your design has blocking issues, resolve them first.
+5. **Try a guided hover.** Open **Simulator** under **Explore independently**. The first available guided hover in Simple view skips the prediction prompt. In Simple view, choose Beginner mode, then select **Try a guided hover**. If a check blocks guided hover, choose **Fix in Design** to see what needs attention.
 
 ## What would you like to try next?
 
@@ -26,7 +26,8 @@ Use **Home** to resume on this device. **Explore independently** opens the full 
 | --- | --- |
 | Will a bigger battery keep me in the air longer? | **Practice → Experiment** compares the extra energy with the extra weight. |
 | What can I build with the parts I own? | **Practice → My parts** lets you enter quantities and see what’s missing. |
-| Can my drone carry a camera? | **Design assistant** suggests builds for your payload and flight-time goal. |
+| Can my drone carry a camera? | **Design assistant** suggests builds for your payload and flight-time goal. On a phone, tap **Design** to find it. |
+| Where should I mount the camera? | In **Design → Avionics**, add payload mass and move the load. The yellow dot shows the center of gravity. **Center payload** resets its horizontal position. |
 | How do I troubleshoot a drone? | **Practice → Challenges** lets you fix faults on a practice drone while keeping your own design. |
 | How do I prepare for a real build? | **Build guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
 | Can I learn the theory as I go? | **Lessons** has 13 lessons with experiments and quizzes using your current build. |

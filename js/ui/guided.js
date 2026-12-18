@@ -14,9 +14,10 @@ const SIZES = [
 let st = null;
 
 export function openGuided(ctx) {
+  const lesson = ctx.state.mode === 'learn' ? document.querySelector('#leftBody').scrollTop : null;
   const purpose=targetsFor(ctx.state.build);
   const size=SIZES.find(s=>ctx.analysis.r.frame.wheelbase<=s.max) || SIZES.at(-1);
-  st = { step: 0, purpose: purpose.key, size: size.key, payload: ctx.state.build.payload?.mass_g || 0, endurance: purpose.endurance, motorout: false, result: null };
+  st = { lesson, step: 0, purpose: purpose.key, size: size.key, payload: ctx.state.build.payload?.mass_g || 0, endurance: purpose.endurance, motorout: false, result: null };
   ctx.goMode('build');
   render(ctx);
   ctx.sheet?.(matchMedia('(max-width: 919px)').matches ? 'left' : null);
@@ -33,10 +34,18 @@ function setMission(ctx) {
 function render(ctx) {
   const host = document.querySelector('#left');
   host.querySelector('#guided')?.remove();
+  const resume = () => {
+    const top = st.lesson;
+    closeGuided();
+    ctx.goMode('learn');
+    const panel = document.querySelector('#leftBody');
+    panel.scrollTop = top;
+    panel.querySelector('.lesson-design')?.focus({preventScroll:true});
+  };
   const steps = ['Purpose', 'Size', 'Goals', 'Your drone'];
   const body = h('div', { class: 'sheet-body gd-body' });
   const sheet = h('div', { id: 'guided', class: 'sheet' },
-    h('div', { class: 'sheet-bar' }, h('span', {}, `Design assistant · step ${st.step + 1} of 4`), h('button', { class: 'x', 'aria-label': 'Close', title: 'Close', onclick: closeGuided }, '✕')),
+    h('div', { class: 'sheet-bar' }, h('span', {}, `Design assistant · step ${st.step + 1} of 4`), h('button', { class: 'x', 'aria-label': 'Close', title: 'Close', onclick: st.lesson == null ? closeGuided : resume }, '✕')),
     h('div', { class: 'gd-steps' }, ...steps.map((s, i) => h('span', { class: i === st.step ? 'on' : i < st.step ? 'done' : '' }, i < st.step ? '✓ ' : '', s))),
     body);
   const nav = (back, next, nextLabel = 'Next →') => h('div', { class: 'gd-nav' },
@@ -54,7 +63,8 @@ function render(ctx) {
         h('button',{class:'primary',onclick:()=>leave(()=>ctx.workshop('Build'))},'Practice assembly →'),
         h('button',{onclick:()=>leave(()=>ctx.goMode('fly'))},'Try the simulator'),
         h('button',{onclick:()=>leave(()=>ctx.goAssemble())},'Open build guide'),
-        h('button',{class:'ghost',onclick:closeGuided},'Edit design')));
+        h('button',{class:'ghost',onclick:closeGuided},'Edit design'),
+        st.lesson != null && h('button',{class:'primary resume-lesson',onclick:resume},'Continue lesson →')));
   } else if (st.step === 0) {
     body.append(h('h3', {}, 'What will your drone do?'), h('p', { class: 'gd-p' }, 'This sets what "good" means: a camera drone needs smooth reserve power, a mapping drone needs flight time, a sport drone needs punch.'),
       h('div', { class: 'gd-cards' }, ...Object.entries(PURPOSES).map(([k, p]) => h('button', { class: `gd-card ${st.purpose === k ? 'on' : ''}`, onclick: () => { st.purpose = k; st.endurance = p.endurance; setMission(ctx); render(ctx); } },

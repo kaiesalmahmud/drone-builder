@@ -48,13 +48,19 @@ const fieldHelp={
   'Cells (S)':'More cells in series raise voltage.',
   'Capacity mAh':'Charge stored in each pack.',
   'C rating':'Discharge rating on the pack label.',
-  'Usable capacity':'Share of charge used before reserve.'
+  'Usable capacity':'Share of charge used before reserve.',
+  'Packs in parallel':'More packs add capacity and weight at the same voltage.',
+  'Measured mass g':'Total for all packs. Leave blank to estimate.',
+  'Wiring/fasteners':'Extra weight for wires, screws and connectors.',
+  'Offset X (right)':'Move left or right.',
+  'Offset Z (aft)':'Move forward or back.',
+  'Offset Y (up)':'Raise or lower the load.'
 };
 function field(label, control) {
   const hint=isSimple() && fieldHelp[label];
   return h('label',{class:'field'},h('span',{},label,hint && h('small',{class:'part-help'},hint)),control);
 }
-function num(value, onchange, { min, max, step = 1 } = {}) { return h('input', { type: 'number', value, min, max, step, onchange: (e) => onchange(+e.target.value) }); }
+function num(value, onchange, { min, max, step = 1, placeholder } = {}) { return h('input', { type: 'number', value, min, max, step, placeholder, onchange: (e) => onchange(+e.target.value) }); }
 function range(value, { min, max, step = 1, fmt = (v) => v }, oninput, onchange) {
   const out = h('output', {}, fmt(value));
   const r = h('input', { type: 'range', min, max, step, value, oninput: (e) => { out.textContent = fmt(+e.target.value); oninput(+e.target.value); }, onchange: (e) => onchange?.(+e.target.value) });
@@ -71,6 +77,46 @@ export const LEFT_TABS = [
   { id: 'avionics', label: 'Avionics', icon: '◎' }, { id: 'printed', label: 'Printed', icon: '⬡' }, { id: 'env', label: 'Air', icon: '☁' },
 ];
 
+export function balanceText(ctx) {
+  if (!ctx.state.build.payload.mass_g) return 'Add payload mass to see how the load shifts the balance.';
+  return '● Yellow dot = center of gravity · ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm from center. Moving the load off center makes some motors work harder.';
+}
+
+const roles = {cube:'Flight controller',here4:'GPS & compass',rx:'Radio receiver',ubec:'Accessory power',sik:'Telemetry radio',cubeid:'CubeID',ruko:'External beacon',gpsmast:'GPS mount',rail:'Payload rail'};
+function avionicsRows(ctx) {
+  const av = ctx.state.build.avionics;
+  const simple = isSimple();
+  const double = av.cubeid && av.ruko;
+  const row = (id) => {
+    const a = AVIONICS[id];
+    const exclusive = simple && ['cubeid','ruko'].includes(id) && !double;
+    return h('label', {class:'chk','data-part':id,title:simple ? '' : a.notes || ''},
+      h('input',{type:exclusive?'radio':'checkbox',name:exclusive?'remoteID':null,checked:!!av[id],
+        onchange:e=>ctx.set(B=>{
+          if(exclusive) B.avionics.cubeid = B.avionics.ruko = 0;
+          B.avionics[id] = Number(e.target.checked);
+        })}),
+      h('span',{}, simple ? [h('b',{},roles[id] || GUIDE[id]?.name),h('small',{class:'part-help'},a.name)] : a.name),
+      !simple && conf(a.conf),h('span',{class:'m'},a.mass_g+' g'),
+      h('button',{class:'why mini','aria-label':'About '+roles[id],onclick:e=>{e.preventDefault();ctx.openGuide(id);}},'ⓘ'));
+  };
+  if (!simple) return Object.keys(AVIONICS).map(row);
+  const heading = text => h('h5',{class:'av-group'},text);
+  const warn = text => h('div',{class:'note warn',role:'status'},text);
+  return [
+    heading('Flight controls'),row('cube'),
+    !av.cube && warn('Select the flight controller to enable guided hover. It coordinates the motors.'),
+    row('rx'),!av.rx && warn('Add a receiver to connect a radio controller.'),
+    row('here4'),row('gpsmast'),
+    heading('Remote identification'),row('cubeid'),row('ruko'),
+    double ? warn('Two devices selected. Uncheck the extra one.') :
+      h('label',{class:'chk'},h('input',{type:'radio',name:'remoteID',checked:!av.cubeid && !av.ruko,
+        onchange:()=>ctx.set(B=>{B.avionics.cubeid = B.avionics.ruko = 0;})}),'No device'),
+    ctx.checks.some(c=>c.id==='rid' && c.level==='fail') && warn('This design check needs one Remote ID device.'),
+    heading('Additional equipment'),row('ubec'),row('sik'),row('rail')
+  ];
+}
+
 export function renderLeft(ctx, tab) {
   const b = ctx.state.build, el = [];
   const set = (fn, opts) => ctx.set(fn, opts);
@@ -80,7 +126,7 @@ export function renderLeft(ctx, tab) {
       field('Frame', picker(ctx, 'frame', Object.values(FRAMES), b.frameId, (f) => f.name, (v) => set((B) => { B.frameId = v; }))),
       h('div', { class: 'card' }, h('b', {}, fr.name), conf(fr.conf), ' ', src(fr.src), ' ', wrong(fr.id),
         specList(fr, [['Layout', 'layout', (v) => LAYOUTS[v].name], ['Wheelbase', 'wheelbase', (v) => `${v} mm`], ['Arm tube', 'armTube', (v) => `Ø${v} mm`], ['Hub plate', 'hubDia', (v) => `Ø${v} mm`], ['Frame mass', 'mass_g', (v) => `${v} g`], ['MTOW', 'mtow_g', (v) => `${(v / 1000).toFixed(1)} kg`], ['Gear height', 'gearHeight', (v) => `${v} mm`]]),
-        fr.notes ? h('div', { class: 'note warn' }, fr.notes) : null)));
+        fr.notes ? h('div', { class: 'note' }, fr.notes) : null)));
     if (b.frameId === 'custom') {
       const cf = b.customFrame; const upd = (k) => (v) => set((B) => { B.customFrame[k] = v; });
       el.push(h('div', { class: 'sec' }, head(ctx, 'Custom geometry', 'layout'),
@@ -117,7 +163,7 @@ export function renderLeft(ctx, tab) {
       !adapterVisible ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }], (v) => set((B) => { B.bladeScrew = v; }))),
       h('div', { class: 'card' }, h('b', {}, p.id), conf(p.conf), ' ', src(p.src), ' ', wrong(p.id),
         specList(p, [['Size', 'd', (v, r) => `${v}" × ${r.p}" · ${r.blades} blades`], ['Blade mass', 'bladeMass_g', (v) => `${v} g each`], ['C_T / C_Q', 'ct', () => { const c = ctx.analysis?.unit?.coef; return c ? `${c.ct.toFixed(4)} / ${c.cq.toFixed(5)}` : '—'; }], ['Coefficient source', 'id', () => ctx.analysis?.unit?.coef?.source ?? '—']]),
-        tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `KDE sweeps: ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn' }, 'No KDE test data for this motor + prop. Results use the calibrated physics model (confidence L).'))));
+        tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `KDE sweeps: ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn engineering' }, 'No KDE test data for this motor and propeller. Performance is estimated.'))));
     if (adapterVisible) el.push(h('div', { class: 'sec' }, head(ctx, 'Prop adapter', 'adapter'),
       field('Adapter', picker(ctx, 'adapter', Object.values(ADAPTERS), b.adapterId, (x) => `${x.id} (${x.blades}-blade, ${x.screw})`, (v) => set((B) => { B.adapterId = v; }))),
       compatibleAdapter(b) ? h('div', { class: 'row' }, h('button', { onclick: () => set((B) => autoAdapter(B, true)) }, 'Pick compatible adapter'))
@@ -132,13 +178,13 @@ export function renderLeft(ctx, tab) {
     const bt = b.battery, pk = ctx.analysis?.r?.pack;
     const upd = (k) => (v) => set((B) => { B.battery[k] = v; });
     el.push(h('div', { class: 'sec' }, head(ctx, 'Battery', 'battery'),
-      h('div', { class: 'note warn' }, 'The catalog has no specific battery packs. Enter yours; mass is estimated from energy unless you override it.'),
+      h('p', { class: 'part-help' }, 'Use the numbers on your battery label or try the example values.'),
       field('Chemistry', select(bt.chem, Object.entries(CHEMISTRY).map(([k, c]) => ({ value: k, label: c.name })), upd('chem'))),
       field('Cells (S)', range(bt.cells, { min: 2, max: 14 }, (v) => set((B) => { B.battery.cells = v; }, { live: true }), () => set(() => {}))),
       field('Capacity mAh', range(bt.capacity, { min: 1000, max: 32000, step: 500 }, (v) => set((B) => { B.battery.capacity = v; }, { live: true }), () => set(() => {}))),
       field('Packs in parallel', num(bt.packs, upd('packs'), { min: 1, max: 4 })),
       field('C rating', num(bt.cRating, upd('cRating'), { min: 5, max: 100 })),
-      field('Measured mass g', num(bt.mass_g_override || '', (v) => set((B) => { B.battery.mass_g_override = v || null; }), { min: 0, step: 10 })),
+      field('Measured mass g', num(bt.mass_g_override || '', (v) => set((B) => { B.battery.mass_g_override = v || null; }), { min: 0, step: 1, placeholder: pk ? 'Est. ' + Math.round(pk.Wh / pk.chem.whkg * 1000) + ' g' : '' })),
       pk ? h('div', { class: 'card' }, specList({}, [['Energy', 'x', () => `${pk.Wh.toFixed(0)} Wh`], ['Voltage', 'x', () => `${pk.vFull.toFixed(1)} full · ${pk.vNom.toFixed(1)} nom · ${pk.vCut.toFixed(1)} cut`], ['Mass', 'x', () => `${(pk.mass_g / 1000).toFixed(2)} kg ${bt.mass_g_override ? '(measured)' : '(est. ' + pk.chem.whkg + ' Wh/kg)'}`], ['Pack R (est.)', 'x', () => `${(pk.R0 * 1000).toFixed(1)} mΩ`], ['Max current', 'x', () => `${pk.iMaxC.toFixed(0)} A (C rating)`]])) : null,
       field('Usable capacity', range(b.usableFrac, { min: 0.5, max: 0.95, step: 0.01, fmt: (v) => `${(v * 100).toFixed(0)}%` }, (v) => set((B) => { B.usableFrac = v; }, { live: true }), () => set(() => {})))));
     const pd = PDBS[b.pdb];
@@ -152,13 +198,14 @@ export function renderLeft(ctx, tab) {
 
   if (tab === 'avionics') {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Avionics & accessories', 'cube'),
-      ...Object.values(AVIONICS).map((a) => h('label', { class: 'chk', 'data-part':a.id, title: a.notes || '' },
-        h('input', { type: 'checkbox', checked: !!b.avionics[a.id], onchange: (e) => set((B) => { B.avionics[a.id] = e.target.checked ? 1 : 0; }) }),
-        h('span', {}, isSimple() ? [h('b',{},({cube:'Flight controller',here4:'GPS & compass',rx:'Radio receiver',ubec:'Accessory power',sik:'Telemetry radio',cubeid:'Remote ID',ruko:'Remote ID beacon',gpsmast:'GPS mount'})[a.id] || GUIDE[a.id]?.name || 'Accessory'), h('small',{class:'part-help'},a.name)] : a.name), conf(a.conf), h('span', { class: 'm' }, `${a.mass_g} g`), h('button', { class: 'why mini', title: 'What does this do?', onclick: (e) => { e.preventDefault(); ctx.openGuide(a.id); } }, 'ⓘ'))),
+      ...avionicsRows(ctx),
       h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));
     const p = b.payload;
     el.push(h('div', { class: 'sec' }, head(ctx, 'Payload', 'payload'),
       field('Mass g', range(p.mass_g, { min: 0, max: 20000, step: 50 }, (v) => set((B) => { B.payload.mass_g = v; }, { live: true }), () => set(() => {}))),
+      h('div',{class:'balance-help'},
+        h('span',{id:'balanceReadout'},balanceText(ctx)),
+        h('button',{id:'centerPayload',onclick:()=>set(B=>{ B.payload.offset[0]=B.payload.offset[2]=0; })},'Center payload')),
       field('Offset X (right)', range(p.offset[0], { min: -300, max: 300, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
       field('Offset Y (up)', range(p.offset[1], { min: -400, max: 100, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[1] = v; }, { live: true }), () => set(() => {}))),
       field('Offset Z (aft)', range(p.offset[2], { min: -400, max: 400, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[2] = v; }, { live: true }), () => set(() => {}))),

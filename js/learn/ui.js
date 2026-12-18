@@ -1,4 +1,3 @@
-import { PURPOSES } from '../data/purposes.js';
 import { milestoneList } from '../milestones.js';
 import { puzzleBox } from './puzzles.js';
 import { basicsProgress, BASICS_STEPS } from './basics.js';
@@ -6,7 +5,7 @@ import { basicsProgress, BASICS_STEPS } from './basics.js';
 // tables, mission form + design assistant, quizzes.
 import { h } from '../ui/panels.js';
 import { GUIDE, LESSONS, GLOSSARY, GLOSS_MATCH } from './content.js';
-import { COMPARE_SLOTS, compareSlot, suggestBuilds, explainBuild } from './engine.js';
+import { COMPARE_SLOTS, compareSlot } from './engine.js';
 import { metricsOf } from '../pipeline.js';
 
 const GUIDE_TERM = { esc: 'esc', cube: 'fc', here4: 'gnss', pdb: 'pdb', rx: 'rc', sik: 'telemetry', payload: 'payload', motor: 'brushless', battery: 'lipo' };
@@ -121,47 +120,9 @@ export function openGuide(ctx, slot) {
     h('div', { class: 'sheet-bar' }, h('span', {}, 'Component guide'), h('button', { class: 'x', 'aria-label': 'Close', onclick: () => { closeGuide(); ctx.highlight(null); } }, '✕')),
     h('div', { class: 'sheet-body' }, guideBody(ctx, slot)));
   document.querySelector('#left').append(sheet);
-  ctx.highlight([slot === 'layout' ? 'frame' : slot]);
+  ctx.highlight([slot]);
 }
 export function closeGuide() { document.querySelector('#guideSheet')?.remove(); }
-
-// --------------------------------------------------------------- mission + assistant
-let lastSuggest = null;
-function missionPanel(ctx) {
-  const b = ctx.state.build, ms = { payload_g: b.payload.mass_g, endurance_min: 20, redundancy: 'any', maxSize_mm: 0, ...(b.mission || {}) };
-  ms.payload_g = b.payload.mass_g;
-  const upd = (k, v) => ctx.set((B) => { B.mission = { ...ms, [k]: v }; if (k === 'payload_g') B.payload.mass_g = v; });
-  const out = h('div', { class: 'assist-out' });
-  const num = (k, attrs) => h('input', { type: 'number', value: ms[k], ...attrs, onchange: (e) => upd(k, +e.target.value) });
-  const form = h('div', { class: 'mission' },
-    h('label', {}, h('span', {}, 'Purpose'), h('select', { onchange: (e) => upd('purpose', e.target.value) }, ...Object.entries(PURPOSES).map(([k, p]) => h('option', { value: k, selected: (ms.purpose || 'general') === k }, p.label)))),
-    h('label', {}, h('span', {}, 'Payload'), num('payload_g', { min: 0, max: 15000, step: 100 }), h('em', {}, 'g')),
-    h('label', {}, h('span', {}, 'Flight time target'), num('endurance_min', { min: 5, max: 60, step: 1 }), h('em', {}, 'min')),
-    h('label', {}, h('span', {}, 'Max size'), h('select', { onchange: (e) => upd('maxSize_mm', +e.target.value) }, ...[[0, 'Any'], [600, '≤ 600 mm (backpack)'], [1000, '≤ 1 m'], [1400, '≤ 1.4 m']].map(([v, l]) => h('option', { value: v, selected: ms.maxSize_mm === v }, l)))),
-    h('label', {}, h('span', {}, 'Redundancy'), h('select', { onchange: (e) => upd('redundancy', e.target.value) }, h('option', { value: 'any', selected: ms.redundancy !== 'motorout' }, 'Not required'), h('option', { value: 'motorout', selected: ms.redundancy === 'motorout' }, 'Must survive a motor failure'))),
-    h('button', { class: 'primary wide', onclick: async (e) => {
-      e.target.disabled = true; out.innerHTML = ''; const bar = h('div', { class: 'progress' }, h('i')); out.append(h('div', { class: 'cmp-loading' }, 'Searching the parts catalog…'), bar);
-      lastSuggest = await suggestBuilds({ ...ms }, ctx.state.build, (f) => { bar.firstChild.style.width = `${(f * 100).toFixed(0)}%`; });
-      e.target.disabled = false; renderSuggest(ctx, out);
-    } }, '✦ Suggest builds for this mission'));
-  if (lastSuggest) renderSuggest(ctx, out);
-  return h('div', {}, form, out);
-}
-function renderSuggest(ctx, out) {
-  const r = lastSuggest; out.innerHTML = '';
-  const ms = ctx.state.build.mission;
-  out.append(h('div', { class: 'note' }, `Evaluated ${r.evaluated} combinations. ${r.viable} have no failed checks, and ${r.meets} also meet ${ms.endurance_min} min.${r.meets ? '' : ' None meet the target: try a lighter payload or shorter flight, or see how close the best gets.'}`));
-  for (const p of r.picks) {
-    const m = p.c.m, needPdb = m.fails.some((f) => f.id === 'pdb');
-    out.append(h('div', { class: 'pick' },
-      h('div', { class: 'pick-tag' }, p.tag),
-      h('div', { class: 'pick-kpis' }, kpi(m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'), kpi(m.tw.toFixed(2), 'T/W'), kpi((m.hover * 100).toFixed(0), '% hover'), kpi(m.auw.toFixed(1), 'kg'), kpi(`$${(m.cost / 1000).toFixed(1)}k`, 'est.')),
-      h('p', {}, explainBuild(p.c.b, m)), h('p', { class: 'pick-why' }, p.why),
-      needPdb ? h('div', { class: 'note warn' }, 'Needs a separate high-current PDB: the Kore carrier is rated 140 A.') : null,
-      h('button', { onclick: () => { ctx.applyBuild(p.c.b, `${p.tag}`); } }, 'Use this build →')));
-  }
-}
-const kpi = (v, l, lvl = '') => h('div', { class: `kpi ${lvl}` }, h('b', {}, v), h('span', {}, l));
 
 // --------------------------------------------------------------- course
 export function renderCourse(ctx) {
@@ -203,7 +164,7 @@ export function renderCourse(ctx) {
   // big tables fold away in simple view until asked for
   const fold = (title, node) => (ctx.state.simple ? h('details', { class: 'l-fold' }, h('summary', {}, title), node) : node);
   const pz = puzzleBox(ctx, L.id); if (pz) rest.append(pz);
-  if (L.mission) rest.append(missionPanel(ctx));
+  if (L.mission) rest.append(h('button',{class:'primary lesson-design',onclick:ctx.openGuided},'✦ Design a drone for your mission →'));
   if (L.tab) rest.append(h('div', { class: 'row', style: 'margin:10px 0' }, h('button', { onclick: () => ctx.goBuild(L.tab) }, `Open the ${L.tab} settings in Design ↗`), ...(L.slots || []).filter((s) => GUIDE[s]).slice(0, 2).map((s) => h('button', { class: 'ghost', onclick: () => openGuide(ctx, s) }, `Guide: ${GUIDE[s].name}`))));
   if (L.compare) rest.append(fold('🧪 Experiment: swap one part and compare', h('div', { class: 'g-sec' }, h('h5', {}, 'Experiment: swap one part on your build'), compareTable(ctx, L.compare, { onApply: () => {} }))));
   if (L.id === 'frame') rest.append(fold('🧪 Compare frame layouts', compareTable(ctx, 'layout')));

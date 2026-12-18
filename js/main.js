@@ -17,11 +17,11 @@ import { openInspector, closeInspector, refreshInspector } from './ui/inspector.
 import { openGuided, closeGuided } from './ui/guided.js';
 import { shareURL, decodeBuild, sanitizeBuild } from './share.js';
 import { renderCourse, openGuide, closeGuide, currentLesson, goLesson, progress as learnProgress, termInfo } from './learn/ui.js';
-import { GUIDE, LESSONS } from './learn/content.js';
+import { GUIDE, LESSONS, CHECK_HELP } from './learn/content.js';
 import { buildDroneModel } from './geometry/droneModel.js';
 import { mats } from './geometry/materials.js';
 import { Stage } from './scene.js';
-import { renderLeft, LEFT_TABS, h, presetOptions, autoAdapter, select, field, range } from './ui/panels.js';
+import { balanceText, renderLeft, LEFT_TABS, h, presetOptions, autoAdapter, select, field, range } from './ui/panels.js';
 import { bomCSV, arduParams, buildJSON, reportHTML, download } from './export.js';
 import { FlightSim, quat } from './sim/flight.js';
 import { PilotInput } from './input.js';
@@ -139,8 +139,16 @@ function rebuildModel() {
 }
 function applyToggles() {
   if (!model) return; stage.invalidate();
-  model.cg.visible = state.toggles.cg; model.thrustArrows.visible = state.toggles.thrust;
-  model.group.traverse((o) => { if (o.isMesh && !o.userData.isDisc) applyHighlightTo(o); });
+  const balancing = state.simple && state.mode === 'build' && state.leftTab === 'avionics' && state.build.payload.mass_g > 0;
+  model.cg.visible = state.toggles.cg || balancing;
+  const readout = $('#balanceReadout');
+  if (readout) readout.textContent = balanceText(ctx); model.thrustArrows.visible = state.toggles.thrust;
+  // A removed component (or an empty payload) has no mesh to spotlight.
+  let matches = false;
+  if (state.highlight) model.group.traverse(o => {
+    if (o.isMesh && state.highlight.has(o.userData.info?.slot)) matches = true;
+  });
+  model.group.traverse((o) => { if (o.isMesh && !o.userData.isDisc) applyHighlightTo(o, matches); });
 }
 
 // motors/ESCs glow when the full-throttle current check warns (warm) or fails (hot)
@@ -179,7 +187,39 @@ function setSimple(on, { initial = false } = {}) {
 ctx.setSimple = (on) => setSimple(on);
 
 // ---------------------------------------------------------------- left panel
+function wireExamples(pre) {
+  pre.append(h('option',{value:'',disabled:true,selected:true},'Open an example drone…'));
+  for (const o of presetOptions()) pre.append(h('option', { value: o.value }, o.label));
+  pre.onchange = () => {
+    if (!pre.value) return;
+    const key = pre.value;
+    pre.value = '';
+    closeGuided();
+    ctx.applyBuild(defaultBuild(key), PRESETS[key].name);
+    if (state.mode !== 'build') setMode('build');
+  };
+}
+
 function renderLeftPanel() {
+  const body = $('#leftBody');
+  const key = state.mode === 'learn' ? 'lesson:' + currentLesson().id : state.mode + ':' + state.leftTab;
+  const same = body.dataset.panel === key;
+  const scroll = same ? body.scrollTop : 0;
+  const folds = same ? [...body.querySelectorAll('details')].map(d => d.open) : [];
+  const controls = 'button,input,select,summary,[tabindex="0"]';
+  const active = document.activeElement;
+  const index = same && body.contains(active) ? [...body.querySelectorAll(controls)].indexOf(active) : -1;
+  body.dataset.panel = key;
+  fillLeftPanel();
+  body.querySelectorAll('details').forEach((d,i) => { if (i < folds.length) d.open = folds[i]; });
+  if (index >= 0) {
+    const next = body.querySelectorAll(controls)[index];
+    if (next?.tagName === active.tagName && next.type === active.type && next.textContent === active.textContent)
+      next.focus({preventScroll:true});
+  }
+  body.scrollTop = scroll;
+}
+function fillLeftPanel() {
   const tabs = $('#leftTabs'), body = $('#leftBody');
   tabs.innerHTML = ''; body.innerHTML = ''; tabs.classList.remove('hidden', 'icontabs');
   if (state.mode === 'fly') { tabs.append(h('button', { class: 'active' }, 'Flight')); body.append(...flightPanel()); return; }
@@ -189,8 +229,12 @@ function renderLeftPanel() {
   tabs.classList.remove('hidden'); tabs.classList.add('icontabs');
   const tabList = LEFT_TABS.filter((t) => !state.simple || !SIMPLE_HIDDEN_TABS.includes(t.id) || t.id === GUIDE[ctx.ui.focusPart]?.tab);
   if (!tabList.some((t) => t.id === state.leftTab)) state.leftTab = tabList[0].id;
-  for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; ctx.ui.focusPart=null; closeGuide(); renderLeftPanel(); } }, h('span', { class: 'ti' }, t.icon), h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
-  body.append(...renderLeft(ctx, state.leftTab));
+  for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; ctx.ui.focusPart=null; closeGuide(); ctx.highlight(null); renderLeftPanel(); } }, h('span', { class: 'ti' }, t.icon), h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
+  const examples = h('select', { id:'panelPreset', 'aria-label':'Open an example drone' });
+  wireExamples(examples);
+  body.append(h('div',{class:'design-start'},
+    h('button',{id:'panelAssistant',onclick:()=>ctx.openGuided()},'✦ Design assistant'),examples),
+    ...renderLeft(ctx, state.leftTab));
 }
 
 // ---------------------------------------------------------------- analyze mode: sweep / optimiser + compare
@@ -344,7 +388,16 @@ function buildHud() {
       h('button', { id: 'hudSound', class: 'ghost', title: 'Motor sound (M)', 'aria-label': 'Motor sound', 'aria-pressed': String(sound.on), onclick: toggleSound }, sound.on ? '🔊' : '🔇')),
     h('div', { class: 'bl glass' }, h('canvas', { id: 'horizon', width: 300, height: 300 }), h('div', { style: 'margin-top:6px' }, h('div', { class: 'stick', id: 'stickL' }, h('i')), h('div', { class: 'stick', id: 'stickR' }, h('i')))),
     h('div', { class: 'br glass' }, h('div', { style: 'font-size:11px;color:#8b97a9' }, 'Motor throttle'), h('div', { class: 'motorbars', id: 'mbars' })),
-    h('div', { class: 'hudmsg', id: 'hudMsg' }));
+    h('div', { class: 'hudmsg', id: 'hudMsg', onclick: e => {
+      if (!e.target.closest('#fixFlight')) return;
+      const issue = ctx.metrics.fails[0];
+      if (!issue) return;
+      const slot = CHECK_HELP[issue.id]?.slot;
+      if (GUIDE[slot]) return ctx.focusSlot(slot);
+      setMode('build');
+      if ($('#btnResults').offsetWidth) ctx.sheet('right');
+      $('#verdict button')?.click();
+    } }));
   hud.append(h('button', {id:'demoHover', class:'primary', hidden:true, onclick: () => {
     if (!flight || flight.crashed || drill || flight_.mode !== 'loiter' || $('#predict')) return;
     if (!flight.armed) flight.arm(true);
@@ -395,7 +448,10 @@ function updateHud(f, inp) {
     : alt < 0.4 ? (sticks ? 'Push the left stick up to lift off' : 'Hold W to lift off')
     : alt < 2 && f.vel[1] > 0.2 ? (sticks ? 'Centre the stick to hover' : 'Release W to hover')
     : (sticks ? 'Right stick to steer · left down to land' : 'Arrow keys to steer · S to land');
-  const hint = !f.crashed && !drill && first && (!f.armed || ctx.state.simple) ? '<div class="flight-tip">'+first+'</div>' : '';
+  const issue = ctx.metrics.fails[0];
+  const hint = issue && !f.armed && !f.crashed && !drill
+    ? '<button id="fixFlight">Guided hover unavailable · ' + escH(issue.title) + '<b>Fix in Design →</b></button>'
+    : !f.crashed && !drill && first && (!f.armed || ctx.state.simple) ? '<div class="flight-tip">'+first+'</div>' : '';
   write('#hudMsg', crashRec.replay ? '<div class="bad">⏪ REPLAY · 0.3× speed</div>' : hint + ev + sat);
   drawHorizon(f);
   const ab = document.querySelector('.ts-btns button'), action = f.armed ? 'Disarm' : 'Arm';
@@ -491,7 +547,7 @@ function hideNavHint() { $('#navHint')?.classList.add('hidden'); localStorage.se
 function setMode(m) {
   if (basicsActive()) closeBasics();
   if (m !== 'build') closeGuided();
-  if (m !== state.mode) { closeInspector(); closeResults(); }
+  if (m !== state.mode) { closeInspector(); closeResults(); $('#milestone')?.remove(); }
   if(state.mode!==m) simpleChart=false;
   state.mode = m; applyDrawer();
   document.body.classList.toggle('fly', m === 'fly'); document.body.classList.toggle('learn', m === 'learn'); document.body.classList.toggle('assemble', m === 'assemble'); document.querySelector('.checkhead').classList.toggle('hidden', m === 'fly');
@@ -522,7 +578,7 @@ function showTooltip(hit) {
   const i = hit.info;
   const g = i.slot && GUIDE[i.slot];
   const hot = (i.slot === 'motor' && heatOf('motorI')) || (i.slot === 'esc' && heatOf('escI'));
-  t.innerHTML = `<b>${escH(i.title)}</b>${g ? `<div class="role">${g.role}</div>` : ''}${hot ? `<div class="hot">${hot > 1 ? '🔥 Glowing: over' : 'Warm glow: close to'} its continuous current rating at full throttle (see Design checks)</div>` : ''}${i.mass != null ? `<div>${escH(i.mass)} g${i.conf ? ` <span class="conf ${escH(i.conf)}">${escH(i.conf)}</span>` : ''}</div>` : ''}${i.notes ? `<div class="n">${escH(i.notes)}</div>` : ''}${g ? '<div class="n">click: what is this & why?</div>' : i.src ? '<div class="n">click to open source</div>' : ''}`;
+  t.innerHTML = `<b>${escH(i.title)}</b>${g ? `<div class="role">${g.role}</div>` : ''}${hot ? `<div class="hot">${hot > 1 ? '🔥 Glowing: over' : 'Warm glow: close to'} its continuous current rating at full throttle (see Design checks)</div>` : ''}${i.mass != null ? `<div>${escH(i.mass)} g${i.conf ? ` <span class="conf ${escH(i.conf)}">${escH(i.conf)}</span>` : ''}</div>` : ''}${i.notes && !state.simple ? `<div class="n">${escH(i.notes)}</div>` : ''}${g ? '<div class="n">click: what is this & why?</div>' : i.src ? '<div class="n">click to open source</div>' : ''}`;
   t.style.left = `${hit.x + 14}px`; t.style.top = `${hit.y + 14}px`; t.classList.remove('hidden');
   let top = hit.object; while (top.parent && top.parent !== model.group) top = top.parent;
   if (!stage.hoverBox || stage.hoverBox.userData.target !== top) {
@@ -532,13 +588,13 @@ function showTooltip(hit) {
 }
 
 function wireTopbar() {
-  const pre = $('#preset');
-  for (const o of presetOptions()) pre.append(h('option', { value: o.value }, o.label));
-  pre.append(h('option', { value: '', disabled: true, selected: true }, 'Open an example drone…'));
-  pre.onchange = () => { if (!pre.value) return; ctx.applyBuild(defaultBuild(pre.value), PRESETS[pre.value].name); pre.value = ''; };
+  wireExamples($('#preset'));
   $('#btnStartMobile').onclick = $('#btnHome').onclick = () => showWelcome();
   $('#buildName').onchange = (e) => ctx.set((B) => { B.name = e.target.value; });
-  document.querySelectorAll('.modes button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  document.querySelectorAll('.modes button').forEach((b) => (b.onclick = () => {
+    setMode(b.dataset.mode);
+    if (b.dataset.mode === 'build' && narrow()) ctx.sheet('left');
+  }));
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
   $('#actSave').onclick = () => download(`${(state.build.name || 'build').replace(/[^\w-]+/g, '_')}.json`, buildJSON(state.build), 'application/json');
   $('#actLoad').onclick = () => $('#fileInput').click();
@@ -679,7 +735,7 @@ ctx.focusSlot = (slot) => {
   ctx.ui.focusPart=slot;
   if(g?.tab) state.leftTab=g.tab;
   if(state.mode!=='build') setMode('build'); else renderLeftPanel();
-  if(narrow()) ctx.sheet('left');
+  ctx.sheet(narrow() ? 'left' : null);
   ctx.highlight([slot]);
   const target = $('#leftBody label[data-part="'+slot+'"]') || $('#leftBody [data-part="'+slot+'"]')?.closest('.sec') || (g?.tab === 'airframe' ? $('#leftBody .sec') : null);
   if(target){
@@ -692,6 +748,7 @@ ctx.focusSlot = (slot) => {
 };
 ctx.applyBuild = (b, label, opts = {}) => {
   ctx.ui.focusPart=null; closeInspector();
+  if (state.mode === 'build') ctx.highlight(null);
   ctx.baseline = ctx.metrics;
   if (!opts.practice) { history.past.push(snapshot()); history.future = []; }
   loadBuildObject(structuredClone({ ...b, printed: [] })); state.build.printed = b.printed || [];
@@ -745,11 +802,15 @@ ctx.goFix = (c) => {
   setTimeout(() => document.querySelector('.check.open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
 };
 ctx.showTip = (html, rect) => { const t = $('#tooltip'); if (!html) { t.classList.add('hidden'); return; } t.innerHTML = html; t.style.left = `${rect.left}px`; t.style.top = `${rect.top - 70}px`; t.classList.remove('hidden'); };
-ctx.highlight = (slots) => { state.highlight = slots && slots.length ? new Set(slots) : null; applyToggles(); };
+const meshSlots = { layout: 'frame', adapter: 'prop' };
+ctx.highlight = (slots) => {
+  state.highlight = slots?.length ? new Set(slots.map(slot => meshSlots[slot] || slot)) : null;
+  applyToggles();
+};
 
 // Ghost everything not in the highlighted slots; printed-only toggle reuses the same mechanism.
-function applyHighlightTo(o) {
-  const hl = state.highlight, printedOnly = state.toggles.printedOnly;
+function applyHighlightTo(o, matches) {
+  const hl = matches && state.highlight, printedOnly = state.toggles.printedOnly;
   const slot = o.userData.info?.slot;
   let show = true;
   if (printedOnly) show = slot === 'printed';
