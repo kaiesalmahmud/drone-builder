@@ -77,8 +77,7 @@
   check(state.build.payload.offset.join()==='0,-120,0','center changed height');
   choose('small');
   tap('[data-mode=learn]');await wait();
-  tap('.steps button:nth-child(2)');await wait();
-  if(q('.read-bar'))tap('.read-bar .ghost');
+  const lessons=q('.course-head select');lessons.value='1';lessons.dispatchEvent(new Event('change'));await wait();
   await wait(650);
   const answer=q('.quiz-o button');
   answer.focus();answer.scrollIntoView({block:'center',behavior:'instant'});

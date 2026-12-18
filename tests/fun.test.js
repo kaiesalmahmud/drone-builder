@@ -39,10 +39,11 @@ ok(currentChallenge(new Date('2020-01-01')) === null, 'challenge: none before th
 
 // puzzles: each starts unsolved, and its intended one-control solution solves it
 const SOLVE = { props: (B) => { B.propId = 'KDE-CF155-DP'; B.adapterId = 'KDE-DPA-ML-M4'; }, motors: (B) => { B.motorId = 'KDE4215XF-465'; }, battery: (B) => { B.battery.capacity = 22000; },
-  power: (B) => { B.escId = 'KDE-UAS75HVC'; }, balance: (B) => { B.payload.offset[0] = 0; }, redundancy: (B) => { B.hexPattern = 'PPNNPN'; } };
+  power: (B) => { B.escId = 'KDE-UAS95HVC'; }, balance: (B) => { B.payload.offset[0] = 0; }, redundancy: (B) => { B.hexPattern = 'PPNNPN'; } };
 for (const [id, P] of Object.entries(PUZZLES)) {
   const b = P.start();
   ok(!P.test(ctxOf(b)), `puzzle ${id} starts unsolved`);
+  if(id==='power') ok(!P.test(ctxOf({...b,escId:'KDE-UAS75HVC'})), 'ESC warning still needs more margin');
   SOLVE[id]?.(b);
   ok(SOLVE[id] && P.test(ctxOf(b)), `puzzle ${id} is solved by changing its one control`);
 }

@@ -30,7 +30,7 @@ Use **Home** to resume on this device. **Explore independently** opens the full 
 | Where should I mount the camera? | In **Design → Avionics**, add payload mass and move the load. The yellow dot shows the center of gravity. **Center payload** resets its horizontal position. |
 | How do I troubleshoot a drone? | **Practice → Challenges** lets you fix faults on a practice drone while keeping your own design. |
 | How do I prepare for a real build? | **Build guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
-| Can I learn the theory as I go? | **Lessons** has 13 lessons with experiments and quizzes using your current build. |
+| Can I learn the theory as I go? | **Lessons** has 13 interactive diagrams and quick checks. Six sample challenges let you experiment while keeping your design unchanged. |
 
 ## Save or share your design
 

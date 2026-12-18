@@ -1,6 +1,6 @@
 import { milestoneList } from '../milestones.js';
 import { puzzleBox } from './puzzles.js';
-import { basicsProgress, BASICS_STEPS } from './basics.js';
+import { activity } from './activities.js';
 // Learning UI: course panel, component guide sheet ("Why do I need this?"), compare-alternatives
 // tables, mission form + design assistant, quizzes.
 import { h } from '../ui/panels.js';
@@ -90,30 +90,6 @@ export function glossify(root, used = new Set()) {
   return root;
 }
 
-// ---------------------------------------------------------------- gentle reading
-// In simple view a lesson arrives in short chunks: each paragraph is one chunk, and long lists are
-// split into groups of about 45 words. A paragraph that ends with a colon stays with its list.
-const nWords = (el) => (el.textContent || '').split(/\s+/).filter(Boolean).length;
-export function lessonChunks(html) {
-  const tmp = document.createElement('div'); tmp.innerHTML = html;
-  const out = [];
-  for (const b of [...tmp.children]) {
-    if (b.tagName !== 'UL' && b.tagName !== 'OL') { out.push([b]); continue; }
-    let group = [], first = 1, words = 0;
-    const flush = () => {
-      if (!group.length) return;
-      const list = document.createElement(b.tagName); list.className = b.className;
-      if (b.tagName === 'OL' && first > 1) list.start = first;
-      list.append(...group);
-      const prev = out.at(-1);
-      if (first === 1 && prev?.length === 1 && prev[0].tagName === 'P' && /:\s*$/.test(prev[0].textContent)) prev.push(list); else out.push([list]);
-      first += group.length; group = []; words = 0;
-    };
-    for (const li of [...b.children]) { const w = nWords(li); if (group.length && words + w > 45) flush(); group.push(li); words += w; }
-    flush();
-  }
-  return out;
-}
 export function openGuide(ctx, slot) {
   closeGuide();
   const sheet = h('div', { class: 'sheet', id: 'guideSheet' },
@@ -127,75 +103,76 @@ export function closeGuide() { document.querySelector('#guideSheet')?.remove(); 
 // --------------------------------------------------------------- course
 export function renderCourse(ctx) {
   const i = Math.min(progress.lesson || 0, LESSONS.length - 1), L = LESSONS[i];
-  const el = [];
-  const steps = h('div', { class: 'steps' }, ...LESSONS.map((x, k) => h('button', { class: `step ${k === i ? 'on' : ''} ${progress.done[x.id] ? 'done' : ''}`, title: x.title, onclick: () => goLesson(ctx, k) }, h('span', {}, progress.done[x.id] ? '✓' : k + 1))));
-  const doneN = Object.keys(progress.done).length;
-  el.push(h('div', { class: 'course-head' }, h('div', { class: 'course-top' }, h('span', {}, 'Build-a-drone course'), h('span', { class: 'muted' }, `${doneN}/${LESSONS.length} complete`)), steps));
-  if (!basicsProgress.done) el.push(h('button', { class: 'basics-nudge', onclick: () => ctx.openBasics?.() }, h('b', {}, 'New to drones?'), h('span', {}, `Start with the basics: ${BASICS_STEPS} short visual steps, no jargon →`)));
-  // simple view: read in short chunks (a finished lesson shows in full); full view: everything at once
-  const gentle = !!ctx.state.simple && !progress.done[L.id];
-  const chunks = lessonChunks(L.body);
-  progress.read ||= {};
-  let shown = gentle ? Math.min(chunks.length, Math.max(1, progress.read[L.id] || 1)) : chunks.length;
-  const text = h('div', { class: 'lesson-text' });
-  const chunkEls = chunks.map((c, k) => { const d = h('div', { class: 'chunk' }); d.append(...c); d.hidden = k >= shown; text.append(d); return d; });
-  glossify(text);
-  const body = h('div', { class: 'lesson' },
-    h('div', { class: 'lesson-kicker' }, `Lesson ${i + 1} of ${LESSONS.length}`),
-    h('h2', {}, h('span', { class: 'l-icon' }, L.icon), L.title),
-    text);
-  const rest = h('div', { class: 'lesson-rest' });   // activities, takeaways, quiz, navigation
-  if (shown < chunks.length) {
-    rest.hidden = true;
-    const count = h('span', { class: 'read-count' }, `${shown} of ${chunks.length}`);
-    const bar = h('div', { class: 'read-bar' });
-    const reveal = (all) => {
-      const to = all ? chunks.length : shown + 1;
-      for (let k = shown; k < to; k++) { chunkEls[k].hidden = false; chunkEls[k].classList.add('fresh'); }
-      shown = to; progress.read[L.id] = shown; saveProgress();
-      if (shown >= chunks.length) { bar.remove(); rest.hidden = false; } else count.textContent = `${shown} of ${chunks.length}`;
-      chunkEls[to - 1].scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      if (shown < chunks.length) bar.querySelector('.primary')?.focus({ preventScroll: true });
-    };
-    bar.append(h('button', { class: 'primary', onclick: () => reveal(false) }, 'Continue ↓'), count, h('button', { class: 'ghost', onclick: () => reveal(true) }, 'Show all'));
-    body.append(bar);
+  const menu = h('select',{'aria-label':'Jump to lesson',onchange:e=>goLesson(ctx,Number(e.target.value))},
+    ...LESSONS.map((x,k)=>h('option',{value:k,selected:k===i},(k+1)+'. '+x.title+(progress.done[x.id]?' ✓':''))));
+  const count=LESSONS.filter(x=>progress.done[x.id]).length;
+  const header=h('div',{class:'course-head'},menu,
+    h('div',{class:'course-progress'},h('progress',{max:LESSONS.length,value:count,'aria-label':'Lessons complete'}),
+      h('span',{},count+' of '+LESSONS.length+' done')));
+  const body=h('div',{class:'lesson'},activity(ctx,L.id));
+  const details=(title,...kids)=>h('details',{class:'l-fold'},h('summary',{},title),...kids);
+  const puzzle=puzzleBox(ctx,L.id);
+  if(puzzle) body.append(puzzle);
+  if(L.mission) body.append(h('button',{class:'lesson-design',onclick:ctx.openGuided},'✦ Try the design assistant →'));
+  if(L.id==='wiring') body.append(h('button',{class:'lesson-design',onclick:()=>ctx.openWiring()},'See my wiring sheet ↗'));
+  body.append(quiz(L));
+  const more=details('How it works',glossify(h('div',{class:'lesson-text',html:L.body})));
+  if(L.tab) more.append(h('button',{onclick:()=>ctx.goBuild(L.tab)},'Try in Design ↗'));
+  if(L.chart) more.append(h('button',{onclick:()=>ctx.openChart(L.chart)},'View diagram ↗'));
+  if(!i) more.append(h('button',{onclick:()=>ctx.openBasics()},'Replay drone basics'));
+  body.append(more);
+  if(L.compare) body.append(details('Compare parts on my design',compareTable(ctx,L.compare)));
+  if(L.id==='frame') body.append(details('Compare motor layouts',compareTable(ctx,'layout')));
+  const finish=()=>{
+    progress.done[L.id]=1; saveProgress();
+    if(L.final) ctx.goAssemble(); else goLesson(ctx,i+1);
+    if(LESSONS.every(x=>progress.done[x.id])) ctx.milestone?.('course');
+  };
+  body.append(h('div',{class:'lesson-nav'},
+    i>0 && h('button',{onclick:()=>goLesson(ctx,i-1)},'← Back'),
+    h('button',{class:'primary',onclick:finish},L.final?'Finish · Build Guide →':'Next · '+LESSONS[i+1].title+' →')));
+  if(L.final){
+    body.append(h('button',{class:'lesson-design',onclick:()=>ctx.openMissions()},'Optional missions ↗'));
+    const milestones=milestoneList();
+    if(milestones) body.append(milestones);
   }
-  body.append(rest);
-  // big tables fold away in simple view until asked for
-  const fold = (title, node) => (ctx.state.simple ? h('details', { class: 'l-fold' }, h('summary', {}, title), node) : node);
-  const pz = puzzleBox(ctx, L.id); if (pz) rest.append(pz);
-  if (L.mission) rest.append(h('button',{class:'primary lesson-design',onclick:ctx.openGuided},'✦ Design a drone for your mission →'));
-  if (L.tab) rest.append(h('div', { class: 'row', style: 'margin:10px 0' }, h('button', { onclick: () => ctx.goBuild(L.tab) }, `Open the ${L.tab} settings in Design ↗`), ...(L.slots || []).filter((s) => GUIDE[s]).slice(0, 2).map((s) => h('button', { class: 'ghost', onclick: () => openGuide(ctx, s) }, `Guide: ${GUIDE[s].name}`))));
-  if (L.compare) rest.append(fold('🧪 Experiment: swap one part and compare', h('div', { class: 'g-sec' }, h('h5', {}, 'Experiment: swap one part on your build'), compareTable(ctx, L.compare, { onApply: () => {} }))));
-  if (L.id === 'frame') rest.append(fold('🧪 Compare frame layouts', compareTable(ctx, 'layout')));
-  if (L.takeaways?.length) rest.append(h('div', { class: 'takeaways' }, h('h5', {}, 'Key takeaways'), h('ul', {}, ...L.takeaways.map((t) => h('li', {}, t)))));
-  if (L.quiz?.length) rest.append(quiz(ctx, L));
-  rest.append(h('div', { class: 'lesson-nav' },
-    h('button', { disabled: i === 0, onclick: () => goLesson(ctx, i - 1) }, '← Back'),
-    L.final ? h('button', { class: 'primary', onclick: () => { progress.done[L.id] = 1; saveProgress(); ctx.goAssemble?.(); } }, '🔧 Open the build guide') : h('button', { class: 'primary', onclick: () => { progress.done[L.id] = 1; saveProgress(); goLesson(ctx, i + 1); } }, 'Next lesson →')));
-  if (L.final) rest.append(h('div', { class: 'puzzle' }, h('h5', {}, '🏁 What next?'), h('p', {}, 'Put it all together: design a drone for a real brief and see how it compares with the reference designs.'), h('button', { class: 'primary', onclick: () => ctx.openMissions?.() }, 'Open missions')));
-  const ml = milestoneList(); if (ml) rest.append(ml);
-  el.push(body);
-  if (LESSONS.every((x) => progress.done[x.id])) ctx.milestone?.('course');
-  return el;
+  return [header,body];
 }
-function quiz(ctx, L) {
-  const box = h('div', { class: 'quiz' }, h('h5', {}, 'Check yourself'));
-  L.quiz.forEach((q, qi) => {
-    const key = `${L.id}.${qi}`, ans = progress.quiz[key];
-    const fb = h('div', { class: 'quiz-fb' });
-    const opts = h('div', { class: 'quiz-o' }, ...q.o.map((o, oi) => h('button', { class: ans != null ? (oi === q.a ? 'right' : oi === ans ? 'wrong' : '') : '', onclick: () => { progress.quiz[key] = oi; saveProgress(); ctx.rerenderLeft(); } }, o)));
-    if (ans != null) fb.append(h('b', {}, ans === q.a ? '✓ Correct. ' : '✗ Not quite. '), q.why);
-    box.append(h('p', { class: 'quiz-q' }, q.q), opts, fb);
+
+function quiz(L) {
+  const box=h('div',{class:'quiz'},h('h5',{},'Quick check'));
+  L.quiz.forEach((q,qi)=>{
+    const key='visual.'+L.id+'.'+qi;
+    const fb=h('div',{class:'quiz-fb',role:'status'});
+    const opts=h('div',{class:'quiz-o'});
+    function answer(index){
+      [...opts.children].forEach((b,n)=>{
+        b.className=n===index ? (n===q.a?'right':'wrong') : '';
+        b.setAttribute('aria-pressed',String(index===n));
+      });
+      fb.textContent=index==null?'':index===q.a?'✓ Correct. '+q.why:'Try again. '+q.why;
+    }
+    q.o.forEach((choice,n)=>opts.append(h('button',{onclick:()=>{
+      progress.quiz[key]=n;saveProgress();answer(n);
+      const panel=document.querySelector('#leftBody');
+      const gap=fb.getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom;
+      if(gap>0) panel.scrollTop+=gap+8;
+    }},choice)));
+    answer(progress.quiz[key]);
+    const question=h('div',{},h('p',{class:'quiz-q'},q.q),opts,fb);
+    if(qi) box.append(h('details',{class:'l-fold'},h('summary',{},qi===1?'Extra · Motor direction':'Extra · Data cables'),question));
+    else box.append(question);
   });
   return box;
 }
 export function goLesson(ctx, k) {
   progress.lesson = Math.max(0, Math.min(LESSONS.length - 1, k)); saveProgress();
   const L = LESSONS[progress.lesson];
+  ctx.ui.example=null;
   ctx.onLesson(L);
   ctx.rerenderLeft();
   document.querySelector('#leftBody').scrollTop = 0;
+  document.querySelector('.course-head select')?.focus({preventScroll:true});
 }
 export function currentLesson() { return LESSONS[Math.min(progress.lesson || 0, LESSONS.length - 1)]; }
 

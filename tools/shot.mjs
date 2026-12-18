@@ -19,11 +19,11 @@ ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
 const [w, h] = size.split(',').map(Number);
-const mobile = ['--journey','--design'].includes(script) && Math.min(w,h)<=500;
+const mobile = ['--journey','--design','--lessons'].includes(script) && Math.min(w,h)<=500;
 await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
 if(mobile) await send('Emulation.setTouchEmulationEnabled',{enabled:true});
 await send('Page.navigate', { url }); await sleep(+wait);
-const checkLayout = ['--layout','--journey','--design'].includes(script);
+const checkLayout = ['--layout','--journey','--design','--lessons'].includes(script);
 if (checkLayout) {
   const check = fs.readFileSync(new URL('./check-'+script.slice(2)+'.js',import.meta.url),'utf8');
   const result = await send('Runtime.evaluate',{expression:check,awaitPromise:true,returnByValue:true});

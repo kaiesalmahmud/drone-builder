@@ -728,7 +728,12 @@ ctx.openGallery = () => openGallery(ctx);
 ctx.workshop = (tab, slot) => openWorkshop(ctx, tab, slot);
 ctx.goMode = (m) => setMode(m);
 ctx.goLessonById = (id) => { const k = LESSONS.findIndex((l) => l.id === id); if (k < 0) return; setMode('learn'); goLesson(ctx, k); };
-ctx.goBuild = (tab) => { state.leftTab = tab; setMode('build'); };
+ctx.goBuild = (tab) => {
+  state.leftTab = tab;
+  if (state.simple && SIMPLE_HIDDEN_TABS.includes(tab)) ctx.ui.focusPart = tab;
+  setMode('build');
+  if (narrow()) ctx.sheet('left');
+};
 ctx.focusSlot = (slot) => {
   const g = GUIDE[slot];
   closeGuide(); closeGuided();

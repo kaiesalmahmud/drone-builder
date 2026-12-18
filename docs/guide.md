@@ -25,7 +25,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 **Build guide.** The top bar reads **Lessons → Design → Build Guide → Simulator**. On phones, **Guide** and **Fly** are the shorter labels. **Build Guide** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
 
 **Learning tools**
-* The **🎓 Learn** mode is a 13-lesson course, from mission requirements to first flight, worked on your live build. It explains what each part does, why you need it, and the trade-offs, with 3D highlighting, experiments and quizzes.
+* **Lessons** takes you from the parts of a drone to first flight. Tap the choices below each illustration, try the quick check, then select **Next**. Use the lesson menu to revisit a topic. Open **How it works** for the detailed explanation and charts.
 * The **design assistant** suggests complete builds from the parts catalog for a payload and flight-time target.
 * Every builder section has a **Why?** guide.
 * Every check explains why it matters and how to fix it, often with one click.
@@ -41,7 +41,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 * The right panel shows the verdict and 4 key numbers (5 for multi-rotor redundancy builds). "More numbers" reveals the rest.
 * Click any number to open the chart behind it.
 * Checks show only problems, with passing checks collapsed into a count.
-* The chart drawer is closed in Design and Build (open in Learn and Analyze) and remembers your choice per mode.
+* The chart drawer is closed in Design and Build Guide (open in Lessons and Analyze) and remembers your choice per mode.
 * The 3D toolbar keeps Labels, CG and Reset; the other view options are under View ▾.
 * The File menu is grouped: Share, Save, Open, Wiring sheet, Report, then Export ▸ for the rest.
 * **Share links:** File → Copy share link puts the design (excluding imported meshes) in the URL after `#b=`, which is never sent to a server. Opening a link is undoable, and links are validated before use: only known fields and part IDs are accepted, and numbers are clamped.
@@ -59,7 +59,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 ### Learning through flight
 
 * **Missions** (start screen, File menu, end of the course): six briefs, from "First trainer" to "Fail-safe delivery". A live bar tracks the brief. On submit, each axis (cost, weight, flight time, power margin) is shown as one dot per reference design from the parts catalog, with your marker and previous best. You can load the cheapest, lightest, longest-flying or most powerful reference design to study it. References come from `node tools/mission_refs.mjs` (about 2 min) → `js/data/mission_refs.json`.
-* **Lesson puzzles** in six lessons (props, motors, battery, ESCs, balance, redundancy): each starts from a broken build and unlocks one control, and solving it explains the physics. Your own build comes back afterwards.
+* **Sample challenges** let you try propellers, motors, battery capacity, motor controllers, balance and motor failures. Change one control and watch the result. Each sample runs separately from your saved design. Comparison tables marked **on my design** do change your drone.
 * **Predict, then fly:** before flying a changed design, guess whether it hovers and how long it flies, then see the simulation beside your guess. Guesses are kept locally to show whether your intuition is improving. It can be turned off from the card.
 * **Crash report and replay:** after a crash, a card explains the likely cause from the flight record, the sim events and the design checks (for example, a motor failure on a layout that can't survive one, battery cut-off, thrust limit, hard landing or tip-over). It offers a slow-motion replay of the last 5 s, flying again, or going back to the build.
 * **Milestones:** one-time notes for a first hover, a survived motor failure, fixing a build until it passes every check, a completed mission, an accurate guess and finishing the course. Each links to its lesson and is listed in the course panel.

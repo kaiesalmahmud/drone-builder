@@ -261,68 +261,68 @@ export const PRINTED_HELP = { slot: 'printed', why: 'Printed parts are anisotrop
 // chart id and quiz. Lessons are worked against the user's live build.
 export const LESSONS = [
   {
-    id: 'anatomy', title: 'Anatomy of a multirotor', icon: '◈', slots: ['frame', 'motor', 'prop', 'esc', 'battery', 'cube', 'here4', 'rx', 'pdb'], callouts: 'all', chart: 'anatomy',
+    id: 'anatomy', title: "Meet the parts", icon: '◈', slots: ['frame', 'motor', 'prop', 'esc', 'battery', 'cube', 'here4', 'rx', 'pdb'], callouts: 'all', chart: 'anatomy',
     body: `<p>A multirotor has two networks running through it.</p>
 <p><b class="pw">Power</b> flows from the <b>battery</b> through the <b>power module</b> to one <b>ESC</b> per motor, which drives the <b>motor</b> and <b>propeller</b>.</p>
 <p><b class="sg">Signals</b> flow from your <b>transmitter</b> and the <b>GNSS/compass</b> into the <b>flight controller</b>. It decides hundreds of times a second how fast each motor should spin and tells the ESCs.</p>
 <p>The drone has no hinges or control surfaces. It steers only by changing motor speeds: speed up one side to tilt, and speed up the clockwise motors to yaw. That is why the propulsion system is sized for <i>control headroom</i>, not only for lift.</p>
-<p>Tap a label on the drone to learn what that part does. Follow the two paths in the diagram below.</p>`,
+<p>Tap a label on the drone to learn what that part does. Compare the power and signal paths in the diagram.</p>`,
     takeaways: ['Power path: battery → power module → ESC → motor → prop.', 'Signal path: RC / GNSS → flight controller → ESCs.', 'All steering is done by varying motor speed.'],
-    quiz: [{ q: 'How does a quadcopter turn (yaw) left?', o: ['It tilts a tail rotor', 'It speeds up the motors spinning one way and slows the others', 'It moves a rudder'], a: 1, why: 'Yaw comes from the net reaction torque of the props. Speeding up the CW pair turns the frame CCW.' }],
+    quiz: [{"q":"How does a quad turn in place?","o":["Tilt a tail rotor","Change the speed of opposite pairs","Move a rudder"],"a":1,"why":"One pair speeds up while the other slows down."}],
   },
   {
-    id: 'mission', title: 'Start from the mission', icon: '◎', slots: ['payload'], chart: 'mass', mission: true,
+    id: 'mission', title: "Choose a mission", icon: '◎', slots: ['payload'], chart: 'mass', mission: true,
     body: `<p>Every design starts with <b>what the drone has to do</b>: how much it carries, for how long, how far, and in what wind.</p>
-<p>Open the <b>design assistant</b> below. It searches the parts catalog (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
+<p>Open the <b>design assistant</b>. It searches the parts catalog (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
 <p>It is fine to start from a suggestion. The lessons that follow explain <i>why</i> each part was chosen and what changing it would do.</p>`,
     takeaways: ['Payload and endurance drive everything else.', 'The heaviest part, the battery, is chosen last, once efficiency is known.'],
-    quiz: [{ q: 'You double the payload. What happens to the motors?', o: ['Nothing, they are already strong enough', 'They must make more thrust, so they run at higher throttle and draw more current', 'They spin slower'], a: 1, why: 'More weight means more hover thrust. Throttle, current and power all rise, flight time drops, and control headroom shrinks.' }],
+    quiz: [{"q":"Add a camera. What changes in hover?","o":["The motors stop","The motors work harder","The motors work less"],"a":1,"why":"The motors need extra lift to carry the camera."}],
   },
   {
-    id: 'frame', title: 'Frame & layout', icon: '✚', slots: ['frame', 'gear'], tab: 'airframe', compare: 'frame', chart: 'motorout',
+    id: 'frame', title: "Frame layouts", icon: '✚', slots: ['frame', 'gear'], tab: 'airframe', compare: 'frame', chart: 'motorout',
     body: `<p>The frame decides <b>how big your props can be</b> and <b>how many rotors</b> you have.</p>
 <p>A prop must fit between its neighbours. Its maximum diameter is about <code>sin(180°/arms) × wheelbase</code>, so a 960 mm quad fits up to ~26" props but a 960 mm hexa only ~19".</p>
-<p>More arms add redundancy. The chart below shows what happens to control when each motor fails in <i>your</i> current build.</p>
+<p>More arms can add redundancy. The motor failure chart shows what happens to control when each motor fails in <i>your</i> current build.</p>
 <p>Use the comparison table to see the same propulsion moved onto each frame in the catalog. Notice which ones fail the tip-clearance check.</p>`,
     takeaways: ['Bigger wheelbase → bigger props → more efficiency.', 'Quads are efficient but have no motor-out tolerance.', 'X8 coaxial = octo redundancy in a quad footprint, at ~15–25% efficiency cost.'],
-    quiz: [{ q: 'Why might you pick a coaxial X8 over a flat octo?', o: ['It is more efficient', 'It is compact while keeping motor redundancy', 'It needs fewer ESCs'], a: 1, why: 'An X8 has 8 motors in a 4-arm footprint. It is less efficient because the lower props sit in the upper props\' wake.' }],
+    quiz: [{"q":"Why stack motors on an X8?","o":["Fit eight motors on four arms","Use less energy","Use fewer speed controllers"],"a":0,"why":"Stacking saves space but can cost efficiency."}],
   },
   {
-    id: 'props', title: 'Propellers & efficiency', icon: '✢', slots: ['prop', 'adapter'], tab: 'propulsion', compare: 'prop', chart: 'momentum',
+    id: 'props', title: "Propeller size", icon: '✢', slots: ['prop', 'adapter'], tab: 'propulsion', compare: 'prop', chart: 'momentum',
     body: `<p>Propellers turn power into thrust. Physics favours <b>big, slow props</b>: the ideal hover power is <code>P = T<sup>1.5</sup> / √(2ρA)</code>, so doubling the disc area A cuts power by ~30% for the same thrust.</p>
 <p>The chart shows this for your current weight and rotor count: estimated hover power vs prop diameter, with your prop marked. In practice the frame (clearance), the motor (rated prop range, torque) and responsiveness limit how big you can go.</p>
 <p>The comparison table swaps every prop onto your current motor. ● marks pairings KDE has measured.</p>`,
     takeaways: ['Diameter is the strongest efficiency lever.', 'Use tested motor and prop pairs where possible.', 'The adapter must match blade count and screw size.'],
-    quiz: [{ q: 'Same drone, prop diameter goes from 18.5" to 21.5". Hover power will…', o: ['rise', 'fall', 'stay the same'], a: 1, why: 'Disc area rises ~35%, so momentum theory predicts ~14% less ideal hover power, if the motor suits the bigger prop.' }],
+    quiz: [{"q":"With a suitable motor, what can a larger propeller reduce?","o":["Drone weight","Battery voltage","Power needed to hover"],"a":2,"why":"Moving more air slowly can take less power."}],
   },
   {
-    id: 'motors', title: 'Motors & Kv', icon: '⚙', slots: ['motor'], tab: 'propulsion', compare: 'motor', chart: 'thrust',
+    id: 'motors', title: "Motor speed", icon: '⚙', slots: ['motor'], tab: 'propulsion', compare: 'motor', chart: 'thrust',
     body: `<p>The motor must spin the prop fast enough to lift the drone with margin, while staying within its current rating.</p>
 <p><b>Kv</b> is RPM per volt: a 330 Kv motor on 6S (22.2 V) spins ~7300 RPM unloaded and ~5900 under load. Big props need <b>low Kv</b>, which gives more torque per amp.</p>
 <p>The chart shows thrust and current vs throttle for your combination, with the motor and ESC current limits drawn in. Hover should sit at 40–60% throttle.</p>
 <p>The comparison table swaps motors while keeping your prop. Watch how full-throttle current and hover throttle change.</p>`,
     takeaways: ['Match Kv to prop size and voltage.', 'Check current at full charge, not at nominal voltage.', 'Hover at 40–60% throttle.'],
-    quiz: [{ q: 'A motor overheats at full throttle. Which change helps?', o: ['Higher voltage battery', 'Smaller prop or lower voltage', 'Higher Kv motor'], a: 1, why: 'Current rises steeply with prop load and RPM. A smaller prop or lower voltage reduces it. Higher voltage or Kv makes it worse.' }],
+    quiz: [{"q":"At 10 V, how fast does an unloaded 400 Kv motor spin?","o":["400 rpm","About 4,000 rpm","About 8,000 rpm"],"a":1,"why":"Multiply 400 by 10 to estimate turns per minute."}],
   },
   {
-    id: 'battery', title: 'Battery: voltage, capacity, endurance', icon: '▮', slots: ['battery'], tab: 'power', compare: 'cells', chart: 'capacity',
+    id: 'battery', title: "Battery life", icon: '▮', slots: ['battery'], tab: 'power', compare: 'cells', chart: 'capacity',
     body: `<p>Capacity buys flight time, but <b>every gram of battery must be lifted</b>.</p>
 <p>The chart sweeps capacity on your exact drone: flight time rises quickly at first, then flattens as hover power climbs. Hover throttle (right axis) keeps rising. Past ~65% you lose control headroom. The sweet spot is usually where the curve starts to bend.</p>
 <p><b>Cell count</b> sets the voltage. For the same power, higher voltage means lower current, so less heat in wires, ESCs and connectors. The table compares cell counts for your build. Some will fail because a component cannot take the voltage.</p>
 <p><b>C rating</b> limits current: keep the max draw ≤ 60% of C × Ah.</p>`,
     takeaways: ['Flight time has diminishing returns in capacity.', 'Higher voltage means lower current and less loss, within component limits.', 'Land at ~80% depth of discharge.'],
-    quiz: [{ q: 'Why does doubling battery capacity not double flight time?', o: ['Batteries lose capacity when paralleled', 'The extra mass raises hover power', 'The ESCs limit it'], a: 1, why: 'Heavier drone → more thrust needed → more power, so each extra Wh buys fewer minutes.' }],
+    quiz: [{"q":"Why might two packs give less than twice the flight time?","o":["The extra weight needs more lift","Charge disappears","The voltage always doubles"],"a":0,"why":"The motors use energy to carry the extra pack."}],
   },
   {
-    id: 'power', title: 'ESCs & power distribution', icon: '⚡', slots: ['esc', 'pdb'], tab: 'propulsion', compare: 'esc', chart: 'thrust',
+    id: 'power', title: "Motor controllers", icon: '⚡', slots: ['esc', 'pdb'], tab: 'propulsion', compare: 'esc', chart: 'thrust',
     body: `<p>Each <b>ESC</b> carries one motor's full current. Rule of thumb: continuous rating ≥ <b>1.2×</b> the motor's full-throttle current at full charge, with airflow over the ESC.</p>
 <p>The <b>power module</b> measures voltage and current so the flight controller knows how much energy remains. Battery failsafes depend on it. On a heavy drone the full current can be 300–400 A. That is more than an integrated carrier can carry, so a separate high-current distribution board feeds the ESCs.</p>
 <p>The table compares the catalog's ESCs on your build.</p>`,
     takeaways: ['ESC ≥ 1.2× motor current.', 'The power path must carry the sum of all motors.', 'Calibrate current sensing for reliable battery failsafes.'],
-    quiz: [{ q: 'Max motor current is 50 A at full charge. Smallest suitable ESC?', o: ['35 A', '55 A', '75 A'], a: 2, why: '1.2 × 50 = 60 A, so the 75 A ESC. A 55 A ESC would run at 91% of rating.' }],
+    quiz: [{"q":"Which rating meets the 60 A target?","o":["35 A","55 A","75 A"],"a":2,"why":"Only 75 A is above the target."}],
   },
   {
-    id: 'avionics', title: 'Flight controller, sensors & links', icon: '◎', slots: ['cube', 'here4', 'gpsmast', 'rx', 'sik', 'cubeid', 'ubec'], tab: 'avionics', callouts: 'slots', chart: 'mass',
+    id: 'avionics', title: "Sensors & radio", icon: '◎', slots: ['cube', 'here4', 'gpsmast', 'rx', 'sik', 'cubeid', 'ubec'], tab: 'avionics', callouts: 'slots', chart: 'mass',
     body: `<p>The <b>flight controller</b> (Cube Orange+) runs the stabilisation loops. On its own it can only hold attitude.</p>
 <ul><li><b>GNSS + compass</b> (Here4) adds position hold, return-to-launch and missions. Mount it on a <b>mast</b>, because motor currents disturb the compass.</li>
 <li>The <b>RC receiver</b> gives the pilot a direct override and a link-loss failsafe.</li>
@@ -331,43 +331,42 @@ export const LESSONS = [
 <li>A <b>BEC</b> powers payload electronics, since KDE ESCs have none.</li></ul>
 <p>Toggle items in the Avionics tab and watch mass and flight time change. Avionics are light, but they all add up.</p>`,
     takeaways: ['Essential: flight controller, RC link, Remote ID, power sensing.', 'Recommended: GNSS on a mast, telemetry.', 'Avionics placement affects the CG and compass health.'],
-    quiz: [{ q: 'Why is the GNSS/compass on a mast?', o: ['Better satellite view only', 'To keep the compass away from magnetic fields from high-current wires', 'To balance the CG'], a: 1, why: 'Hundreds of amps make strong magnetic fields. Distance is the cheapest fix.' }],
+    quiz: [{"q":"Why lift the compass above power wires?","o":["To reduce magnetic interference","To improve the radio","To balance the drone"],"a":0,"why":"Electric current creates a magnetic field that can affect the compass."}],
   },
   {
-    id: 'wiring', title: 'Wiring it all together', icon: '⌁', slots: ['cube', 'pdb', 'esc', 'here4', 'rx', 'sik', 'cubeid', 'battery'], tab: 'power', chart: 'wiring',
+    id: 'wiring', title: "Wiring", icon: '⌁', slots: ['cube', 'pdb', 'esc', 'here4', 'rx', 'sik', 'cubeid', 'battery'], tab: 'power', chart: 'wiring',
     body: `<p>Every part now needs a connection, and there are three kinds of wire:</p>
 <ul><li><b>Power</b> (thick, orange): battery → power distribution (Kore pads or PM07) → one lead per ESC → three phase wires per motor. It carries tens to hundreds of amps, so keep it <b>short and thick</b>. KDE limits the battery-side ESC lead to 305 mm.</li>
-<li><b>Signal</b> (blue): one PWM lead from each ESC to a flight-controller output, and the receiver's <b>SBUS</b> lead to RC input. MAIN&nbsp;<i>n</i> always drives motor&nbsp;<i>n</i> in ArduPilot's numbering, so plug-in order matters more than which arm is nearest.</li>
+<li><b>Signal</b> (blue): one PWM lead from each ESC to a flight-controller output, and the receiver's <b>SBUS</b> lead to RC input. In this example MAIN&nbsp;<i>n</i> drives motor&nbsp;<i>n</i> in ArduPilot's numbering, so plug-in order matters more than which arm is nearest.</li>
 <li><b>Data buses</b>: <b>CAN</b> (purple) is a shared, error-checked bus. The Here4 and CubeID each take one CAN port. <b>Serial</b> (green) is point-to-point: the telemetry radio gets TELEM1.</li></ul>
-<p>Open <b>File → Wiring sheet</b> (or the diagram below) for port-by-port connections, connectors, wire gauges, motor order and the matching ArduPilot parameters. Hover a row to find the part on the drone. Rows marked <b>L</b> are not in the manufacturer's manual: verify them on the real board.</p>`,
+<p>Open <b>File → Wiring sheet</b> for port-by-port connections, connectors, wire gauges, motor order and the matching ArduPilot parameters. Hover a row to find the part on the drone. Rows marked <b>L</b> are not in the manufacturer's manual: verify them on the real board.</p>`,
     takeaways: ['Power: shortest, thickest path; size connectors and wire to the current.', 'MAIN n → motor n; set spin direction on the bench with props off.', 'CAN for GPS and Remote ID, serial for telemetry, SBUS for RC.', 'Load the parameters, reboot, then calibrate the battery monitor with a meter.'],
-    quiz: [
-      { q: 'Your X8 motor 3 is on the rear-left upper arm. Which output does its ESC plug into?', o: ['Whichever MAIN output is closest', 'MAIN 3', 'Any output: ArduPilot detects it'], a: 1, why: 'ArduPilot maps MAIN n to motor n of the frame definition. The wrong order makes the drone flip on take-off.' },
+    quiz: [{"q":"Which output sends the command to motor 3 in this example?","o":["The nearest port","Any open port","MAIN 3"],"a":2,"why":"Follow the motor map for your build."},
       { q: 'A motor spins the wrong way. The fix is to…', o: ['Swap any two of its three phase wires', 'Swap its signal lead with another ESC', 'Reverse the battery polarity'], a: 0, why: 'Swapping two phases reverses the rotating field. Swapping signal leads changes which motor gets which command, which is a different and dangerous mistake.' },
       { q: 'Why do the Here4 and CubeID go on CAN instead of serial ports?', o: ['CAN is faster for video', 'CAN is a shared, error-checked bus that carries power and several devices on four wires', 'Serial ports cannot carry GPS'], a: 1, why: 'DroneCAN devices share a robust bus and are configured by parameters, which frees serial ports for radios.' },
     ],
   },
   {
-    id: 'balance', title: 'Mass, balance & CG', icon: '⚖', slots: ['payload', 'battery'], tab: 'avionics', chart: 'mass',
+    id: 'balance', title: "Balance", icon: '⚖', slots: ['payload', 'battery'], tab: 'avionics', chart: 'mass',
     body: `<p>The <b>centre of gravity</b> should sit at the centre of thrust. If it does not, the motors on the heavy side must work harder to hold level, and those motors hit their limit first.</p>
-<p>Try it: in the Avionics tab, slide the payload's X or Z offset and watch the CG marker in the 3D view, the per-motor thrust arrows (red = high throttle) and the <i>hover throttle</i> metric (the busiest motor) all change.</p>
+<p>Open Design → Avionics. Add payload mass, then move it left or right. The yellow dot shows the center of gravity. Watch the hover throttle change as the load shifts.</p>
 <p>Mass placed far from the centre also raises the <b>moment of inertia</b>, so the drone rotates more slowly.</p>`,
     takeaways: ['Keep the CG over the thrust centre.', 'The worst-loaded motor sets your real headroom.', 'Heavy parts belong near the centre.'],
-    quiz: [{ q: 'The payload sits 10 cm forward. Which motors work hardest?', o: ['Front motors', 'Rear motors', 'All equally'], a: 0, why: 'The front motors must make more thrust to balance the nose-heavy moment.' }],
+    quiz: [{"q":"A camera sits at the front. Which motors work harder?","o":["Front motors","Rear motors","All equally"],"a":0,"why":"Extra lift at the front keeps the drone level."}],
   },
   {
-    id: 'redundancy', title: 'Redundancy & motor failure', icon: '⛨', slots: ['motor', 'prop'], tab: 'airframe', chart: 'motorout',
+    id: 'redundancy', title: "Motor failure", icon: '⛨', slots: ['motor', 'prop'], tab: 'airframe', chart: 'motorout',
     body: `<p>What happens if one motor fails? The <b>ACAI</b> (Du et al.) checks whether the remaining motors can still make every force and torque needed to hover.</p>
 <ul><li><b>Quad</b>: no. A motor loss is a crash (or at best a spinning descent with special firmware).</li>
 <li><b>Standard hexa (PNPNPN)</b>: keeps roll, pitch and thrust but <i>loses yaw</i>, so it spins while landing.</li>
 <li><b>Hexa with the PPNNPN pattern</b>: keeps full control for 4 of 6 failures. Stock ArduPilot Hexa X assumes the standard pattern, so PPNNPN needs a custom (scripted) motor matrix and bench testing.</li>
 <li><b>Octo / X8</b>: full control for every single failure.</li></ul>
-<p>Then try it in <b>Fly</b> mode: hover, press <kbd>F</kbd> to fail a random motor and watch the mixer reconfigure.</p>`,
+<p>In the <b>Simulator</b>, try a motor failure after hovering. On a keyboard, press <kbd>F</kbd> and watch the remaining motors respond.</p>`,
     takeaways: ['Redundancy is a layout decision, not a component decision.', 'Spin pattern matters on hexacopters.', 'Validate in the simulator before trusting it.'],
-    quiz: [{ q: 'A standard hexa loses a motor. Most likely outcome?', o: ['Crash', 'Lands while spinning in yaw', 'Flies normally'], a: 1, why: 'Du et al. show a PNPNPN hexa can hold attitude and altitude but not heading after any single failure.' }],
+    quiz: [{"q":"What can the six-motor example lose when one motor stops?","o":["Battery capacity","Control of its heading","Its radio link"],"a":1,"why":"The remaining motors may lift the drone while it spins."}],
   },
   {
-    id: 'printed', title: 'Custom 3D-printed parts', icon: '⬡', slots: ['printed', 'gpsmast'], tab: 'printed', chart: 'mass',
+    id: 'printed', title: "Printed mounts", icon: '⬡', slots: ['printed', 'gpsmast'], tab: 'printed', chart: 'mass',
     body: `<p>Printing lets you adapt a frame to your mission: GNSS masts, payload plates, battery trays, arm clamps, landing feet, guards.</p>
 <p>Three things decide whether a printed part survives:</p>
 <ul><li><b>Material and heat</b>: PLA softens at ~60 °C, which a black part in the sun can reach. Use PETG or better outdoors.</li>
@@ -375,18 +374,18 @@ export const LESSONS = [
 <li><b>Vibration</b>: a mast or arm resonating near the rotor speed shakes sensors. The checks compare each part's natural frequency to the rotor and blade-pass frequencies.</li></ul>
 <p>Add a GNSS mast in the Printed parts tab, try PLA vs PETG vs PA-CF, and change its height and tube diameter. Watch the checks respond.</p>`,
     takeaways: ['Walls carry most of the load; infill matters less.', 'Material heat limits matter outdoors.', 'Keep natural frequencies away from rotor speed.'],
-    quiz: [{ q: 'Your GNSS mast wobbles at 60 Hz and the rotors hover at 3600 RPM. Problem?', o: ['No', 'Yes, it matches the rotor frequency (60 Hz)', 'Only in wind'], a: 1, why: '3600 RPM = 60 Hz, so the mast is excited at resonance. Stiffen it (shorter, wider tube, stiffer material).' }],
+    quiz: [{"q":"The mast and rotor both vibrate at 60 Hz. Is this a concern?","o":["No","Only in wind","Yes, the shaking can grow"],"a":2,"why":"Matching frequencies can amplify vibration. This is called resonance."}],
   },
   {
-    id: 'verify', title: 'Verify, export & first flight', icon: '✓', slots: [], chart: 'validate', final: true,
-    body: `<p>Before the first flight:</p>
-<ol><li><b>Clear every red check</b> on the right. Each one explains why it matters and how to fix it.</li>
-<li><b>Fly it in the simulator</b> (Fly tab): hover in AltHold, try Loiter in wind, and inject a motor failure.</li>
+    id: 'verify', title: "First flight", icon: '✓', slots: [], chart: 'validate', final: true,
+    body: `<p>From simulation to the build guide:</p>
+<ol><li><b>Clear every red check</b> in Design. On a phone, open Results using the colored dot. Each one explains why it matters and how to fix it.</li>
+<li><b>Open Simulator</b> (Fly on phones). Practice a hover and landing before trying wind or a motor failure.</li>
 <li><b>Export</b> the parts list and the <b>ArduPilot parameter file</b> (File menu). Thrust curve, hover throttle, current limits and vibration notch are computed from your build.</li>
 <li>On the bench: weigh every part and replace the estimated values. Measure thrust if you used an untested motor/prop pairing.</li>
 <li>First flight: props-off motor-direction test, then a low hover in Stabilize/AltHold in an open area with failsafes tested.</li></ol>
-<p>The <b>Build</b> tab turns your design into a step-by-step guide: parts and tools, assembly, wiring, software setup, bench tests and the first flight, with links to the official instructions.</p>`,
+<p>The <b>Build Guide</b> turns your design into a step-by-step guide: parts and tools, assembly, wiring, software setup, bench tests and the first flight, with links to the official instructions.</p>`,
     takeaways: ['Simulate, then verify on the bench, then fly.', 'Replace estimates with measurements.', 'Test failsafes before you need them.'],
-    quiz: [],
+    quiz: [{"q":"A simulated hover works. What does that tell you?","o":["The model predicts a hover","The real drone is ready","Every wire is correct"],"a":0,"why":"You still need to verify the physical build and setup."}],
   },
 ];
