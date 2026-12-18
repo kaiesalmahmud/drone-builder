@@ -4,7 +4,7 @@
 
 ## Try the workshop
 
-Choose **Workshop** on the welcome screen or above the 3D view. **Start from zero** teaches the basics first and offers **Practice in 3D** at the end. No account or extra downloads are required.
+Choose **Workshop** on the welcome screen or above the 3D view. **My first drone** connects 14 activities in one practice journey. The step menu lets you jump ahead or review. Choose **Retry** to practice the current step again. The separate **Quick tour** teaches the basics first and offers **Practice in 3D** at the end. No account or extra downloads are required.
 
 1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections.
 2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.

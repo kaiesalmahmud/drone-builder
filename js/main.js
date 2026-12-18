@@ -1,3 +1,4 @@
+import { loadJourney, stops } from './learn/journey.js';
 import { openWorkshop } from './ui/workshop.js';
 // Drone Builder — application controller.
 import * as THREE from 'three';
@@ -669,6 +670,7 @@ ctx.previewModel = res => {
   stage.studio.add(trial.group);
   stage.frameObject(trial.group, 0.87);
   const dispose = () => { stage.studio.remove(trial.group); disposeTree(trial.group); };
+  dispose.model = trial;
   dispose.group = trial.group;
   return dispose;
 };
@@ -787,11 +789,12 @@ function showWelcome() {
   const close = () => w.classList.add('hidden');
   const bp = basicsProgress, doneN = Object.keys(learnProgress.done).length, started = bp.step > 0 && !bp.done;
   const course = () => { goLesson(ctx, doneN && doneN < LESSONS.length ? learnProgress.lesson : 0); setMode('learn'); };
+  const journey = loadJourney();
   const start = bp.done
     ? [h('button', { class: 'wl-go', onclick: () => { close(); openGuided(ctx); } }, '✦ Design your first drone'),
       h('button', { class: 'wl-go2', onclick: () => { close(); course(); } }, doneN ? 'Continue the course' : '🎓 Take the full course'),
       h('button', { class: 'linkbtn', onclick: () => ctx.openBasics({ restart: true }) }, '↺ Replay the basics')]
-    : [h('button', { class: 'wl-go', onclick: () => ctx.openBasics() }, started ? `Continue the basics (step ${bp.step + 1} of ${BASICS_STEPS}) →` : 'Start from zero →'),
+    : [h('button', { class: 'wl-go', onclick: () => ctx.openBasics() }, started ? `Continue the basics (step ${bp.step + 1} of ${BASICS_STEPS}) →` : 'Quick tour →'),
       h('span', { class: 'wl-meta' }, `${BASICS_STEPS} short steps · about 10 minutes`)];
   const more = [
     ['✦', 'Workshop', 'build in 3D', () => ctx.workshop()],
@@ -804,9 +807,12 @@ function showWelcome() {
     ['✈', 'Flight simulator', 'practice flying', () => setMode('fly')],
   ];
   w.append(h('div', { class: 'wl wl-simple' },
-    h('div', { class: 'wl-hero' }, h('img', {class:'wl-drone', src:'assets/quad.svg', alt:''}), h('div', { class: 'wl-kicker' }, 'Drone Builder'), h('h1', {}, 'Learn how drones fly,', h('br'), 'then design and build your own'), h('p', {}, 'No experience needed. Start with the basics, one idea at a time.')),
+    h('div', { class: 'wl-hero' }, h('img', {class:'wl-drone', src:'assets/quad.svg', alt:''}), h('div', { class: 'wl-kicker' }, 'Drone Builder'), h('h1', {}, 'Learn how drones fly,', h('br'), 'then design and build your own'), h('p', {}, 'Start with a virtual quadcopter. Build it, connect it and try your first hover.')),
+    h('button', { class:'journey-start', onclick:()=>{close();ctx.workshop('Journey');} },
+      h('b',{},journey.done.length===stops.length?'★ Review my first drone':journey.done.length || journey.current!=='lift'?'Continue my first drone →':'✦ My first drone →'),
+      h('span',{},journey.done.length+' / '+stops.length+' complete · '+stops.find(s=>s[0]===journey.current)[1])),
     h('div', { class: 'wl-start' }, ...start),
-    h('div', { class: 'wl-sub' }, bp.done ? 'More ways in' : 'Already know the basics?'),
+    h('div', { class: 'wl-sub' }, bp.done ? 'More ways in' : 'Explore on your own'),
     h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub)))),
     h('div', { class: 'wl-foot' }, h('button', { class: 'linkbtn', onclick: () => { close(); openAbout(ctx); } }, 'About · privacy · credits'), h('span', {}, 'Estimates only: verify on the bench before flying.')),
     h('button', { class: 'wl-close', onclick: close }, 'Close ✕')));

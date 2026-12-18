@@ -1,3 +1,6 @@
+import { startJourney } from './journey.js';
+import { defaultBuild } from '../data/components.js';
+import { fullAnalysis, metricsOf } from '../pipeline.js';
 import { h } from './panels.js';
 import { GUIDE } from '../learn/content.js';
 import { PARTS } from '../learn/basics.js';
@@ -46,15 +49,24 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   if (document.querySelector('.workshop')) return;
   if (ctx.state.mode === 'fly') ctx.goMode('build');
-  const { stage } = ctx, model = ctx.getModel(), canvas = stage.renderer.domElement;
+  const guided = initial === 'Journey';
+  const original = ctx.getModel(), build = guided && defaultBuild('small');
+  const sample = guided && fullAnalysis(build), trial = guided && ctx.previewModel(sample);
+  const { stage } = ctx, model = guided ? trial.model : original, canvas = stage.renderer.domElement;
   const home = stage.container, inset = stage.inset, oldClick = stage.clickCb, oldHover = stage.hoverCb;
   const printedOnly = ctx.state.toggles.printedOnly;
   ctx.state.toggles.printedOnly = false;
   const previous = ctx.state.highlight ? [...ctx.state.highlight] : null;
-  const key = 'ldb.practice.' + designKey(ctx.state.build);
+  const key = guided ? 'ldb.firstDrone.bench.v1' : 'ldb.practice.' + designKey(ctx.state.build);
+  const practiceCtx = guided && {state:{build},analysis:sample.a,checks:sample.checks,printed:sample.printed,metrics:metricsOf(sample)};
+  if (guided) {
+    original.group.visible=false;
+    stage.pickRoot=model.group;
+    model.cg.visible=false;
+  }
   const progress = readSaved(key, { seen: [], fitted: 0, wired: 0, badges: [] });
-  const save = () => localStorage.setItem(key, JSON.stringify(progress));
-  const guide = currentGuide(ctx), rounds = wiringRounds(guide.plan.links);
+  const save = () => { try {localStorage.setItem(key, JSON.stringify(progress));} catch {} };
+  const guide = currentGuide(practiceCtx || ctx), rounds = wiringRounds(guide.plan.links);
   const groups = new Map();
   for (const obj of model.parts) {
     let slot;
@@ -73,8 +85,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const notice = h('div', { class: 'ws-notice', role: 'status' });
   const controls = h('div', { class: 'ws-controls' });
   let active, selected = alias(focus), split = true, target, place, token = 0, audio;
-  const dialog = h('dialog', { class: 'workshop', 'aria-label': 'Practice workshop', onkeydown: e => e.stopPropagation() },
-    h('header', {}, h('b', {}, '✦ Workshop'), nav, button('Close ✕', () => dialog.close())),
+  const dialog = h('dialog', { class: guided ? 'workshop journey' : 'workshop', 'aria-label': guided ? 'My first drone' : 'Practice workshop', onkeydown: e => e.stopPropagation() },
+    h('header', {}, h('b', {}, guided ? '✦ My first drone' : '✦ Workshop'), nav, button('Close ✕', () => dialog.close())),
     h('div',{class:'ws-stage'},controls,view,notice), pane);
   document.body.append(dialog);
   dialog.showModal();
@@ -83,8 +95,9 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   stage.hoverCb = null;
   view.append(canvas);
   stage.setBottomInset(0);
-  let removeTrial, route, focusTag, focusAnchor;
-  const resize = () => { stage.resize(); stage.frameObject(removeTrial?.group || model.group, 0.84); };
+  let removeTrial, route, focusTag, focusAnchor, closeup;
+  const frame = () => stage.frameObject(removeTrial?.group || closeup || model.group, closeup ? 1.25 : 0.87);
+  const resize = () => { stage.resize(); frame(); };
   const observer = new ResizeObserver(resize);
   observer.observe(view);
   function preview(res) {
@@ -95,12 +108,13 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     stage.invalidate();
   }
   const reset = () => {
+    closeup = null;
     if (removeTrial) preview();
     focusTag?.remove(); focusTag = focusAnchor = null;
     route?.line.remove(); route = null;
     target?.remove(); target = place = null;
     for (const part of model.parts) part.visible = true;
-    ctx.highlight(null);
+    if (!guided) ctx.highlight(null);
     model.markers.visible = false;
   };
   const close = fn => {
@@ -114,14 +128,19 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     observer.disconnect();
     reset();
     model.markers.visible = true;
+    if (guided) {
+      trial();
+      original.group.visible=true;
+      stage.pickRoot=original.group;
+    }
     stage.container = home;
     home.append(canvas);
     stage.clickCb = oldClick; stage.hoverCb = oldHover;
     stage.setBottomInset(inset || 0);
-    model.setExplode(ctx.state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
+    original.setExplode(ctx.state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
     ctx.state.toggles.printedOnly = printedOnly;
     ctx.highlight(previous);
-    stage.resize(); stage.frameObject(model.group);
+    stage.resize(); stage.frameObject(original.group);
     ctx.workshopFrame = null;
     audio?.close();
     dialog.remove();
@@ -146,6 +165,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const soundLabel = () => { sound.textContent = 'Sound ' + (localStorage.getItem('ldb.practiceSound') === '1' ? 'on' : 'off'); };
   soundLabel();
   controls.append(button('Recenter', resize), sound);
+  if (!guided) controls.append(button('✦ My first drone',()=>close(()=>ctx.workshop('Journey'))));
   function animateSpread(to) {
     const start = performance.now(), id = token;
     function tick(t) {
@@ -157,6 +177,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tick(start);
   }
   function show(tab) {
+    if (guided) return resumeJourney();
     const id = ++token;
     active = tab;
     reset(); say('Drag the drone to rotate · pinch or scroll to zoom');
@@ -221,7 +242,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
 
   // One live target follows the exact model position as the learner orbits.
   ctx.workshopFrame = () => {
-    if (focusTag && focusAnchor) {
+    if (focusTag && focusAnchor && !closeup) {
       const p = focusAnchor.getWorldPosition(focusAnchor.position.clone()).project(stage.camera);
       const x = (1+p.x)*view.clientWidth/2, y = (1-p.y)*view.clientHeight/2;
       const edge = focusTag.offsetWidth/2+6;
@@ -280,10 +301,16 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tile.onpointercancel = () => { ghost?.remove(); ghost = start = null; };
     tile.addEventListener('click', e => { if (dragged && e.detail) { e.stopImmediatePropagation(); dragged=false; } }, true);
   }
-  function assemble() {
+  function assemble(end = pieces.length, min = 0, finish) {
     const i = progress.fitted, part = pieces[i];
     pieces.forEach((p,j) => p.objects.forEach(o => { o.visible = j < i; }));
-    pane.append(h('small', {}, '02  /  PRACTICE ONLY'), h('h1', {}, part ? 'Fit ' + name(part.slot).toLowerCase() : 'Drone assembled!'), meter(i,pieces.length));
+    if (guided && i>=end) {
+      pane.append(note('✓ Parts fitted. Rotate the model to inspect your work.'),button('↶ Undo last fit',()=>advance(i-1)));
+      finish();
+      return;
+    }
+    if(!guided) pane.append(h('small', {}, '02  /  PRACTICE ONLY'));
+    pane.append(h(guided?'h2':'h1', {}, part ? 'Fit ' + name(part.slot).toLowerCase() : 'Drone assembled!'), meter(i-min,end-min));
     function advance(n) {
       progress.fitted = n; save(); show(active);
       if (n === pieces.length) reward('Apprentice builder');
@@ -308,17 +335,19 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       if (facts[slot]) pane.append(note('📍 '+facts[slot][0]+' · Connects to '+facts[slot][1]));
       if (number > 1) pane.append(button('Fit remaining '+name(slot).toLowerCase(), () => advance(i+groups.get(slot).length-number+1)));
       pane.append(button('💡 Hint', () => say(facts[slot]?.[0] || 'Look for the + on the model.')));
-      pane.append(h('h3', {}, 'Parts tray'), ...slots.map(s => {
+      if (!guided) pane.append(h('h3', {}, 'Parts tray'), ...slots.map(s => {
         const all = pieces.filter(x => x.slot === s);
         return h('div', { class: 'ws-count' }, name(s), h('b', {}, pieces.slice(0,i).filter(x => x.slot === s).length+' / '+all.length));
       }));
     } else pane.append(note('The virtual parts are in place. Next, learn how they communicate.'), next('Practice wiring','Wire'));
-    if (i) pane.append(button('↶ Undo', () => advance(i-1)), button('Start over', () => advance(0)));
+    if (i>min) pane.append(button('↶ Undo', () => advance(i-1)), button('Start over', () => advance(min)));
   }
 
-  function wire() {
+  function wire(finish) {
     const i = progress.wired, round = rounds[i];
-    pane.append(h('small', {}, '03  /  CONNECTION PRACTICE'), h('h1', {}, 'Follow the wire'), meter(i, rounds.length));
+    if (!guided) pane.append(h('small', {}, '03  /  CONNECTION PRACTICE'), h('h1', {}, 'Follow the wire'));
+    pane.append(meter(i, rounds.length));
+    if (!round && guided) { finish(); return; }
     if (!round) {
       pane.append(note('You matched each connection type on this design. Repeated motor connections are shown once.'), next('Set up Mission Planner','Setup'), next('Try an experiment','Experiment'),
         button('Play again', () => { progress.wired = 0; save(); show(active); }),
@@ -327,19 +356,24 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     }
     const { link, choices } = round;
     const power = ['power','phase'].includes(link.kind);
+    const data = ['can','serial'].includes(link.kind);
     const pair = link.id === 'pm07fmu' ? ['pdb','cube'] : link.id === 'ubecout' ? ['ubec', groups.has('payload') ? 'payload' : 'cube'] :
       link.kind === 'phase' ? ['esc','motor'] : link.id === 'batt' ? ['battery','pdb'] :
       power ? ['pdb',link.slot] : link.kind === 'signal' && link.slot === 'esc' ? ['cube','esc'] : [link.slot,'cube'];
-    ctx.highlight(pair);
+    if (!guided) ctx.highlight(pair);
     const ends = pair.map(k => model.anchorObjs[k] || groups.get(k)?.[0]);
     if (link.kind !== 'none' && ends.every(Boolean)) {
-      const line = h('div', { class: 'ws-lead '+(power ? 'power' : ''), 'aria-hidden':'true' });
+      const line = h('div', { class: 'ws-lead '+(power ? 'power' : data ? 'data' : ''), 'aria-hidden':'true' });
       route = { ends, line };
       view.append(line);
       animateSpread(0.75);
       say('Animated path · rotate to see the highlighted parts');
     }
     const strip = h('div', { class: 'ws-path '+(power ? 'power' : '') }, link.kind === 'none' ? 'Standalone device · no cable' : power ? '⚡ Energy   ·   Battery → Board → ESC → Motor' : '〰 Signals   ·   Sensors and radio ↔ Controller → ESC');
+    if(data) strip.textContent='↔ Data · '+(link.kind==='can'?'CAN bus':'Serial link')+' · messages to and from the controller';
+    else if(link.kind==='signal') strip.textContent=link.slot==='esc'?'→ Commands · Controller → Speed controller':'→ Commands · Receiver → Controller';
+    else if(power && link.kind!=='phase') strip.textContent='⚡ Power · supply and ground return';
+    if(link.kind==='phase') strip.textContent='〰 Motor drive · three phase leads';
     const response = h('div', { role: 'status', class:'ws-result' });
     const reveal = () => response.scrollIntoView({block:'nearest'});
     const start = button('◉  '+link.from, () => say('Choose the matching socket below.'), 'ws-part');
@@ -370,9 +404,69 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       sockets.append(b);
     }
     draggable(start, () => [...sockets.children]);
+    if(power && link.kind!=='phase' && route){
+      const lead=route.line;
+      const wires=h('div',{class:'ws-pills'});
+      for(const [label,ground] of [['+ Supply',false],['− Ground',true]]){
+        wires.append(button(label,e=>{
+          lead.classList.toggle('ground',ground);
+          for(const b of wires.children)b.classList.toggle('on',b===e.currentTarget);
+          say(ground?'Ground returns current to the source':'Supply carries current to the load');
+        },ground?'':'on'));
+      }
+      strip.append(wires);
+    }
     pane.append(strip, note('Drag the highlighted lead to a socket, or tap its match.'), start, sockets, response,
       h('details', {}, h('summary', {}, 'Connector clue'), note(link.conn+' · '+link.wire)),
       note('Practice diagram only. See the wiring sheet for the full design.'));
+  }
+  let resumeJourney;
+  if (guided) {
+    const splitAt = pieces.findIndex(p=>p.slot==='esc');
+    const end = pieces.findIndex(p=>p.slot==='prop');
+    const journey = startJourney({
+      ctx:practiceCtx, model, stage, nav, dialog, pane, button, note, say, groups, glyph, close, resize,
+      explore(slot,alone) {
+        const objects=groups.get(slot);
+        if (!objects) return;
+        if(closeup || alone) for (const part of model.parts) part.visible=!alone || part===objects[0];
+        closeup=alone ? objects[0] : null;
+        focusTag?.remove();
+        focusTag=h('div',{class:alone?'j-caption':'ws-focus'},name(slot));
+        focusAnchor=objects[0];
+        view.append(focusTag);
+        resize();
+      },
+      resetStep(){
+        token++; reset(); stage.clickCb=null;
+        model.group.rotation.set(0,0,0);
+        model.group.position.y=-model.footY;
+        model.setExplode(0);
+        resize();
+        say('Drag to rotate · pinch or scroll to zoom');
+      },
+      restart(key){
+        if(key==='wire') progress.wired=0;
+        else progress.fitted=key==='frame'?0:splitAt;
+        save();
+      },
+      fit(first,finish,replay) {
+        const min=first?0:splitAt, max=first?splitAt:end;
+        if(replay || progress.fitted<min || progress.fitted>max) {progress.fitted=min; save();}
+        assemble(max,min,finish);
+      },
+      trace(finish,replay){
+        if(replay) {progress.wired=0;save();}
+        groups.get('prop').forEach(p=>p.visible=false);
+        wire(finish);
+      },
+      compare:practice=>experiments({preview,ctx:practiceCtx,pane,button,note,reward,practice}),
+      graduate:()=>close(()=>ctx.goMode('fly'))
+    });
+    resumeJourney=journey;
+    active='Journey';
+    journey();
+    return;
   }
   show(initial);
   resize();

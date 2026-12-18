@@ -20,7 +20,7 @@ const metric = (label,a,b,unit,precision=1) => {
     row(a,'old'), row(b,'new'));
 };
 
-export function experiments({preview,ctx,pane,button,note,close,reward,show}) {
+export function experiments({preview,ctx,pane,button,note,close,reward,show,practice}) {
   const base = ctx.state.build, before = ctx.metrics;
   const choices = {
     capacity: ['Battery size','A bigger pack stores more energy but adds weight. Watch for the point where extra capacity stops helping.'],
@@ -30,12 +30,14 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show}) {
     camera: ['Add a camera','A heavier drone needs more lift to stay in the air, so its battery usually drains faster.'],
     balance: ['Move a camera sideways','An off-centre load makes some motors work harder. Compare the busiest motor with the centred case.'],
     sensor: ['Remove GPS','Removing a sensor saves weight but takes away satellite positioning.'],
+    altitude: ['Elevation','Air gets thinner at higher elevations. Watch the change in available lift and hover throttle.'],
     wind: ['Change the wind','Hover estimates assume still air. Test steering in the simulator to feel the effect of wind.']
   };
   const experiment = h('select', { 'aria-label':'Choose experiment', onchange: setup },
     ...Object.entries(choices).map(([k,[l]]) => option(l,k)));
   const area = h('div');
-  pane.append(...heading('05  /  EXPERIMENT','What changes?'), experiment, area);
+  if (practice) experiment.value='camera';
+  pane.append(...(practice ? [] : heading('05  /  EXPERIMENT','What changes?')), experiment, area);
   function setup() {
     preview();
     const k = experiment.value, slot = COMPARE_SLOTS[k];
@@ -44,6 +46,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show}) {
     if (balance) { start.payload.mass_g ||= 500; start.payload.offset[0] = 0; }
     const a = balance ? metricsOf(fullAnalysis(start)) : before;
     const variants = slot ? slot.options(base).filter(o => o.key !== slot.current(base)) :
+      k === 'altitude' ? [0,1000,2000,3000].filter(n=>n!==base.env.alt_m).map(n=>({label:n+' m above sea level',apply:b=>{b.env.alt_m=n;}})) :
       k === 'sensor' ? [{ label: base.avionics.here4 ? 'Remove GPS' : 'Add GPS', apply: b => { b.avionics.here4 = +!b.avionics.here4; } }] :
       (k === 'wind' ? [0,3,6,9] : balance ? [50,100,200] : [100,250,500,1000,2000]).map(n => ({
         label: k === 'wind' ? n+' m/s' : balance ? n+' mm right' : '+'+n+' g',
@@ -69,11 +72,15 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show}) {
         metric('Peak hover throttle',a.hover*100,m.hover*100,'%',0),
         metric('Lift vs weight',a.tw,m.tw,'×',2), metric('Estimated cost',a.cost,m.cost,' USD',0),
         metric('Balance offset',a.cg,m.cg,' mm'),
+        ...(k==='frame' ? [h('div',{class:'ws-row'},h('b',{},'What if one motor stops?'),
+          note('Full control in the model · '+a.survivable+' of '+a.n+' failures before, '+m.survivable+' of '+m.n+' after.'),
+          note('Each test removes a different motor. Extra arms alone cannot guarantee a safe landing.'))] : []),
         ...m.fails.map(c => h('p',{class:'ws-error'},'✕ '+c.title)), ...m.warns.map(c => note('△ '+c.title)),
-        note('Preview only. Discard to return to your original.'),
+        ...(practice ? [button('Try another prediction',setup)] : [note('Preview only. Discard to return to your original.'),
         button(k === 'wind' ? 'Apply and fly →' : 'Keep this change', () => close(() => {
           ctx.applyBuild(b, choices[k][0]); ctx.goMode(k === 'wind' ? 'fly' : 'build');
-        }), 'primary'), button('Discard preview', setup), button('Explore my parts →', () => show('My parts')));
+        }), 'primary'), button('Discard preview', setup), button('Explore my parts →', () => show('My parts'))]));
+      practice?.(answer);
       results.scrollIntoView({block:'start'});
       if (guess === answer) reward('Prediction pro');
     }

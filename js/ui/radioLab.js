@@ -7,7 +7,7 @@ const clamp = x => Math.max(-1, Math.min(1,x));
 const el = (tag,cls,...children) => h(tag,{class:'rc-'+cls},...children);
 const btn = (label,onclick,cls='') => h('button',{class:cls,onclick},label);
 
-export function openRadioLab() {
+export function openRadioLab(onComplete) {
   const dialog = h('dialog',{class:'rc-lab','aria-label':'Virtual radio practice',onkeydown:e=>e.stopPropagation()});
   const state = {layout:2, phase:0, values:[0,0,-1,0,-1,-1], low:[], high:[], assignments:['','',''], verified:new Set()};
   const {values,low,high,assignments,verified} = state;
@@ -144,7 +144,7 @@ export function openRadioLab() {
   }
   function advance(){
     if(action.disabled)return;
-    if(state.phase===5){dialog.close();return;}
+    if(state.phase===5){dialog.close();if(typeof onComplete==='function')onComplete();return;}
     state.phase++;
     if(state.phase===1){low.push(...values);high.push(...values);}
     if(state.phase===4)verified.add(modeIndex());
