@@ -1,40 +1,52 @@
 # Drone Builder
 
-**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Read the full guide](docs/guide.md)
+**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
 
-Learn how a drone works by building one in 3D. Pick parts, practice wiring, calibrate a virtual radio and try your first hover. All you need is a browser on your phone, tablet or computer. No account, installation or drone required.
+Build a drone in 3D, wire it up and try your first simulated flight. Drone Builder runs in a browser on your phone, tablet or computer. You can start without an account, installation or hardware.
 
 [![A 3D quadcopter with labels for the motors, propellers, flight controller, battery and other parts. Open Drone Builder.](assets/social.png)](https://kaiesalmahmud.github.io/drone-builder/)
 
 ## Your first build
 
-Choose **Start with the basics**. One guided path takes you through **Basics → Practice → Setup → Fly**. Turn the drone, try the throttle and explore its parts. Then choose **Start building** to assemble the same quadcopter, match wires, practice setup and land.
+Open [Drone Builder](https://kaiesalmahmud.github.io/drone-builder/) and choose **Start with the basics**. You’ll follow the same practice quadcopter from its first parts to a simulated landing.
 
-Use **Home** to resume on this device. **Explore independently** opens the full menu. Experiments, part markings, tools and repairs are optional activities in the workbench step menu. Practice leaves your design and hardware checklist alone.
+1. **Basics** — Rotate the drone, tap a part to learn its job and adjust the throttle until the drone hovers.
+2. **Practice** — Choose **Start building**. Drag each part to the glowing target or tap to fit it, then match the wires to their sockets.
+3. **Setup** — Move the virtual radio sticks and flip the switches. Watch the channel bars respond in the simulated Mission Planner, then practice sensor calibration and bench checks.
+4. **Fly** — Follow the on-screen prompts to take off, hover and land.
 
-### Explore at your own pace
+Return to the start screen in the same browser to pick up where you left off. Choose **Explore independently** to jump straight to a tool.
 
-1. **Drone basics.** Replay the introduction from **Explore independently**. Try adjusting the throttle until the drone stops climbing and holds its height.
-2. **Meet the parts.** Open **Practice → Discover** and spread the drone apart. Tap a motor to see what it does, where it sits and what connects to it.
-3. **Put it together.** In **Practice → Build**, drag each part to the glowing target or tap to fit it. Switch to **Wire** to match cables to sockets. Each option explains its job. If you get stuck, choose **Show me**.
-4. **Practice radio setup.** Choose **Practice → Setup → Practice with a virtual radio**. Move both sticks and flip the switches. Watch the channel bars respond on the simulated Mission Planner screen, then assign and verify three flight modes.
-5. **Try a guided hover.** Open **Simulator** under **Explore independently**. The first available guided hover in Simple view skips the prediction prompt. In Simple view, choose Beginner mode, then select **Try a guided hover**. If a check blocks guided hover, choose **Fix in Design** to see what needs attention.
+## 13 interactive lessons
 
-## What would you like to try next?
+Open **Lessons** and tap the choices under each illustration to see what changes. Try the **Quick check** for immediate feedback. **How it works** opens the longer explanation, and **Next** names the lesson ahead.
 
-| Question | Where to go |
+| Lessons | What you can try |
 | --- | --- |
-| Will a bigger battery keep me in the air longer? | **Practice → Experiment** compares the extra energy with the extra weight. |
-| What can I build with the parts I own? | **Practice → My parts** lets you enter quantities and see what’s missing. |
-| Can my drone carry a camera? | **Design assistant** suggests builds for your payload and flight-time goal. On a phone, tap **Design** to find it. |
-| Where should I mount the camera? | In **Design → Avionics**, add payload mass and move the load. The yellow dot shows the center of gravity. **Center payload** resets its horizontal position. |
-| How do I troubleshoot a drone? | **Practice → Challenges** lets you fix faults on a practice drone while keeping your own design. |
-| How do I prepare for a real build? | **Build guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
-| Can I learn the theory as I go? | **Lessons** has 13 interactive diagrams and quick checks. Six sample challenges let you experiment while keeping your design unchanged. |
+| 1–3 · Parts, missions and frames | Turn a quadcopter, add a camera and compare how four, six or eight motors fit on a frame. |
+| 4–7 · Propellers, motors and batteries | Compare propeller sizes, change motor speed and see why twice the battery capacity may give less than twice the flight time. |
+| 8–10 · Sensors, wiring and balance | Trace power and signals, then move a camera to see how the load shifts between motors. |
+| 11–13 · Motor failure, printed mounts and first flight | See what changes when a motor stops, explore vibration and review what to check before a real build. |
+
+Six **sample challenges** let you change one part or setting at a time without changing your saved drone. The comparison tables marked **on my design** apply your choices to your own build.
+
+## Design your own drone
+
+Choose **Explore independently → Design assistant** to compare builds for your payload and flight-time goal. On a phone, tap **Design** to find the assistant and example drones. The **Build Guide** and **Simulator** tabs are shortened to **Guide** and **Fly** on smaller screens.
+
+| I want to… | Where to go |
+| --- | --- |
+| See how a bigger battery affects flight time | **Practice → Experiment** compares the extra energy with the extra weight. |
+| Find out which parts I still need | **Practice → My parts** compares your inventory with your design. |
+| Balance a camera | In **Design → Avionics**, add payload mass and move the load. The yellow dot marks the center of gravity. **Center payload** resets the horizontal position. |
+| Practice radio setup again | **Practice → Setup → Practice with a virtual radio** lets you try the sticks and assign flight modes. |
+| Troubleshoot a fault | **Practice → Challenges** gives you a practice drone to repair. |
+| Fly my design | In **Simulator**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
+| Prepare for a real build | **Build Guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
 
 ## Save or share your design
 
-The app keeps your progress in the current browser. To move a design from your phone to a computer, choose **File → Copy share link** and open the link on the other device. Anyone with the link can open a copy of the design.
+Your design and progress are saved in the current browser. Share links transfer a copy of the design only. To move a design from your phone to a computer, choose **File → Copy share link** and open the link on the other device. Anyone with the link can open it.
 
 For a backup that includes imported 3D models, use **File → Save build (.json)**. Restore it with **File → Open build**. Share links omit imported models.
 
