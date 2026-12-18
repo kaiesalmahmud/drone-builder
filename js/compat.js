@@ -40,16 +40,17 @@ export function incompat(kind, id, b) {
 }
 
 /**
- * Options for a picker: compatible parts first; incompatible ones hidden unless showAll (then disabled
+ * Options for a picker: compatible parts first; incompatible ones hidden unless showAll (then disabled in Simple view
  * with the reason). The current choice always stays, flagged if incompatible.
  */
-export function pickerOptions(kind, list, b, current, label, showAll) {
+export function pickerOptions(kind, list, b, current, label, showAll, simple = true) {
   const opts = [];
   let hidden = 0;
   for (const x of list) {
     const why = incompat(kind, x.id, b), cur = x.id === current;
     if (why.length && !cur && !showAll && kind !== 'frame' && kind !== 'motor') { hidden++; continue; }
-    opts.push({ value: x.id, label: `${why.length ? '⚠ ' : ''}${label(x)}${why.length ? ` (${why.join(', ')})` : ''}` });
+    opts.push({ value: x.id, disabled: simple && !cur && why.length > 0, label: `${why.length ? '⚠ ' : ''}${label(x)}${why.length ? ` (${why.join(', ')})` : ''}` });
   }
+  opts.sort((a,b)=>Number(a.disabled)-Number(b.disabled));
   return { opts, hidden };
 }

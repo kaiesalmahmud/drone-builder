@@ -1,0 +1,61 @@
+// Exercise the beginner design workflow in a fresh browser profile.
+(async()=>{
+  const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+  const wait=async(ms=350)=>{
+    await new Promise(r=>setTimeout(r,ms));
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    await Promise.allSettled(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished));
+  };
+  const check=(condition,msg)=>{if(!condition)throw Error(msg);};
+  const tap=s=>{
+    const el=typeof s==='string'?q(s):s;
+    check(el && !el.disabled,'Missing '+s);
+    el.scrollIntoView({block:'nearest',behavior:'instant'});
+    const r=el.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    check(el.contains(hit),'Covered '+el.textContent+' by '+hit?.className+' '+[r.x,r.y,r.width,r.height]);
+    el.click();
+  };
+  const results=async()=>{if(q('#btnResults').offsetWidth&&!document.body.classList.contains('show-right')){tap('#btnResults');await wait();}};
+  const header=()=>check(q('#topbar').scrollWidth<=innerWidth+1,'header overflow '+q('#topbar').scrollWidth);
+  for(let i=0;i<100&&!window.__ldb;i++)await wait(100);
+  const {state,ctx}=window.__ldb;
+  tap('.wl-close'); header();
+  await results();
+  tap('#metrics .metric.click');await wait();
+  tap('.ins-actions button');await wait(650);
+  check(q('#drawer').offsetHeight>70 && q('#chartBody').offsetHeight>0,'chart hidden');
+  if(innerWidth<920)ctx.sheet(null);else tap('.drawer-tog');
+  await wait();
+  ctx.openGuide('battery');await wait();
+  tap('.edit-part');await wait();
+  check(state.leftTab==='power' && all('.field .part-help').length>=3,'power explanations');
+  ctx.sheet(null);await wait();
+  const preset=q('#preset');preset.value='quad';preset.onchange();
+  await results();
+  tap(all('.check.fail').find(e=>e.textContent.toLowerCase().includes('adapter')));
+  tap(all('.check.open button').find(e=>e.textContent.includes('Show me')));await wait();
+  check(q('.edit-target select') && state.leftTab==='propulsion','adapter not revealed');
+  check(q('.prop-key') && q('.prop-key').offsetHeight>0,'prop key');
+  check(q('#leftBody').scrollWidth<=q('#leftBody').clientWidth+2,'settings overflow');
+  tap('.edit-target .row button');
+  check(ctx.checks.find(c=>c.id==='adapter').level==='pass','adapter fix failed');
+  ctx.sheet(null);await wait();
+  preset.value='small';preset.onchange();
+  window.__ldb.showWelcome();
+  tap('.wl-explore summary');
+  tap(all('.wl-more button').find(b=>b.textContent.includes('Design assistant')));await wait();
+  tap('.gd-nav .primary');
+  check(q('.gd-cards .on b').textContent==='Small','selected size');
+  tap('.gd-nav .primary');tap('.gd-nav .primary');
+  for(let i=0;i<300&&!q('.pick');i++)await wait(100);
+  tap('.pick .primary');
+  check(all('.gd-actions button').length===4,'design handoff');
+  tap('.gd-actions button:nth-child(2)');await wait(900);
+  check(!q('#predict') && !q('#demoHover').hidden,'first hover blocked');
+  check(!q('#right').offsetWidth && q('#flLog'),'events layout');
+  header();
+  tap('#demoHover');await wait(500);
+  check(window.__ldb.flight.armed,'hover did not start');
+  return 'passed';
+})()

@@ -69,7 +69,8 @@ export function renderVerdict(ctx) {
   if (ctx.state.simple) {
     // plain words; cautions are notes for later, not an alarm
     if (s.fail) { title = 'Not ready to fly yet'; sub = `${s.fail} thing${s.fail > 1 ? 's' : ''} to fix first. Start with: ${fails[0].title}`; }
-    else { lvl = 'pass'; icon = '✓'; title = s.warn ? 'Simulation has cautions' : 'Simulation checks passed'; sub = s.warn ? `Looks good. ${s.warn > 1 ? `${s.warn} notes` : 'One note'} below.` : 'Every check passes.'; }
+    else if(s.warn) { lvl='warn'; icon='!'; title='Ready for simulation'; sub=s.warn===1?'Review one caution before building.':'Review '+s.warn+' cautions before building.'; }
+    else { lvl='pass'; icon='✓'; title='Simulation checks passed'; sub='No issues found in this model.'; }
   }
   el.className = `verdict ${lvl}`; el.innerHTML = '';
   const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; }
@@ -150,7 +151,7 @@ function renderChecksSimple(ctx) {
   $('#checkSummary').innerHTML = ''; $('#checkFilter').innerHTML = '';
   const fails = ctx.checks.filter((c) => c.level === 'fail'), warns = ctx.checks.filter((c) => c.level === 'warn');
   const el = $('#checks'); el.innerHTML = '';
-  if (!fails.length) el.append(h('div', { class: 'empty' }, '✓ Nothing to fix.'));
+  if (!fails.length && !warns.length) el.append(h('div', { class: 'empty' }, '✓ Nothing to fix.'));
   for (const c of fails) el.append(checkCard(ctx, c, { plain: true }));
   if (warns.length) {
     const open = !!ctx.ui.simpleNotes;
@@ -171,6 +172,12 @@ function checkCard(ctx, c, { plain = false } = {}) {
       else ex.append(h('div', { class: 'ck-why' }, h('b', {}, 'Why it matters: '), help.why));
       if (help.fix?.length && c.level !== 'pass') ex.append(h('div', { class: 'ck-fix' }, h('b', {}, 'How to fix'), h('ul', {}, ...help.fix.map((x) => h('li', {}, x)))));
       const row = h('div', { class: 'row' });
+      if(c.id==='crate' && ['warn','fail'].includes(c.level)){
+        const pack=ctx.analysis.r.pack;
+        const required = Math.ceil(ctx.analysis.max.currentFull/(0.6*pack.capAh));
+        ex.append(h('div',{class:'ck-fix'},h('b',{},'Replacement pack target · '+required+'C or higher'),
+          h('p',{},'For the same voltage, capacity and pack count, this meets the simulator’s current margin. Verify the pack specifications and weight. Enter only the rating printed on the replacement.')));
+      }
       const af = help.autofix && AUTOFIX[help.autofix];
       if (af && c.level !== 'pass' && (!af.when || af.when(ctx.analysis))) row.append(h('button', { class: 'primary', onclick: () => { ctx.set((B) => af.run(B, ctx.analysis)); ctx.toast(`Fixed: ${af.label}`); } }, `⚡ ${af.label}`));
       if (BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info') row.append(h('button', { onclick: () => ctx.goAssemble?.(stepForCheck(c.id)) }, '🔧 Show the build step'));

@@ -8,28 +8,28 @@ Learn how a drone works by building one in 3D. Pick parts, practice wiring, cali
 
 ## Your first build
 
-Choose **Start with the basics**. One guided path takes you through **Basics → Build → Setup → Fly**. Turn the drone, try the throttle and explore its parts. Then choose **Start building** to assemble the same quadcopter, match wires, practice setup and land.
+Choose **Start with the basics**. One guided path takes you through **Basics → Practice → Setup → Fly**. Turn the drone, try the throttle and explore its parts. Then choose **Start building** to assemble the same quadcopter, match wires, practice setup and land.
 
-Use **Home** to resume on this device. **Explore all tools** opens the full menu. Experiments, part markings, tools and repairs are optional activities in the workbench step menu. Practice leaves your design and hardware checklist alone.
+Use **Home** to resume on this device. **Explore independently** opens the full menu. Experiments, part markings, tools and repairs are optional activities in the workbench step menu. Practice leaves your design and hardware checklist alone.
 
 ### Explore at your own pace
 
-1. **Drone basics.** Replay the introduction from **Explore all tools**. Try adjusting the throttle until the drone stops climbing and holds its height.
-2. **Meet the parts.** Open **Workshop → Discover** and spread the drone apart. Tap a motor to see what it does, where it sits and what connects to it.
-3. **Put it together.** In **Workshop → Build**, drag each part to the glowing target or tap to fit it. Switch to **Wire** to match cables to sockets. Each option explains its job. If you get stuck, choose **Show me**.
-4. **Practice radio setup.** Choose **Workshop → Setup → Practice with a virtual radio**. Move both sticks and flip the switches. Watch the channel bars respond on the simulated Mission Planner screen, then assign and verify three flight modes.
-5. **Try a guided hover.** Open **Flight simulator** from the start screen. In Simple view, choose Beginner mode, answer or skip the prediction and select **Try a guided hover**. If your design has blocking issues, resolve them first.
+1. **Drone basics.** Replay the introduction from **Explore independently**. Try adjusting the throttle until the drone stops climbing and holds its height.
+2. **Meet the parts.** Open **Practice → Discover** and spread the drone apart. Tap a motor to see what it does, where it sits and what connects to it.
+3. **Put it together.** In **Practice → Build**, drag each part to the glowing target or tap to fit it. Switch to **Wire** to match cables to sockets. Each option explains its job. If you get stuck, choose **Show me**.
+4. **Practice radio setup.** Choose **Practice → Setup → Practice with a virtual radio**. Move both sticks and flip the switches. Watch the channel bars respond on the simulated Mission Planner screen, then assign and verify three flight modes.
+5. **Try a guided hover.** Open **Simulator** under **Explore independently**. The first available guided hover in Simple view skips the prediction prompt. In Simple view, choose Beginner mode, then select **Try a guided hover**. If your design has blocking issues, resolve them first.
 
 ## What would you like to try next?
 
 | Question | Where to go |
 | --- | --- |
-| Will a bigger battery keep me in the air longer? | **Workshop → Experiment** compares the extra energy with the extra weight. |
-| What can I build with the parts I own? | **Workshop → My parts** lets you enter quantities and see what’s missing. |
-| Can my drone carry a camera? | **Guided design** suggests builds for your payload and flight-time goal. |
-| How do I troubleshoot a drone? | **Workshop → Challenges** lets you fix faults on a practice drone while keeping your own design. |
+| Will a bigger battery keep me in the air longer? | **Practice → Experiment** compares the extra energy with the extra weight. |
+| What can I build with the parts I own? | **Practice → My parts** lets you enter quantities and see what’s missing. |
+| Can my drone carry a camera? | **Design assistant** suggests builds for your payload and flight-time goal. |
+| How do I troubleshoot a drone? | **Practice → Challenges** lets you fix faults on a practice drone while keeping your own design. |
 | How do I prepare for a real build? | **Build guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
-| Can I learn the theory as I go? | **Course** has 13 lessons with experiments and quizzes using your current build. |
+| Can I learn the theory as I go? | **Lessons** has 13 lessons with experiments and quizzes using your current build. |
 
 ## Save or share your design
 

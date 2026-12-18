@@ -86,8 +86,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const notice = h('div', { class: 'ws-notice', role: 'status' });
   const controls = h('div', { class: 'ws-controls' });
   let active, selected = alias(focus), split = true, target, place, token = 0, audio;
-  const dialog = h('dialog', { class: guided ? 'workshop journey' : 'workshop', 'aria-label': guided ? 'Guided workshop' : 'Practice workshop', onkeydown: e => e.stopPropagation() },
-    h('header', {}, h('b', {}, guided ? 'Guided workshop' : '✦ Workshop'), nav, button('Close ✕', () => dialog.close())),
+  const dialog = h('dialog', { class: guided ? 'workshop journey' : 'workshop', 'aria-label': guided ? 'Guided practice' : 'Practice with your design', onkeydown: e => e.stopPropagation() },
+    h('header', {}, h('b', {}, guided ? 'Guided practice' : '✦ Practice'), nav, button('Close ✕', () => dialog.close())),
     h('div',{class:'ws-stage'},controls,view,notice), pane);
   document.body.append(dialog);
   dialog.showModal();

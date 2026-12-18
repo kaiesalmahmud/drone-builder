@@ -60,6 +60,7 @@ export function guideBody(ctx, slot, { compact = false } = {}) {
     h('div', { class: 'g-head' }, h('span', { class: 'g-icon' }, g.icon), h('div', {}, h('h3', {}, g.name), h('span', { class: `need ${need[1]}` }, need[0]))),
     h('p', { class: 'g-role' }, g.role),
     h('div', { class: 'g-sec' }, h('h5', {}, 'Why it matters'), h('p', { html: g.why })));
+  if(!compact && g.tab && ctx.focusSlot) el.append(h('button',{class:'primary edit-part',onclick:()=>ctx.focusSlot(slot)},'Edit in Design →'));
   if (g.choose?.length) el.append(h('div', { class: 'g-sec' }, h('h5', {}, 'How to choose'), h('ul', {}, ...g.choose.map((c) => h('li', { html: c })))));
   if (g.tradeoffs?.length) el.append(h('div', { class: 'g-sec' }, h('h5', {}, 'Trade-offs'), h('table', { class: 'trade' }, h('tr', {}, h('th', {}, 'Choice'), h('th', {}, 'You gain'), h('th', {}, 'You pay')), ...g.tradeoffs.map(([a, b, c]) => h('tr', {}, h('td', {}, a), h('td', { class: 'gain' }, b), h('td', { class: 'cost' }, c))))));
   if (g.mistakes?.length && !compact) el.append(h('div', { class: 'g-sec' }, h('h5', {}, 'Common mistakes'), h('ul', { class: 'mist' }, ...g.mistakes.map((c) => h('li', { html: c })))));

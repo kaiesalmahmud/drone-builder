@@ -221,6 +221,9 @@ const DEMOS = {
     return h('div', {class:'bz-demo'},
       h('p',{},'Now put the same quadcopter together, connect its wires and try a flight.'),
       h('div',{class:'bz-cta'},h('button',{class:'ghost',onclick:()=>go(S.i-1)},'← Back'),h('button',{class:'primary',onclick:()=>{closeBasics(); C_after.workshop();}},'Start building →')),
+      h('details',{class:'bz-recap'},h('summary',{},'Other ways to continue'),
+        h('div',{class:'bz-cta'},h('button',{onclick:()=>{const ctx=C;closeBasics();ctx.openGuided();}},'Design my own drone'),
+        h('button',{onclick:()=>{const ctx=C;closeBasics();ctx.goMode('fly');}},'Fly my current design'))),
       h('details',{class:'bz-recap'},h('summary',{},'Review the basics'),h('ul',{class:'bz-ideas'},...ideas.map(t=>h('li',{html:t})))));
   },
 };

@@ -95,7 +95,7 @@ export function openInspector(ctx, key, { refresh = false } = {}) {
   const host = document.querySelector('#right');
   const old = host.querySelector('.inspector'), keepScroll = refresh ? old?.querySelector('.sheet-body')?.scrollTop || 0 : 0;
   old?.remove();
-  const go = (fn) => () => { fn(); };
+  const go = (fn) => () => { closeInspector(); fn(); };
   const sheet = h('div', { class: 'sheet inspector', 'data-key': key },
     h('div', { class: 'sheet-bar' }, h('span', {}, 'About this number'), h('button', { class: 'x', 'aria-label': 'Close', title: 'Close (Esc)', onclick: () => closeInspector() }, '✕')),
     h('div', { class: 'sheet-body' },

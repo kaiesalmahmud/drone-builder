@@ -3,7 +3,7 @@
 import { FRAMES, LAYOUTS, MOTORS, ESCS, PROPS, ADAPTERS, PDBS, AVIONICS, CHEMISTRY, MATERIALS, PRESETS, LAYOUT_NOTE, ESC_NOTE } from '../data/components.js';
 import { TEMPLATES, newPart } from '../geometry/printed.js';
 import { tablesFor } from '../physics/propulsion.js';
-import { pickerOptions } from '../compat.js';
+import { pickerOptions, incompat } from '../compat.js';
 import { issueURL } from '../config.js';
 import { GUIDE } from '../learn/content.js';
 // simple view: each section opens with what the part does; specs fold away
@@ -20,7 +20,7 @@ export const h = (tag, attrs = {}, ...kids) => {
 };
 // Section heading with a "Why?" button that opens the component guide for that slot.
 function head(ctx, title, slot, extra) {
-  const el = h('h4', {}, h('span', {}, title), h('span', { class: 'h4r' }, extra || null, slot ? h('button', { class: 'why', title: 'What is this, why do I need it, how do I choose?', onclick: () => ctx.openGuide(slot) }, 'Why? ⓘ') : null));
+  const el = h('h4', { 'data-part':slot }, h('span', {}, title), h('span', { class: 'h4r' }, extra || null, slot ? h('button', { class: 'why', title: 'What is this, why do I need it, how do I choose?', onclick: () => ctx.openGuide(slot) }, 'Why? ⓘ') : null));
   const role = isSimple() && slot && GUIDE[slot]?.role;
   return role ? h('div', { class: 'sec-hw' }, el, h('p', { class: 'sec-role' }, role)) : el;
 }
@@ -37,12 +37,23 @@ function select(value, options, onchange) {
 // Part picker: incompatible parts are hidden (or greyed with the reason when "show all" is on).
 function picker(ctx, kind, list, current, label, onchange) {
   const showAll = !!ctx.ui.showAllParts;
-  const { opts, hidden } = pickerOptions(kind, list, ctx.state.build, current, label, showAll);
+  const { opts, hidden } = pickerOptions(kind, list, ctx.state.build, current, label, showAll, isSimple());
   const wrap = h('div', { class: 'picker' }, select(current, opts, onchange));
   if (hidden || showAll) wrap.append(h('button', { class: 'linkbtn', title: 'Parts that would break this build are hidden', onclick: () => { ctx.ui.showAllParts = !showAll; ctx.rerenderLeft(); } }, showAll ? 'Hide parts that don\'t fit' : `${hidden} hidden that don't fit · show`));
+  if(opts.some(o=>o.disabled)) wrap.append(h('small',{class:'part-help'},'Grey choices conflict with your design. Use Advanced controls to compare them.'));
+  else if(!isSimple() && opts.some(o=>o.label.startsWith('⚠'))) wrap.append(h('small',{class:'part-help'},'⚠ These options have conflicts. Select one to inspect the trade-off.'));
   return wrap;
 }
-function field(label, control) { return h('label', { class: 'field' }, h('span', {}, label), control); }
+const fieldHelp={
+  'Cells (S)':'More cells in series raise voltage.',
+  'Capacity mAh':'Charge stored in each pack.',
+  'C rating':'Discharge rating on the pack label.',
+  'Usable capacity':'Share of charge used before reserve.'
+};
+function field(label, control) {
+  const hint=isSimple() && fieldHelp[label];
+  return h('label',{class:'field'},h('span',{},label,hint && h('small',{class:'part-help'},hint)),control);
+}
 function num(value, onchange, { min, max, step = 1 } = {}) { return h('input', { type: 'number', value, min, max, step, onchange: (e) => onchange(+e.target.value) }); }
 function range(value, { min, max, step = 1, fmt = (v) => v }, oninput, onchange) {
   const out = h('output', {}, fmt(value));
@@ -94,6 +105,7 @@ export function renderLeft(ctx, tab) {
 
   if (tab === 'propulsion') {
     const m = MOTORS[b.motorId], p = PROPS[b.propId], e = ESCS[b.escId], ad = ADAPTERS[b.adapterId];
+    const adapterVisible = !isSimple() || ctx.ui.focusPart==='adapter' || ctx.checks?.some(c=>c.id==='adapter' && c.level!=='pass');
     const tested = new Set(); for (const t of Object.values(ctx.tables || {}).flat()) if (t.motor === b.motorId) tested.add(t.prop);
     el.push(h('div', { class: 'sec' }, head(ctx, 'Motor', 'motor'),
       field('Motor', picker(ctx, 'motor', Object.values(MOTORS), b.motorId, (x) => `${x.id} (Kv ${x.kv})`, (v) => set((B) => { B.motorId = v; }))),
@@ -101,13 +113,15 @@ export function renderLeft(ctx, tab) {
         specList(m, [['Kv / Kt', 'kv', (v, r) => `${v} rpm/V · ${r.kt} Nm/A`], ['Rm / I0', 'rm', (v, r) => `${v} Ω · ${r.i0} A`], ['Continuous', 'iCont', (v, r) => `${v} A · ${r.pCont} W (180 s)`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v, r) => `${v} g (${r.massBare_g} g bare)`], ['Size', 'dia', (v, r) => `Ø${v} × ${r.height} mm`], ['Rotor J', 'rotorJ_kgcm2', (v) => `${v} kg·cm²`]]))));
     el.push(h('div', { class: 'sec' }, head(ctx, 'Propeller', 'prop', h('span', { class: 'src' }, `${tested.size} tested`)),
       field('Prop', picker(ctx, 'prop', Object.values(PROPS), b.propId, (x) => `${tested.has(x.id) ? '● ' : '○ '}${x.id} ${x.d}×${x.p} ${x.blades}-blade`, (v) => set((B) => { B.propId = v; autoAdapter(B); }))),
-      isSimple() ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }], (v) => set((B) => { B.bladeScrew = v; }))),
+      isSimple() && h('div',{class:'prop-key'},h('span',{},'● Tested with this motor'),h('span',{},'○ Estimated')),
+      !adapterVisible ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }], (v) => set((B) => { B.bladeScrew = v; }))),
       h('div', { class: 'card' }, h('b', {}, p.id), conf(p.conf), ' ', src(p.src), ' ', wrong(p.id),
         specList(p, [['Size', 'd', (v, r) => `${v}" × ${r.p}" · ${r.blades} blades`], ['Blade mass', 'bladeMass_g', (v) => `${v} g each`], ['C_T / C_Q', 'ct', () => { const c = ctx.analysis?.unit?.coef; return c ? `${c.ct.toFixed(4)} / ${c.cq.toFixed(5)}` : '—'; }], ['Coefficient source', 'id', () => ctx.analysis?.unit?.coef?.source ?? '—']]),
         tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `KDE sweeps: ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn' }, 'No KDE test data for this motor + prop. Results use the calibrated physics model (confidence L).'))));
-    if (!isSimple()) el.push(h('div', { class: 'sec' }, head(ctx, 'Prop adapter', 'adapter'),
+    if (adapterVisible) el.push(h('div', { class: 'sec' }, head(ctx, 'Prop adapter', 'adapter'),
       field('Adapter', picker(ctx, 'adapter', Object.values(ADAPTERS), b.adapterId, (x) => `${x.id} (${x.blades}-blade, ${x.screw})`, (v) => set((B) => { B.adapterId = v; }))),
-      h('div', { class: 'row' }, h('button', { onclick: () => set((B) => autoAdapter(B, true)) }, 'Pick compatible adapter')),
+      compatibleAdapter(b) ? h('div', { class: 'row' }, h('button', { onclick: () => set((B) => autoAdapter(B, true)) }, 'Pick compatible adapter'))
+        : h('p',{class:'note warn'},'No matching adapter in this catalog. Check the actual screw size and choose a compatible motor and propeller.'),
       ad?.notes ? h('div', { class: 'note' }, ad.notes) : null));
     el.push(h('div', { class: 'sec' }, head(ctx, isSimple() ? 'Speed controller (ESC)' : 'ESC', 'esc'),
       field('ESC', picker(ctx, 'esc', Object.values(ESCS), b.escId, (x) => `${x.id} (${x.iCont} A, ${x.cells[0]}–${x.cells[1]}S)`, (v) => set((B) => { B.escId = v; }))),
@@ -138,9 +152,9 @@ export function renderLeft(ctx, tab) {
 
   if (tab === 'avionics') {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Avionics & accessories', 'cube'),
-      ...Object.values(AVIONICS).map((a) => h('label', { class: 'chk', title: a.notes || '' },
+      ...Object.values(AVIONICS).map((a) => h('label', { class: 'chk', 'data-part':a.id, title: a.notes || '' },
         h('input', { type: 'checkbox', checked: !!b.avionics[a.id], onchange: (e) => set((B) => { B.avionics[a.id] = e.target.checked ? 1 : 0; }) }),
-        h('span', {}, a.name), conf(a.conf), h('span', { class: 'm' }, `${a.mass_g} g`), h('button', { class: 'why mini', title: 'What does this do?', onclick: (e) => { e.preventDefault(); ctx.openGuide(a.id); } }, 'ⓘ'))),
+        h('span', {}, isSimple() ? [h('b',{},({cube:'Flight controller',here4:'GPS & compass',rx:'Radio receiver',ubec:'Accessory power',sik:'Telemetry radio',cubeid:'Remote ID',ruko:'Remote ID beacon',gpsmast:'GPS mount'})[a.id] || GUIDE[a.id]?.name || 'Accessory'), h('small',{class:'part-help'},a.name)] : a.name), conf(a.conf), h('span', { class: 'm' }, `${a.mass_g} g`), h('button', { class: 'why mini', title: 'What does this do?', onclick: (e) => { e.preventDefault(); ctx.openGuide(a.id); } }, 'ⓘ'))),
       h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));
     const p = b.payload;
     el.push(h('div', { class: 'sec' }, head(ctx, 'Payload', 'payload'),
@@ -194,13 +208,11 @@ export function renderLeft(ctx, tab) {
 }
 
 // Choose the first adapter compatible with motor, prop blade count/size and blade screw.
+export const compatibleAdapter=b=>Object.values(ADAPTERS).find(x=>!incompat('adapter',x.id,b).length);
 export function autoAdapter(B, force = false) {
-  const p = PROPS[B.propId];
-  const cur = ADAPTERS[B.adapterId];
-  const ok = (a) => a.blades === p.blades && p.d >= a.propRange[0] && p.d <= a.propRange[1] && a.screw === B.bladeScrew && (!a.motors || a.motors.includes(B.motorId));
-  if (!force && cur && ok(cur)) return;
-  const pick = Object.values(ADAPTERS).find(ok) || Object.values(ADAPTERS).find((a) => a.blades === p.blades && p.d >= a.propRange[0] && p.d <= a.propRange[1]);
-  if (pick) B.adapterId = pick.id;
+  if (!force && ADAPTERS[B.adapterId] && !incompat('adapter',B.adapterId,B).length) return;
+  const pick=compatibleAdapter(B);
+  if(pick) B.adapterId=pick.id;
 }
 
 export function presetOptions() { return Object.entries(PRESETS).map(([k, p]) => ({ value: k, label: p.name })); }

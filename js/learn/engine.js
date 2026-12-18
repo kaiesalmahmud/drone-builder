@@ -1,9 +1,10 @@
 // Trade-off engine: "what if I swap this part?" comparisons, one-click fixes for checks, and the
 // mission-driven design assistant that searches the parts catalog.
 import { FRAMES, LAYOUTS, MOTORS, PROPS, ESCS, PDBS, AVIONICS } from '../data/components.js';
+import { targetsFor } from '../data/purposes.js';
 import { getTables, tablesFor } from '../physics/propulsion.js';
 import { fullAnalysis, metricsOf } from '../pipeline.js';
-import { autoAdapter } from '../ui/panels.js';
+import { autoAdapter, compatibleAdapter } from '../ui/panels.js';
 
 const clone = (b) => { const c = structuredClone({ ...b, printed: [] }); c.printed = b.printed; return c; };
 
@@ -32,7 +33,7 @@ export function compareSlot(build, slot) {
 
 // --------------------------------------------------------------- one-click fixes
 export const AUTOFIX = {
-  adapter: { label: 'Use compatible adapter', run: (B) => autoAdapter(B, true) },
+  adapter: { label: 'Use compatible adapter', when: a=>!!compatibleAdapter(a.build), run: (B) => autoAdapter(B, true) },
   esc: {
     label: 'Pick right-sized ESC',
     run: (B, a) => {
@@ -63,6 +64,8 @@ export const AUTOFIX = {
 // --------------------------------------------------------------- design assistant
 // mission: { payload_g, endurance_min, redundancy: 'any'|'motorout', maxSize_mm }
 export async function suggestBuilds(mission, base, onProgress = () => {}, rankInventory = null) {
+  const goal = {...base.mission,...mission};
+  const {tw:[minLift],hover:[hoverPct]}=targetsFor({mission:goal});
   const T = getTables(), combos = [];
   for (const f of Object.values(FRAMES)) {
     if (f.id === 'custom') continue;
@@ -82,7 +85,7 @@ export async function suggestBuilds(mission, base, onProgress = () => {}, rankIn
       for (const cap of caps) {
         if (packs === 2 && cap < 12000) continue;
         const b = structuredClone({ ...base, printed: [] });
-        Object.assign(b, { frameId: f.id, motorId: t.motor, propId: t.prop, bladeScrew: PROPS[t.prop].d <= 12.5 ? 'M3' : 'M4', hexPattern: 'PNPNPN', pdb: 'kore', escId: 'KDE-UAS95HVC' });
+        Object.assign(b, { mission:goal, frameId: f.id, motorId: t.motor, propId: t.prop, bladeScrew: PROPS[t.prop].d <= 12.5 ? 'M3' : 'M4', hexPattern: 'PNPNPN', pdb: 'kore', escId: 'KDE-UAS95HVC' });
         b.battery = { ...b.battery, chem: 'lipo', cells: t.cells, capacity: cap, packs, mass_g_override: null, cRating: 25 };
         b.payload = { ...b.payload, mass_g: mission.payload_g, offset: [0, b.payload.offset[1], 0] };
         autoAdapter(b, true);
@@ -95,7 +98,7 @@ export async function suggestBuilds(mission, base, onProgress = () => {}, rankIn
         const m = metricsOf(res);
         const blocking = m.fails;
         // heavier packs only make hover throttle, T/W and MTOW worse: stop this sweep once they fail
-        if (m.tw < 1.8 || m.hover > 0.65 || blocking.some((c) => c.id === 'mtow')) break;
+        if (m.tw < minLift || m.hover*100 > hoverPct || blocking.some((c) => c.id === 'mtow')) break;
         if (!blocking.length) out.push({ b, m });
       }
     }
@@ -106,7 +109,7 @@ export async function suggestBuilds(mission, base, onProgress = () => {}, rankIn
   for (const [i, c] of out.entries()) {
     const res = fullAnalysis(c.b);
     c.m = metricsOf(res);
-    if (!c.m.fails.length && res.wiring && c.m.tw >= 1.8 && c.m.hover <= 0.65
+    if (!c.m.fails.length && res.wiring && c.m.tw >= minLift && c.m.hover*100 <= hoverPct
         && (mission.redundancy !== 'motorout' || c.m.survivable === c.m.n)) {
       if (rankInventory) c.stock = rankInventory(res);
       pool.push(c);

@@ -4,7 +4,7 @@
 
 ## Try the workshop
 
-Choose **Start with the basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore all tools → Workshop** or choose **Workshop** above the 3D view.
+Choose **Start with the basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore independently → Practice** or choose **Practice** above the 3D view.
 
 1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections.
 2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.
@@ -20,7 +20,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 
 ## What it does
 
-**Simple view** uses everyday names for key numbers, shows blocking issues first and explains each part before listing specifications. Tap or hover over technical terms for definitions. **Show all tools** opens the full designer.
+**Simple view** uses everyday names for key numbers, shows blocking issues first and explains each part before listing specifications. Tap or hover over technical terms for definitions. **Advanced controls** opens the full designer. Simple view disables conflicting picker options. Switch to Advanced controls to inspect a conflicting combination. In either view, tap a part and choose **Edit in Design** to reach its settings.
 
 **Build guide.** The top bar reads **Learn → Design → Build → Fly**. **Build** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
 
@@ -49,12 +49,12 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 
 ### Choosing parts and comparing results
 
-* **✦ Guided design** (top bar and start screen): four steps beside the live 3D view: purpose, size and payload, goals, then pick a suggested build. It ends in the full editor.
+* **✦ Design assistant** (top bar and start screen): four steps beside the live 3D view: purpose, size and payload, goals, then pick a suggested build. Choose a result to practice assembly, open the simulator, read the build guide or edit parts.
 * **What it's for** (general, camera, mapping, heavy lift, sport) sets the pass/caution targets for hover throttle and thrust-to-weight. See `js/data/purposes.js`.
 * **"How?" panel:** click any number for a plain explanation, the calculation with your live values, what changes it, and buttons for the chart, the control ("Change it") and the lesson.
 * **Compatible-parts filter:** part pickers hide props, ESCs and adapters that would break the build, and flag frames and motors with the reason. "Show" reveals everything. See `js/compat.js`.
 * **Fly mode:** assist levels Beginner (Loiter), Intermediate (AltHold) and Manual (Stabilize), with Beginner as the default. Gamepad buttons: A arm, B reset, X fail a motor, Y camera, Start pause. Advanced options are folded under "More".
-* **Responsive layout:** below 1280 px the results become a slide-in panel (the "Results" button shows a status dot). Below 840 px the parts panel slides in too and the chart drawer is hidden.
+* **Responsive layout:** below 1280 px the results become a slide-in panel (the "Results" button shows a status dot). At 919 px or less, parts, results and charts open in a separate panel.
 
 ### Learning through flight
 
@@ -94,7 +94,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 | **Printed parts** | Parametric generators: GPS mast, arm-tube clamp, payload plate, battery tray, landing feet, prop guards and sensor box. You can also import your own STL. Material (PLA/PETG/ASA/PA-CF/PA12/TPU…), infill, perimeters and print orientation set the mass (shell + infill model) and the strength checks (HDT, cantilever bending and natural frequency vs rotor and blade-pass frequency, clamp preload and slip, plate bending, foot compression). Exports 3MF and STL. |
 | **Checks** | About 30 rules: KDE ratings at full charge, ESC voltage and current, Kore/PM07 limits, adapter screw size and blade fit, unsupported motor+prop pairings, prop tip clearance, tip Mach, MTOW, T/W and hover throttle, CG offset, motor-out controllability (Du et al. ACAI), Remote ID and other avionics. Each rule links its source. |
 | **Charts** | Thrust and current vs throttle, with KDE dyno points overlaid. Efficiency. Thevenin 1-RC battery discharge. Mass breakdown and inertia. Motor-out authority. Physics model vs KDE validation. |
-| **Fly** | 1 kHz rigid-body sim using the same propulsion and battery models. ArduPilot-style Stabilize, AltHold and Loiter cascade. Motor lag from rotor inertia. Ground effect, wind and gusts. Motor-failure injection with mixer reconfiguration. HUD and attitude indicator. Keyboard, gamepad or Taranis X9D+ over USB (axis mapping UI). Telemetry CSV. |
+| **Simulator** | 1 kHz rigid-body sim using the same propulsion and battery models. ArduPilot-style Stabilize, AltHold and Loiter cascade. Motor lag from rotor inertia. Ground effect, wind and gusts. Motor-failure injection with mixer reconfiguration. HUD and attitude indicator. Keyboard, gamepad or Taranis X9D+ over USB (axis mapping UI). Telemetry CSV. |
 | **Analyze** | Sweeps every KDE-tested motor/prop/voltage against a range of battery sizes on the current airframe and ranks by endurance, T/W, g/W or payload. Pin builds to compare them side by side. |
 | **Export** | BOM CSV, ArduPilot `.param` suggestions (FRAME_CLASS/TYPE, MOT_THST_EXPO fitted to the KDE curve, MOT_THST_HOVER, SPIN_MAX current cap, battery limits, harmonic notch at hover RPM), HTML design report, build JSON (with STL meshes embedded), PNG. |
 

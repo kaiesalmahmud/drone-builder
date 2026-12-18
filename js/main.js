@@ -161,15 +161,16 @@ function renderChartTabs() { drawer?.tabs(); }
 
 // ---------------------------------------------------------------- simple view
 // Simple view (default for new visitors): plain labels, only real problems, no chart drawer, no Analyze
-// mode, part labels on. "Show all tools" turns everything back on; the choice is remembered.
+// mode, part labels on. "Advanced controls" turns everything back on; the choice is remembered.
 const SIMPLE_HIDDEN_TABS = ['printed', 'env'];
 function setSimple(on, { initial = false } = {}) {
   const first = localStorage.getItem('ldb.simple') == null;
+  simpleChart = false;
   state.simple = on; localStorage.setItem('ldb.simple', on ? '1' : '0');
   if (on && (!initial || first)) Object.assign(state.toggles, { cg: false, thrust: false, labels: true });
   document.body.classList.toggle('simple', on);
-  const mi = $('#actSimple'); if (mi) mi.textContent = on ? '⊞ Show all tools' : '◻ Simple view';
-  const b = $('#btnSimple'); if (b) { b.textContent = on ? 'Show all tools' : 'Simple view'; b.title = on ? 'Show every panel, number and chart' : 'Hide the advanced panels: plain labels and only real problems'; b.classList.toggle('on', !on); }
+  const mi = $('#actSimple'); if (mi) mi.textContent = on ? '⊞ Advanced controls' : '◻ Simple view';
+  const b = $('#btnSimple'); if (b) { b.textContent = on ? 'Advanced controls' : 'Simple view'; b.title = on ? 'Show every panel, number and chart' : 'Hide the advanced panels: plain labels and only real problems'; b.classList.toggle('on', !on); }
   if (initial) return;
   if (on && state.mode === 'analyze') { setMode('build'); return; }
   applyToggles(); applyDrawer(); renderLeftPanel(); renderMetrics(); renderChecks(); setTimeout(() => stage.resize(), 30);
@@ -186,9 +187,9 @@ function renderLeftPanel() {
   if (state.mode === 'learn') { tabs.classList.add('hidden'); body.append(...renderCourse(ctx)); return; }
   if (state.mode === 'assemble') { tabs.classList.add('hidden'); body.append(...renderAssemble(ctx)); return; }
   tabs.classList.remove('hidden'); tabs.classList.add('icontabs');
-  const tabList = LEFT_TABS.filter((t) => !state.simple || !SIMPLE_HIDDEN_TABS.includes(t.id));
+  const tabList = LEFT_TABS.filter((t) => !state.simple || !SIMPLE_HIDDEN_TABS.includes(t.id) || t.id === GUIDE[ctx.ui.focusPart]?.tab);
   if (!tabList.some((t) => t.id === state.leftTab)) state.leftTab = tabList[0].id;
-  for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; closeGuide(); renderLeftPanel(); } }, h('span', { class: 'ti' }, t.icon), h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
+  for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; ctx.ui.focusPart=null; closeGuide(); renderLeftPanel(); } }, h('span', { class: 'ti' }, t.icon), h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
   body.append(...renderLeft(ctx, state.leftTab));
 }
 
@@ -329,6 +330,7 @@ function flightPanel() {
     h('div', { id: 'axisLive', class: 'kbd', style: 'font-size:11px;margin-top:6px;color:#8b97a9' }));
   adv.push(mapUI);
   adv.push(h('div', { class: 'sec' }, h('h4', {}, 'Telemetry'), h('button', { onclick: () => download(`${state.build.name || 'flight'}-telemetry.csv`, f.logCSV(), 'text/csv') }, 'Download log (.csv, 20 Hz)')));
+  el.push(h('details',{class:'more-opts flight-events'},h('summary',{},'Flight events'),h('div',{id:'flLog'},h('div',{class:'k'},'Recent events'))));
   el.push(h('div', { class: 'sec keys' }, h('h4', {}, input.pad() ? '🎮 Gamepad: A arm · B reset · X fail a motor · Y camera' : 'Keys (Mode 2)'),
     h('div', { html: '<kbd>Space</kbd> arm · <kbd>W</kbd>/<kbd>S</kbd> throttle/climb · <kbd>A</kbd>/<kbd>D</kbd> yaw<br><kbd>↑</kbd>/<kbd>↓</kbd> pitch · <kbd>←</kbd>/<kbd>→</kbd> roll · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> modes<br><kbd>C</kbd> camera · <kbd>F</kbd> fail random motor · <kbd>R</kbd> reset · <kbd>P</kbd> pause · <kbd>M</kbd> sound' })));
   el.push(h('details', { class: 'more-opts' }, h('summary', {}, 'More: wind, motor failures, controller mapping, telemetry'), ...adv));
@@ -388,7 +390,7 @@ function updateHud(f, inp) {
   const sat = f.armed && f.sat ? '<div class="bad">THRUST LIMIT</div>' : '';
   const sticks = document.body.classList.contains('touchfly');
   $('#demoHover').hidden = !ctx.state.simple || !!drill || flight_.mode !== 'loiter' || f.crashed || alt > 0.25 || demoUntil > 0 || !!$('#predict') || !!ctx.metrics.fails.length;
-  const first = demoUntil ? 'Climbing to hover · move a control to take over' : !f.armed ? (sticks ? 'Tap Arm to start the motors' : 'Press Space to start the motors')
+  const first = !$('#demoHover').hidden ? 'Start here for automatic takeoff' : demoUntil ? 'Climbing to hover · move a control to take over' : !f.armed ? (sticks ? 'Tap Arm to start the motors' : 'Press Space to start the motors')
     : flight_.mode !== 'loiter' ? ''
     : alt < 0.4 ? (sticks ? 'Push the left stick up to lift off' : 'Hold W to lift off')
     : alt < 2 && f.vel[1] > 0.2 ? (sticks ? 'Centre the stick to hover' : 'Release W to hover')
@@ -402,7 +404,7 @@ function updateHud(f, inp) {
 }
 function renderFlightTelemetry() {
   const el = $('#metrics'); el.innerHTML = ''; $('#checks').innerHTML = ''; $('#checkSummary').innerHTML = ''; $('#checkFilter').innerHTML = '';
-  el.append(h('div', { class: 'metric wide', id: 'flLog' }, h('div', { class: 'k' }, 'Events')));
+  // The flight panel owns the log so the simulator can use the full view.
 }
 function flightFrame(dt) {
   const f = flight; if (!f) return;
@@ -468,11 +470,14 @@ function flightFrame(dt) {
 // ---------------------------------------------------------------- modes
 const drawerPref = (() => { try { return JSON.parse(localStorage.getItem('ldb.drawer')) || {}; } catch { return {}; } })();
 const DRAWER_DEFAULT = { build: false, learn: true, analyze: true, assemble: false };
-function applyDrawer() { const open = state.mode !== 'fly' && (drawerPref[state.mode] ?? DRAWER_DEFAULT[state.mode]); document.body.classList.toggle('drawer-min', !open); }
+let simpleChart = false;
+function applyDrawer() { const open = state.mode !== 'fly' && (state.simple && state.mode!=='learn' ? simpleChart : (drawerPref[state.mode] ?? DRAWER_DEFAULT[state.mode])); document.body.classList.toggle('drawer-min', !open); }
 ctx.toggleDrawer = (open) => {
   if (narrow()) { ctx.sheet(open ?? !document.body.classList.contains('show-drawer') ? 'drawer' : null); return; }
   const now = !document.body.classList.contains('drawer-min'), want = open ?? !now;
-  drawerPref[state.mode] = want; localStorage.setItem('ldb.drawer', JSON.stringify(drawerPref)); applyDrawer();
+  if(state.simple && state.mode!=='learn') simpleChart=want;
+  else {drawerPref[state.mode] = want; localStorage.setItem('ldb.drawer', JSON.stringify(drawerPref));}
+  applyDrawer();
   setTimeout(() => { stage.resize(); renderChartTabs(); renderChart(); }, 220);
 };
 const narrow = () => matchMedia('(max-width: 919px)').matches;
@@ -487,6 +492,7 @@ function setMode(m) {
   if (basicsActive()) closeBasics();
   if (m !== 'build') closeGuided();
   if (m !== state.mode) { closeInspector(); closeResults(); }
+  if(state.mode!==m) simpleChart=false;
   state.mode = m; applyDrawer();
   document.body.classList.toggle('fly', m === 'fly'); document.body.classList.toggle('learn', m === 'learn'); document.body.classList.toggle('assemble', m === 'assemble'); document.querySelector('.checkhead').classList.toggle('hidden', m === 'fly');
   closeGuide();
@@ -494,7 +500,12 @@ function setMode(m) {
   $('#viewTools').classList.toggle('hidden', m === 'fly'); $('#flightHud').classList.toggle('hidden', m !== 'fly');
   input.touch.show(m === 'fly' && (narrow() || matchMedia('(pointer: coarse)').matches || input.touch.active));
   stage.setMode(m === 'fly' ? 'fly' : 'build');
-  if (m === 'fly') { enterFly(); maybePredict(ctx); }
+  if (m === 'fly') {
+    enterFly();
+    const firstHover = state.simple && !localStorage.getItem('ldb.simVisited') && !ctx.metrics.fails.length;
+    if(firstHover) localStorage.setItem('ldb.simVisited','1');
+    else if(!ctx.metrics.fails.length) maybePredict(ctx);
+  }
   else { closePredict(); crashRec.clear(); endDrill(); sound.silence(); wash?.clear(); stage.controls.enabled = true; if (model) stage.frameObject(model.group); }
   if (narrow()) ctx.sheet(m === 'learn' || m === 'assemble' ? 'left' : null);
   if (m === 'learn') ctx.onLesson(currentLesson()); else if (m === 'assemble') ctx.onAssembleStep(); else { if (state.explode && ['learn', 'assemble'].includes(document.body.dataset.prevMode)) { state.explode = 0; $('#explode').value = 0; model?.setExplode(0); } ctx.highlight(null); if (state.chartTab === 'anatomy') state.chartTab = 'thrust'; }
@@ -569,7 +580,16 @@ function wireTopbar() {
   $('#btnViewMore').onclick = (e) => { e.stopPropagation(); vm.classList.toggle('open'); };
   document.addEventListener('click', (e) => { if (!e.target.closest('.viewmore')) vm.classList.remove('open'); });
   $('#navHint button').onclick = () => hideNavHint();
-  $('#canvasHost').addEventListener('pointerdown', () => setTimeout(hideNavHint, 1500), { once: true });
+  const host=$('#canvasHost');
+  let origin;
+  host.addEventListener('pointerdown',e=>{origin=[e.clientX,e.clientY];});
+  host.addEventListener('pointermove',e=>{
+    if(origin && e.buttons && Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>8){
+      origin=null; hideNavHint();
+    }
+  });
+  for(const event of ['pointerup','pointercancel'])host.addEventListener(event,()=>{origin=null;});
+  host.addEventListener('wheel',hideNavHint,{once:true,passive:true});
   $('#actWiring').onclick = () => openWiringSheet(ctx);
   $('#actGuide').onclick = () => ctx.goAssemble();
   $('#btnGuided').onclick = () => openGuided(ctx);
@@ -653,8 +673,25 @@ ctx.workshop = (tab, slot) => openWorkshop(ctx, tab, slot);
 ctx.goMode = (m) => setMode(m);
 ctx.goLessonById = (id) => { const k = LESSONS.findIndex((l) => l.id === id); if (k < 0) return; setMode('learn'); goLesson(ctx, k); };
 ctx.goBuild = (tab) => { state.leftTab = tab; setMode('build'); };
-ctx.focusSlot = (slot) => { if (narrow()) ctx.sheet('left'); const g = GUIDE[slot]; if (g?.tab) state.leftTab = g.tab; if (state.mode !== 'build') setMode('build'); else renderLeftPanel(); ctx.highlight([slot]); toast(`Showing ${g?.name || slot}`); };
+ctx.focusSlot = (slot) => {
+  const g = GUIDE[slot];
+  closeGuide(); closeGuided();
+  ctx.ui.focusPart=slot;
+  if(g?.tab) state.leftTab=g.tab;
+  if(state.mode!=='build') setMode('build'); else renderLeftPanel();
+  if(narrow()) ctx.sheet('left');
+  ctx.highlight([slot]);
+  const target = $('#leftBody label[data-part="'+slot+'"]') || $('#leftBody [data-part="'+slot+'"]')?.closest('.sec') || (g?.tab === 'airframe' ? $('#leftBody .sec') : null);
+  if(target){
+    target.classList.add('edit-target');
+    requestAnimationFrame(()=>{
+      target.scrollIntoView({block:'nearest'});
+      target.querySelector('select,input')?.focus({preventScroll:true});
+    });
+  }
+};
 ctx.applyBuild = (b, label, opts = {}) => {
+  ctx.ui.focusPart=null; closeInspector();
   ctx.baseline = ctx.metrics;
   if (!opts.practice) { history.past.push(snapshot()); history.future = []; }
   loadBuildObject(structuredClone({ ...b, printed: [] })); state.build.printed = b.printed || [];
@@ -804,15 +841,15 @@ function showWelcome() {
   const action = !step ? 'Design your own drone' : building ? 'Continue · '+stops.find(s=>s[0]===step)[1] : started ? 'Continue the basics' : 'Start with the basics';
   const more = [
     ['◎', 'Drone basics', 'replay the tour', () => ctx.openBasics({restart:true})],
-    ['◇', 'Practice', 'build a sample drone', () => ctx.workshop('Journey',step || 'frame')],
-    ['✦', 'Workshop', 'build in 3D', () => ctx.workshop()],
-    ['🎓', 'Course', `${LESSONS.length} lessons`, course],
-    ['✦', 'Guided design', '4 questions', () => openGuided(ctx)],
+    ['◇', 'Guided practice', 'sample quadcopter', () => ctx.workshop('Journey',step || 'frame')],
+    ['✦', 'Practice', 'use your design', () => ctx.workshop()],
+    ['🎓', 'Lessons', `${LESSONS.length} lessons`, course],
+    ['✦', 'Design assistant', '4 questions', () => openGuided(ctx)],
     ['🛠', 'Designer', 'every part and number', () => { setMode('build'); if (state.simple) setSimple(false); }],
     ['🔧', 'Build guide', 'parts to first flight', () => ctx.goAssemble()],
     ['🏁', 'Missions', 'design challenges', () => openMissions(ctx)],
     ['▦', 'Examples', 'drones to explore', () => openGallery(ctx)],
-    ['✈', 'Flight simulator', 'practice flying', () => setMode('fly')],
+    ['✈', 'Simulator', 'practice flying', () => setMode('fly')],
   ];
   w.append(h('div', { class: 'wl wl-simple' },
     h('div',{class:'wl-hero'},
@@ -820,10 +857,10 @@ function showWelcome() {
       h('div',{class:'wl-kicker'},'Drone Builder'),
       h('h1',{},!step?'Ready to design?':building||started?'Pick up where you left off':'Build a drone in 3D'),
       h('p',{},!step?'You’ve landed the practice drone. Choose parts for your own design.':'Explore the parts and try a flight. No equipment needed.')),
-    h('ol',{class:'wl-path','aria-label':'Learning path'},...['Basics','Build','Setup','Fly'].map((label,i)=>
+    h('ol',{class:'wl-path','aria-label':'Learning path'},...['Basics','Practice','Setup','Fly'].map((label,i)=>
       h('li',{class:i<stageIndex?'past':i===stageIndex?'now':'','aria-current':i===stageIndex?'step':null},h('b',{},i<stageIndex?'✓':i+1),label))),
     h('button',{class:'wl-go',onclick:start},action+' →'),
-    h('details',{class:'wl-explore'},h('summary',{},'Explore all tools'),
+    h('details',{class:'wl-explore'},h('summary',{},'Explore independently'),
       h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub))))),
     h('div', { class: 'wl-foot' }, h('button', { class: 'linkbtn', onclick: () => { close(); openAbout(ctx); } }, 'About · privacy · credits'), h('span', {}, 'Estimates only: verify on the bench before flying.')),
     h('button', { class: 'wl-close', onclick: close }, 'Close ✕')));
