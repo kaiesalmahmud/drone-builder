@@ -3,7 +3,10 @@
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const wait=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const check=(ok,msg)=>{if(!ok) throw Error((q('.journey nav select')?.value||'start')+' '+msg)};
-  const tap=s=>{const e=typeof s==='string'?q(s):s; check(e && !e.disabled,'Missing '+s+' '+q('.rc-hint')?.textContent);e.click()};
+  const tap=s=>{const e=typeof s==='string'?q(s):s; check(e && !e.disabled,'Missing '+s+' '+q('.rc-hint')?.textContent);e.scrollIntoView({block:'nearest',behavior:'instant'});
+    const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+    check(e.contains(document.elementFromPoint(x,y)),'Blocked '+e.textContent+' at '+[x,y]);
+    e.click()};
   const saved=()=>JSON.parse(localStorage.getItem('ldb.firstDrone.v1'));
   for(let i=0;i<150 && !window.__ldb;i++)await new Promise(resolve=>setTimeout(resolve,100));
   const original=JSON.stringify(window.__ldb.state.build);
@@ -25,6 +28,9 @@
   await geometry();
   const slider=q('.j-readout input');
   slider.value=58; slider.oninput();
+  slider.value=90;slider.oninput();
+  slider.value=58;slider.oninput();
+  check(q('.ws-notice').textContent.includes('Balanced'),'stale lift feedback');
   await next();
   for(const b of ['Battery','Motor','Frame'])tap(all('.ws-pills button').find(e=>e.textContent===b));
   await next();
@@ -38,8 +44,8 @@
       const buttons=all('.j-choices button');
       tap(buttons[0]);
       if(!buttons[0].disabled)tap(buttons[1]);
-      if(!q('.ws-pane .primary'))break;
-      tap('.ws-pane .primary');
+      if(!q('.journey footer .j-continue'))break;
+      tap('.journey footer .j-continue');
     }
   };
   solve();await next();
@@ -48,12 +54,14 @@
   for(let i=0;i<2;i++){
     solve();
     await geometry();
-    for(let n=0;n<24 && q('.ws-target');n++)tap('.ws-target');
+    for(let n=0;n<24 && q('.ws-target');n++){await wait();tap('.ws-target');}
     await next();
   }
   for(let i=0;i<30 && q('.ws-sockets');i++){
+    await wait();
+    if(innerHeight>=800)check(all('.ws-sockets button').at(-1).getBoundingClientRect().bottom<=q('.journey footer').getBoundingClientRect().top,'sockets below fold');
     for(const b of all('.ws-sockets button')){tap(b);if(b.disabled)break;}
-    tap('.ws-result .primary');
+    tap('.journey footer .j-continue');
   }
   await next();
   solve();await next();

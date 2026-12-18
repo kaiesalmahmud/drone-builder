@@ -56,8 +56,8 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
     const select = h('select', { 'aria-label':'Change to', onchange: () => { preview(); results.replaceChildren(); } }, ...variants.map((v,i) => option(v.label,i)));
     const predict = h('div', { class:'ws-pills' }, ...['Longer','Shorter','About the same','Show me'].map(label => button(label, () => run(label))));
     const from = slot?.options(base).find(o => o.key === slot.current(base))?.label;
-    area.replaceChildren(note(from ? 'Current choice · '+from+'  →  Try another option below.' : balance ? 'Start with a centred '+start.payload.mass_g+' g payload.' : 'Change one thing on your current drone.'), select,
-      note(k === 'wind' ? 'How will the still-air estimate change?' : 'Predict the hover time.'), predict, results);
+    area.replaceChildren(note(practice && !from && !balance ? 'Pick a change to try on the practice drone.' : from ? 'Current choice · '+from+'  →  Try another option below.' : balance ? 'Start with a centred '+start.payload.mass_g+' g payload.' : 'Change one thing on your current drone.'), select,
+      note(k === 'wind' ? 'How will the still-air estimate change?' : 'How long will it hover compared with before?'), predict, results);
     function run(guess) {
       const b = copy(start); variants[select.value].apply(b);
       if (k === 'capacity') b.battery.mass_g_override = null;
@@ -66,21 +66,23 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
       const air = x => x.tw < 1 || x.hover >= 1 ? 0 : x.endurance;
       const diff = air(m)-air(a);
       const answer = Math.abs(diff)<0.1 ? 'About the same' : diff > 0 ? 'Longer' : 'Shorter';
+      const more = (...rows)=>practice?[h('details',{},h('summary',{},'See all estimates and checks'),...rows)]:rows;
       results.replaceChildren(h('h2', {}, (answer === guess ? '✓ You got it! ' : '')+answer),
         note(choices[k][1]), h('small', {}, 'GREY · BEFORE     /     MINT · AFTER'),
         metric('Estimated hover',air(a),air(m),' min'), metric('Weight',a.auw,m.auw,' kg',2),
-        metric('Peak hover throttle',a.hover*100,m.hover*100,'%',0),
+        ...more(metric('Peak hover throttle',a.hover*100,m.hover*100,'%',0),
         metric('Lift vs weight',a.tw,m.tw,'×',2), metric('Estimated cost',a.cost,m.cost,' USD',0),
         metric('Balance offset',a.cg,m.cg,' mm'),
         ...(k==='frame' ? [h('div',{class:'ws-row'},h('b',{},'What if one motor stops?'),
           note('Full control in the model · '+a.survivable+' of '+a.n+' failures before, '+m.survivable+' of '+m.n+' after.'),
           note('Each test removes a different motor. Extra arms alone cannot guarantee a safe landing.'))] : []),
-        ...m.fails.map(c => h('p',{class:'ws-error'},'✕ '+c.title)), ...m.warns.map(c => note('△ '+c.title)),
+        ...m.fails.map(c => h('p',{class:'ws-error'},'✕ '+c.title)), ...m.warns.map(c => note('△ '+c.title))),
         ...(practice ? [button('Try another prediction',setup)] : [note('Preview only. Discard to return to your original.'),
         button(k === 'wind' ? 'Apply and fly →' : 'Keep this change', () => close(() => {
           ctx.applyBuild(b, choices[k][0]); ctx.goMode(k === 'wind' ? 'fly' : 'build');
         }), 'primary'), button('Discard preview', setup), button('Explore my parts →', () => show('My parts'))]));
       practice?.(answer);
+      if(practice && m.fails.length) results.prepend(note('⚠ This combination failed '+m.fails.length+' design checks.'));
       results.scrollIntoView({block:'start'});
       if (guess === answer) reward('Prediction pro');
     }

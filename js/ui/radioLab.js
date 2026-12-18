@@ -104,7 +104,8 @@ export function openRadioLab(onComplete) {
       el('div','gimbals',sticks[0].box,el('div','grille','▰','▰','▰'),sticks[1].box)),
     el('div','legend','Drag or tap either stick · Throttle stays where you leave it'));
   const restart=btn('Restart',reset);
-  const close=btn('Back to setup',()=>dialog.close());
+  const backLabel=typeof onComplete==='function'?'Back to journey':'Back to setup';
+  const close=btn(backLabel,()=>dialog.close());
   const coach=el('div','coach',hint,action);
   dialog.append(el('div','head',h('strong',{},'Radio practice'),restart,close),track,
     el('div','desk',monitor,tx),coach,
@@ -133,8 +134,8 @@ export function openRadioLab(onComplete) {
   function missing(){
     const i=values.findIndex((_,j)=>low[j]>-.98 || high[j]<.98);
     if(i<0)return '';
-    if(i===4)return 'Slide the CH5 mode switch between A and C.';
-    if(i===5)return 'Flip AUX to record the last switch endpoint.';
+    if(i===4)return 'Tap A and C on the CH5 switch.';
+    if(i===5)return 'Tap AUX to record its other position.';
     const side=axes(0).includes(i)?0:1;
     const dir=axes(side)[0]===i ? ['left','right'] : ['down','up'];
     const arrow=dir[low[i]>-.98?0:1];
@@ -144,8 +145,9 @@ export function openRadioLab(onComplete) {
   }
   function advance(){
     if(action.disabled)return;
-    if(state.phase===5){dialog.close();if(typeof onComplete==='function')onComplete();return;}
+    if(state.phase===5){dialog.close();return;}
     state.phase++;
+    if(state.phase===5 && typeof onComplete==='function')onComplete();
     if(state.phase===1){low.push(...values);high.push(...values);}
     if(state.phase===4)verified.add(modeIndex());
     update();
@@ -184,7 +186,7 @@ export function openRadioLab(onComplete) {
     });
     for(const stick of sticks)stick.cue.textContent='';
     let message='',ready=true;
-    if(!p)message='Pick a layout and press Calibrate Radio. This example starts with a paired receiver.';
+    if(!p)message='Keep Mode 2 to start. Tap Calibrate Radio.';
     if(p===1){
       const next=missing();
       ready=!next;
@@ -205,7 +207,7 @@ export function openRadioLab(onComplete) {
     }
     if(p===5)message='✓ Six channels calibrated and three modes verified in practice. Real hardware still needs its own checks.';
     if(hint.textContent!==message)hint.textContent=message;
-    action.textContent=['Calibrate Radio','Done','OK','Save modes','Finish','Back to setup'][p];
+    action.textContent=['Calibrate Radio','Done','OK','Save modes','Finish',backLabel][p];
     action.disabled=!ready;
   }
   reset();

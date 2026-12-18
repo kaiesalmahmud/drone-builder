@@ -45,14 +45,20 @@ export function startJourney(api) {
     if(again && ['frame','install','wire'].includes(key)) api.restart(key);
     render(again);
   }
+  function continueWith(label,run){
+    const action=button(label,run,'primary j-continue');
+    next.replaceWith(action);
+    next=action;
+  }
   function finish(message){
     if(next.dataset.ready) return;
     if(!state.done.includes(id)) state.done.push(id);
-    delete state.rounds[id];
+    if(!['frame','install'].includes(id)) delete state.rounds[id];
     save();
+    next.disabled=false;
     next.className='primary';
     next.dataset.ready='yes';
-    next.textContent=index===stops.length-1?'Finish →':'Next →';
+    next.textContent=index===stops.length-1?(state.done.length===stops.length?'Finish →':'Fill gaps →'):'Next →';
     say('★ '+(message || 'Step complete!'));
   }
   function advance(){
@@ -63,7 +69,8 @@ export function startJourney(api) {
       return go(missing[0]);
     }
     resetStep();
-    pane.replaceChildren(h('small',{},'★ 14 / 14 COMPLETE'),h('h1',{},'You built your first drone!'),
+    pane.removeAttribute('data-step');
+    pane.replaceChildren(h('small',{},'★ 14 / 14 COMPLETE'),h('h1',{class:'j-award'},'You built your first drone!'),
       note('You matched the wires, calibrated a virtual controller and landed. Your own design and real build checklist are unchanged.'),
       button('Fly my own design →',api.graduate,'primary'),button('Practice another repair',()=>go('repair',true)));
     say('★ Practice complete');
@@ -75,14 +82,14 @@ export function startJourney(api) {
     resetStep();
     id=state.current;
     index=stops.findIndex(s=>s[0]===id);
-    const [,title,goal,why]=stops[index];
+    const [,title,,why]=stops[index];
     save();
     const back=button('← Back',()=>go(stops[index-1][0]));
     back.disabled=!index;
     next=button(state.done.includes(id)?'Next →':'Skip →',advance,'j-skip');
     foot.replaceChildren(back,button('↻ Retry',()=>go(id,true)),next);
+    pane.dataset.step=id;
     pane.replaceChildren(h('small',{},saved,' · STEP '+(index+1)),h('h1',{},title));
-    if(!['frame','install','wire','lift'].includes(id)) pane.append(note(goal+'.'));
     const hideProps=()=>groups.get('prop').forEach(o=>o.visible=false);
     if(['planner','radio','sensors','bench'].includes(id)) hideProps();
     switch(id){
@@ -94,9 +101,9 @@ export function startJourney(api) {
         rounds(practiceRounds(a)[id],()=>api.fit(first,finish,replay));
         break;
       }
-      case 'wire': api.trace(finish,replay); break;
+      case 'wire': api.trace(finish,replay,continueWith); break;
       case 'radio':
-        pane.append(note('Follow the channel bars as you move the sticks. Complete all five screens to earn this step.'),
+        pane.append(note('Move the sticks and watch the bars. Follow the yellow arrows to find each limit, then try the switches.'),
           button('🎮 Open virtual radio',()=>openRadioLab(()=>finish('Radio calibrated')),'primary'));
         break;
       case 'sensors': sensors();break;
@@ -106,7 +113,12 @@ export function startJourney(api) {
       default: rounds(practiceRounds(a)[id],finish);
     }
     pane.append(h('details',{},h('summary',{},'Why does this matter?'),note(why)));
-    if(id==='repair') next.textContent=state.done.includes(id)?'Finish →':'Review gaps';
+    if(id==='repair') {
+      if(stops.slice(0,-1).every(s=>state.done.includes(s[0])) && !state.done.includes(id)){
+        next.disabled=true;
+        next.textContent='Finish';
+      } else next.textContent=state.done.length===stops.length?'Finish →':'Fill gaps →';
+    }
     pane.scrollTop=0;
     stage.invalidate();
   }
@@ -118,27 +130,30 @@ export function startJourney(api) {
     const [slot,display,prompt,right,wrong,why]=list[i];
     if(slot) explore(slot,id==='spec');
     if(id==='tools') pane.append(toolDrawing(i));
-    if(id==='planner') say('Mission Planner · virtual setup only');
+    if(id==='planner') say('Choose a setting for the practice drone');
     draw?.(i);
-    const feedback=h('div',{role:'status'});
+    const feedback=h('div',{role:'status',class:'j-feedback'});
     const choices=h('div',{class:'j-choices'});
     const choose=answer=>{
       const ok=answer===right;
-      feedback.replaceChildren(h('b',{},ok?'✓ Exactly!':'Try again'),note(why));
+      clue.remove();
+      feedback.replaceChildren(h('b',{},ok?'✓ Correct':'Try the other option'),note(why));
+      choices.children[answers.indexOf(answer)].classList.toggle('wrong',!ok);
       if(ok){
         if(id==='tools') pane.querySelector('.j-tool').classList.add('checked');
         for(const b of choices.children) b.disabled=true;
         choices.children[answers.indexOf(right)].classList.add('on');
         if(i+1===list.length && (complete===finish || id==='repair')) complete();
-        else feedback.append(button(i+1===list.length?'Continue →':'Next check →',()=>{
+        else continueWith(i+1===list.length?'Start fitting →':'Next check →',()=>{
           state.rounds[id]=i+1; render();
-        },'primary'));
+        });
       }
       feedback.scrollIntoView({block:'nearest'});
     };
     const answers=(i+index+state.repairs.length)%2?[wrong,right]:[right,wrong];
     choices.append(...answers.map(label=>button(label,()=>choose(label))));
-    pane.append(h('div',{class:'j-readout'},h('small',{},(i+1)+' / '+list.length),h('b',{},display)),note(prompt),choices,feedback);
+    const clue=h('details',{},h('summary',{},'Need a clue?'),note(why));
+    pane.append(h('div',{class:'j-readout'},list.length>1 && h('small',{},(i+1)+' / '+list.length),h('b',{},display)),note(prompt),choices,feedback,clue);
   }
 
   function lift(){
@@ -153,13 +168,19 @@ export function startJourney(api) {
       bar.style.width=Math.min(100,ratio*50)+'%';
       model.group.position.y=-model.footY+Math.min(.14,ratio*.10);
       stage.invalidate();
-      if(balanced) finish('Balanced! Lift ≈ weight');
+      if(balanced) {
+        if(next.dataset.ready) say('★ Balanced! Lift matches weight');
+        else finish('Balanced! Lift matches weight');
+      }
       else say(ratio<1?'↓ Too little lift · slide right':'↑ Too much lift · slide left');
     }
-    pane.append(note('Slide until lift meets the white line. At 1× weight the drone can hover.'),
+    pane.append(note('Move the slider until the coloured bar reaches the white line. That’s enough lift to hover.'),
       h('div',{class:'j-readout'},read,h('div',{class:'j-balance'},bar),slider),
       button('− 1%',()=>{slider.stepDown();update();}),button('+ 1%',()=>{slider.stepUp();update();}),
-      note('Estimated at nominal battery voltage. The animation shows relative lift.'));
+      button('Show me',()=>{
+        slider.value=Array.from({length:101},(_,i)=>i).find(i=>Math.abs(forceAt(a,i).ratio-1)<.02);
+        update();
+      }));
     slider.oninput=update; update();
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       let last=performance.now();
@@ -176,10 +197,10 @@ export function startJourney(api) {
   function parts(){
     const keys=['battery','pdb','esc','motor','prop','cube','rx','here4','frame'];
     const seen=new Set(),card=h('div'),tiles=h('div',{class:'ws-pills'});
-    let selected='battery',alone=false;
+    let alone=false;
     function pick(slot,visit=true){
       if(!keys.includes(slot)) return;
-      selected=slot;
+      if(visit) pane.scrollTop=0;
       if(visit) seen.add(slot);
       explore(slot,alone);
       tiles.replaceChildren(...keys.map(k=>button((seen.has(k)?'✓ ':'')+names[k],()=>pick(k),k===slot?'on':'')));
@@ -189,8 +210,8 @@ export function startJourney(api) {
       else say('Tap three different parts · '+seen.size+' / 3');
     }
     stage.clickCb=hit=>pick(hit.info.slot);
-    pane.append(card,tiles);
-    pick(selected,false);
+    pane.append(tiles,card);
+    pick('battery',false);
   }
   function sensors(){
     const poses=[['Level',0,0],['Left side down',0,1],['Right side down',0,-1],['Nose down',-1,0],['Nose up',1,0],['Upside down',0,2]];
@@ -198,7 +219,7 @@ export function startJourney(api) {
     let i=0;
     function prompt(){
       face.textContent=i<6?'▣  '+(i+1)+' / 6 · '+poses[i][0]:'Compass · turn through three axes';
-      say(i<6?'Match the requested pose':'Rotate around each axis');
+      say(i<6?'Tap the matching pose':'Tap each turn once');
     }
     function turn(j){
       const [,x,z]=poses[j];
@@ -210,7 +231,8 @@ export function startJourney(api) {
       i++;prompt();
       if(i===6){
         let axes=0;
-        choices.replaceChildren(...['Roll','Pitch','Yaw'].map((label,k)=>button('↻ '+label,e=>{
+        face.textContent='Compass · try all three turns';
+        choices.replaceChildren(...['Roll · tilt sideways','Pitch · tip the nose','Yaw · turn left or right'].map((label,k)=>button('↻ '+label,e=>{
           model.group.rotation[['z','x','y'][k]]+=Math.PI/2;
           resize(); e.currentTarget.disabled=true;
           if(++axes===3) finish('Orientation practice complete');
@@ -218,15 +240,16 @@ export function startJourney(api) {
       }
     }
     choices.append(...[0,4,3,5,2,1].map(j=>button(poses[j][0],()=>turn(j))));
-    pane.append(face,choices,note('Hold still for each accelerometer sample. Compass calibration needs movement. On hardware, follow the live prompts.'));
+    pane.append(face,choices,note('The tilt sensor needs six still poses. The compass needs movement.'));
     prompt();
   }
   function bench(){
     const rows=motorRows(a).rows.sort((a,b)=>a.test.localeCompare(b.test));
-    const cases=rows.map(r=>['motor','Motor test '+r.test+' · '+r.place,'Looking down, which direction does the arrow show for '+r.out+'?',r.spin==='CW'?'Clockwise':'Counterclockwise',r.spin==='CW'?'Counterclockwise':'Clockwise','Test '+r.test+' selects motor '+r.n+' at the '+r.place+'. Check both its location and rotation.']);
+    const cases=rows.map(r=>[null,'Test '+r.test+' · '+r.place,'Which way does the highlighted motor turn?',r.spin==='CW'?'Clockwise':'Counterclockwise',r.spin==='CW'?'Counterclockwise':'Clockwise','Test '+r.test+' selects motor '+r.n+' at the '+r.place+'. Check both its location and rotation.']);
     rounds([...cases,...practiceRounds(a).bench],finish,i=>{
       if(i>=4) return;
       const row=rows[i];
+      api.markMotor(row.n);
       pane.append(h('div',{class:'j-motors'},...rows.map(r=>h('b',{class:r.test===row.test?'on':''},r.test===row.test?(r.spin==='CW'?'↻':'↺'):r.test))));
       say('Top view · nose ↑ · propellers off');
     });
@@ -242,7 +265,7 @@ export function startJourney(api) {
       const altitude=Math.max(0,sim.pos[1]+sim.footY);
       model.group.position.y=-model.footY+altitude*.035;
       stage.invalidate();
-      output.textContent=altitude.toFixed(1)+' m · '+Math.round(sim.I)+' A · '+sim.V.toFixed(1)+' V';
+      output.textContent=altitude.toFixed(1)+' m · '+['Climbing','Holding height','Touchdown'][i];
       buttons.children[i].disabled=true;
       if(++step===3){
         if(!sim.crashed && altitude<.1) finish('Landed safely!');
@@ -259,12 +282,12 @@ export function startJourney(api) {
       say('Ready · tap Climb');
     },'primary');
     say('Simulation · virtual power off');
-    pane.append(fit,note('Each tap advances the flight simulator two seconds. The height display is in metres. The 3D view compresses distance.'));
+    pane.append(note('Fit the blades, then climb, hold still and land. Each tap simulates two seconds.'),fit);
   }
   function repair(){
     const i=state.repairs.length%faults.length;
     const card=faults[i];
-    pane.append(h('small',{},'CASE '+(i+1)+' / '+faults.length));
+    pane.append(h('small',{},'CASE '+(i+1)+' / '+faults.length+' · SOLVE ONE TO FINISH'));
     const solved=()=>{
       state.repairs.push(i);
       finish('Case solved!');

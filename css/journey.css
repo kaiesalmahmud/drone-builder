@@ -27,6 +27,35 @@
 .journey .ws-pane h2 {margin:6px 0}
 .j-readout {display:grid;gap:8px;background:linear-gradient(135deg,#16243f,#133937);border:1px solid #356966;padding:16px;margin:12px 0;border-radius:15px;font-size:18px;color:#adffe8;overflow-wrap:anywhere}
 .journey nav {gap:8px}
+.journey footer .j-continue {flex:1.65}
+.journey .ws-pane button,.journey footer button,.journey .ws-pane select {min-height:44px}
+.journey .ws-pane summary {min-height:24px;line-height:24px}
+.journey .ws-pane details {padding:10px 12px}
+.journey .ws-pane p {line-height:1.42;margin:7px 0 12px}
+.journey .ws-pane .ws-pills {gap:6px}
+.journey .ws-pills button {margin:0}
+.journey .j-feedback:not(:empty) {padding:10px 12px;border-radius:12px;background:#1b3347;scroll-margin:8px}
+.j-feedback p:last-child {margin-bottom:0}
+.journey .j-choices button.wrong {border-color:#f7a384;background:#39252a}
+.journey .ws-pane[data-step=wire] .ws-part,.journey .ws-sockets button {margin:3px 0;padding:7px 11px;line-height:1.25}
+.journey .ws-meaning {margin-top:2px}
+.journey .ws-meter {margin:4px 0 8px}
+.journey .ws-meter progress {flex:1;min-width:0}
+.journey .j-readout {padding:12px;gap:5px;margin:9px 0}
+.journey .ws-pane[data-step=bench] .j-motors {width:104px}
+.journey .j-motors b {height:48px;font-size:20px}
+.journey .j-motors b.on {font-size:34px}
+@media(max-width:850px),(max-height:650px) {
+  .journey .ws-pane>h1 {display:none}
+  .journey .ws-pane>small:first-child {display:block;margin:0 0 8px}
+  .journey .ws-pane {padding:10px 14px 16px}
+  .journey .ws-pane select {font-size:16px}
+  .journey .ws-pane[data-step=bench] .j-motors {float:right;margin-left:10px}
+  .journey .ws-pane[data-step=bench] .j-choices {clear:both}
+  .journey .ws-pane[data-step=bench] .j-readout {font-size:15px}
+  .journey .ws-pane[data-step=bench] .j-readout+p {min-height:42px}
+}
+.journey .ws-pane h1.j-award {display:block}
 .j-caption {position:absolute;top:8px;left:8px;color:var(--mint);background:#102824ed;padding:6px 11px;border-radius:10px;pointer-events:none}
 .ws-lead.data {background:repeating-linear-gradient(90deg,#ca9aff 0 8px,transparent 8px 15px)}
 .ws-lead.ground {background:repeating-linear-gradient(90deg,#c1cee1 0 8px,transparent 8px 18px);animation-direction:reverse;filter:drop-shadow(0 0 4px #101725)}

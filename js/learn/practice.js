@@ -17,9 +17,9 @@ export function practiceRounds(a) {
     tools:[
       ['battery','⚖  '+Math.round(pack.mass_g)+' g','The virtual scale shows the pack mass. Where does it count?','Total flying weight','Motor thrust','Every gram the drone carries needs lift.'],
       ['frame','⬡  ↻  ·  tip slips','The hex driver slips in the screw head.','Check the driver size','Push harder','A snug fit helps protect the screw head.'],
-      ['esc','━━╍╍  ·  cut strands','The virtual stripper nicked the copper.','Redo the end','Hide it under insulation','Lost strands weaken the lead. Practise with disconnected scrap wire.'],
+      ['esc','━━╍╍  ·  cut strands','The wire stripper cut some copper strands. What now?','Redo the end','Hide it under insulation','Lost strands weaken the lead. Practise with disconnected scrap wire.'],
       ['pdb','● ━ ●  ·  joined pads','Solder bridges + and − on a practice board.','Reject the joint','Accept the joint','A bridge can short the supply. Keep it disconnected.'],
-      ['pdb','Ω  ·  0.1  ·  steady','The unpowered practice board shows near-zero resistance across supply pads.','Stop and inspect','Pass the board','This could indicate a short. A brief reading while capacitors charge can look different.'],
+      ['pdb','Ω  ·  0.1  ·  steady','The meter shows almost no resistance between + and −. What now?','Stop and inspect','Pass the board','This could indicate a short. A brief reading while capacitors charge can look different.'],
       ['pdb','⚡  LIMIT  ·  tripped','The simulated smoke stopper cuts power.','Disconnect and investigate','Bypass the limiter','The limiter detected excessive current. It cannot catch every wiring fault.'],
       ['battery','▰ 4.1   ▰ 4.1   ▰ 4.1   ▂ 3.2 V','What does this cell checker show?','One low cell','Balanced pack','The last cell is much lower. Set this simulated pack aside for inspection.']
     ],
@@ -36,7 +36,7 @@ export function practiceRounds(a) {
       ['frame','FRAME_CLASS = '+v.FRAME_CLASS+' · FRAME_TYPE = '+v.FRAME_TYPE,'Four motors, with two facing forward. Pick the layout.','Quad X','Hexa','The class identifies a quad. The X layout puts the nose between two arms.'],
       ['battery','BATT_CAPACITY · mAh','The practice pack is '+pack.capAh+' Ah. Select its capacity.',String(v.BATT_CAPACITY),String(v.BATT_CAPACITY/10),'One amp-hour equals 1,000 milliamp-hours.'],
       ['pdb','Meter 15.8 V · Display 14.8 V','The simulated voltage monitor reads low. Which way should its multiplier move?','Increase','Decrease','A larger multiplier raises the displayed voltage. Compare again with a trusted reference.'],
-      ['rx','FS_THR_ENABLE = '+v.FS_THR_ENABLE,'What event is this failsafe for?','Lost radio commands','Low GPS accuracy','Radio loss can trigger a configured response. Verify prerequisites and fallback behavior for your firmware.']
+      ['rx','FS_THR_ENABLE = '+v.FS_THR_ENABLE,'When should this backup action take over?','Lost radio commands','Low GPS accuracy','Radio loss can trigger a configured response. Verify prerequisites and fallback behavior for your firmware.']
     ],
     bench:[
       ['rx','Radio signal lost · mode unchanged','Did the expected simulated return mode engage?','No, investigate','Yes, ready','Review receiver behavior, position requirements and failsafe configuration before flight.']
@@ -46,7 +46,7 @@ export function practiceRounds(a) {
 
 export const faults=[
   ['rx','Sticks move · channel bars frozen','Receiver status says unbound. What should you check?','Radio pairing','Motor order','Verify pairing and check that every channel responds.'],
-  ['motor','Test A · rear motor spins','The test should select the front right motor.','Check output mapping','Reverse direction','Motor order decides which motor starts. Retest with propellers removed.'],
+  ['motor','Test A · rear motor spins','Test A should spin the front right motor. What should you check?','Check output mapping','Reverse direction','Motor order decides which motor starts. Retest with propellers removed.'],
   ['here4','Heading jumps under load','The compass sits beside the battery leads.','Check magnetic interference','Change stick mode','Review cable routing and repeat compass checks.'],
   ['prop','Vibration after landing','A blade has a visible crack.','Retire the damaged blade','Tune the controller','Ground the drone and inspect the whole assembly before reuse.'],
   ['battery','Short hover time','The log shows a heavier camera and higher hover current.','Compare payload mass','Rebind the radio','Run the camera experiment to compare estimated endurance.'],
