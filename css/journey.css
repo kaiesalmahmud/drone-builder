@@ -1,11 +1,23 @@
-.journey-start {
-  display:flex; flex-wrap:wrap; width:100%; align-items:center; justify-content:space-between;
-  padding:18px 22px; margin:0 0 16px; gap:6px; border-radius:16px; font-size:18px;
-  background:linear-gradient(120deg,#154d47,#183a48); color:#98ffe2; border:1px solid #429782;
+.wl-simple {max-width:660px}
+.wl-simple .wl-hero {min-height:110px;padding-right:115px}
+.wl-simple .wl-hero h1 {font-size:clamp(26px,3vw,34px);line-height:1.1}
+.wl-simple .wl-go {width:100%;min-height:54px}
+.wl-path {display:flex;list-style:none;padding:0;margin:18px 0 24px;gap:5px;color:#b1c2da}
+.wl-path li {flex:1;display:grid;justify-items:center;gap:7px;font-size:14px;position:relative}
+.wl-path b {display:grid;place-items:center;border:1px solid #465b77;border-radius:50%;width:34px;height:34px}
+.wl-path li+li:before {content:'';position:absolute;height:2px;background:#32415b;width:calc(100% - 40px);top:16px;right:calc(50% + 23px)}
+.wl-path .now {color:#d6c6ff;font-weight:bold}
+.wl-path .now b {background:#7449d3;border-color:#ae97ff;color:white;box-shadow:0 0 18px #854eff55}
+.wl-path .past b {background:#16443e;color:#8aeacb}
+.wl-explore summary {cursor:pointer;padding:18px 4px;color:#b6c9e6;text-align:center}
+.wl-simple .wl-foot {border-top:1px solid #29354b;padding-top:12px;margin-top:4px}
+@media(max-width:700px){
+  .wl-simple .wl-hero {padding-right:0;min-height:0}
+  .wl-simple .wl-hero h1 {padding-right:66px}
+  .wl-simple .wl-drone {top:18px}
+  .wl-simple .wl-foot {flex-direction:column;gap:5px}
+  .wl-path li {font-size:13px}
 }
-.journey-start:hover {background:#1c554e}
-.journey-start span {font-size:14px;color:#d2f9ef}
-.wl-simple:has(.journey-start) .wl-go {background:#1d283b;box-shadow:none;font-size:15px;padding:12px 18px}
 .journey[open] {grid-template-rows:auto 5px minmax(0,1fr) auto}
 .journey header > button {position:static;width:auto}
 .journey nav {display:flex;flex:1;justify-content:center;min-width:0;overflow:hidden}

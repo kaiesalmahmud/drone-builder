@@ -104,7 +104,7 @@ export function openRadioLab(onComplete) {
       el('div','gimbals',sticks[0].box,el('div','grille','▰','▰','▰'),sticks[1].box)),
     el('div','legend','Drag or tap either stick · Throttle stays where you leave it'));
   const restart=btn('Restart',reset);
-  const backLabel=typeof onComplete==='function'?'Back to journey':'Back to setup';
+  const backLabel='Back to setup';
   const close=btn(backLabel,()=>dialog.close());
   const coach=el('div','coach',hint,action);
   dialog.append(el('div','head',h('strong',{},'Radio practice'),restart,close),track,

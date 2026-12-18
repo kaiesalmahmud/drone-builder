@@ -1,4 +1,4 @@
-import { loadJourney, stops } from './learn/journey.js';
+import { loadJourney, stops, resumeStep, path } from './learn/journey.js';
 import { openWorkshop } from './ui/workshop.js';
 // Drone Builder — application controller.
 import * as THREE from 'three';
@@ -38,7 +38,7 @@ import { DrillRun } from './sim/drills.js';
 import { renderAssemble, assembleSlots, currentStep as asmStep, openStep as asmOpen } from './ui/assemble.js';
 import { PropWash, MotorSound, attachHeat, setHeat, HeatModel } from './fx.js';
 import { buildCourse, styleCourse, drillBar, showDrillResult, closeDrillResult, drillMenu } from './ui/drills.js';
-import { openBasics, closeBasics, basicsActive, basicsFrame, basicsCallouts, basicsName, basicsPick, basicsProgress, setBasicsExits, BASICS_STEPS } from './learn/basics.js';
+import { openBasics, closeBasics, basicsActive, basicsFrame, basicsCallouts, basicsName, basicsPick, basicsProgress, setBasicsExits } from './learn/basics.js';
 
 const $ = (s) => document.querySelector(s);
 const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,6 +61,7 @@ function restore(json) {
 }
 const history_replace = (u) => { try { window.history.replaceState(null, '', u); } catch { /* sandboxed */ } };
 function saveLocal() {
+  if (basicsActive()) return;
   try { localStorage.setItem('ldb.build.v1', JSON.stringify(JSON.parse(buildJSON(state.build)))); }
   catch {
     try { localStorage.setItem('ldb.build.v1', snapshot()); } catch { /* storage unavailable */ }
@@ -483,7 +484,7 @@ ctx.openChart = (id) => {
   if (narrow()) { if (id) state.chartTab = id; ctx.sheet('drawer'); return; } if (id) state.chartTab = id; if (document.body.classList.contains('drawer-min')) ctx.toggleDrawer(true); else { renderChartTabs(); renderChart(); } };
 function hideNavHint() { $('#navHint')?.classList.add('hidden'); localStorage.setItem('ldb.navhint', '1'); }
 function setMode(m) {
-  if (basicsActive()) closeBasics({ keepBuild: true });
+  if (basicsActive()) closeBasics();
   if (m !== 'build') closeGuided();
   if (m !== state.mode) { closeInspector(); closeResults(); }
   state.mode = m; applyDrawer();
@@ -654,12 +655,13 @@ ctx.goLessonById = (id) => { const k = LESSONS.findIndex((l) => l.id === id); if
 ctx.goBuild = (tab) => { state.leftTab = tab; setMode('build'); };
 ctx.focusSlot = (slot) => { if (narrow()) ctx.sheet('left'); const g = GUIDE[slot]; if (g?.tab) state.leftTab = g.tab; if (state.mode !== 'build') setMode('build'); else renderLeftPanel(); ctx.highlight([slot]); toast(`Showing ${g?.name || slot}`); };
 ctx.applyBuild = (b, label, opts = {}) => {
-  ctx.baseline = ctx.metrics; history.past.push(snapshot()); history.future = [];
+  ctx.baseline = ctx.metrics;
+  if (!opts.practice) { history.past.push(snapshot()); history.future = []; }
   loadBuildObject(structuredClone({ ...b, printed: [] })); state.build.printed = b.printed || [];
-  recompute(); renderLeftPanel(); saveLocal(); if (model) stage.frameObject(model.group); if (!opts.quiet) toast(`Loaded: ${label}`);
+  recompute(); renderLeftPanel(); if (!opts.practice) saveLocal(); if (model) stage.frameObject(model.group); if (!opts.quiet) toast(`Loaded: ${label}`);
 };
 ctx.snapshotBuild = () => snapshot();
-ctx.restoreBuild = (json) => { ctx.baseline = ctx.metrics; restore(json); recompute(); renderLeftPanel(); saveLocal(); };
+ctx.restoreBuild = (json) => { ctx.baseline = ctx.metrics; restore(json); recompute(); renderLeftPanel(); };
 ctx.getModel = () => model;
 // A disposable preview never touches the saved design, undo history or hardware checklist.
 ctx.previewModel = res => {
@@ -786,17 +788,23 @@ function updateCallouts() {
 function showWelcome() {
   localStorage.setItem('ldb.seen', '1');
   const w = $('#welcome'); w.innerHTML = ''; w.classList.remove('hidden');
-  const close = () => w.classList.add('hidden');
+  const close = () => { w.classList.add('hidden'); localStorage.removeItem('ldb.learning'); };
   const bp = basicsProgress, doneN = Object.keys(learnProgress.done).length, started = bp.step > 0 && !bp.done;
   const course = () => { goLesson(ctx, doneN && doneN < LESSONS.length ? learnProgress.lesson : 0); setMode('learn'); };
   const journey = loadJourney();
-  const start = bp.done
-    ? [h('button', { class: 'wl-go', onclick: () => { close(); openGuided(ctx); } }, '✦ Design your first drone'),
-      h('button', { class: 'wl-go2', onclick: () => { close(); course(); } }, doneN ? 'Continue the course' : '🎓 Take the full course'),
-      h('button', { class: 'linkbtn', onclick: () => ctx.openBasics({ restart: true }) }, '↺ Replay the basics')]
-    : [h('button', { class: 'wl-go', onclick: () => ctx.openBasics() }, started ? `Continue the basics (step ${bp.step + 1} of ${BASICS_STEPS}) →` : 'Quick tour →'),
-      h('span', { class: 'wl-meta' }, `${BASICS_STEPS} short steps · about 10 minutes`)];
+  const step = resumeStep(journey);
+  const building = bp.done || journey.done.some(k=>path.includes(k)) || path.includes(journey.current);
+  const stageIndex = !step ? 4 : !building ? 0 : step==='fly' ? 3 : path.indexOf(step)<3 ? 1 : 2;
+  const start = () => {
+    close();
+    if (!step) openGuided(ctx);
+    else if (building) ctx.workshop('Journey',step);
+    else ctx.openBasics();
+  };
+  const action = !step ? 'Design your own drone' : building ? 'Continue · '+stops.find(s=>s[0]===step)[1] : started ? 'Continue the basics' : 'Start with the basics';
   const more = [
+    ['◎', 'Drone basics', 'replay the tour', () => ctx.openBasics({restart:true})],
+    ['◇', 'Practice', 'build a sample drone', () => ctx.workshop('Journey',step || 'frame')],
     ['✦', 'Workshop', 'build in 3D', () => ctx.workshop()],
     ['🎓', 'Course', `${LESSONS.length} lessons`, course],
     ['✦', 'Guided design', '4 questions', () => openGuided(ctx)],
@@ -807,13 +815,16 @@ function showWelcome() {
     ['✈', 'Flight simulator', 'practice flying', () => setMode('fly')],
   ];
   w.append(h('div', { class: 'wl wl-simple' },
-    h('div', { class: 'wl-hero' }, h('img', {class:'wl-drone', src:'assets/quad.svg', alt:''}), h('div', { class: 'wl-kicker' }, 'Drone Builder'), h('h1', {}, 'Learn how drones fly,', h('br'), 'then design and build your own'), h('p', {}, 'Start with a virtual quadcopter. Build it, connect it and try your first hover.')),
-    h('button', { class:'journey-start', onclick:()=>{close();ctx.workshop('Journey');} },
-      h('b',{},journey.done.length===stops.length?'★ Review my first drone':journey.done.length || journey.current!=='lift'?'Continue my first drone →':'✦ My first drone →'),
-      h('span',{},journey.done.length+' / '+stops.length+' complete · '+stops.find(s=>s[0]===journey.current)[1])),
-    h('div', { class: 'wl-start' }, ...start),
-    h('div', { class: 'wl-sub' }, bp.done ? 'More ways in' : 'Explore on your own'),
-    h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub)))),
+    h('div',{class:'wl-hero'},
+      h('img',{class:'wl-drone',src:'assets/quad.svg',alt:''}),
+      h('div',{class:'wl-kicker'},'Drone Builder'),
+      h('h1',{},!step?'Ready to design?':building||started?'Pick up where you left off':'Build a drone in 3D'),
+      h('p',{},!step?'You’ve landed the practice drone. Choose parts for your own design.':'Explore the parts and try a flight. No equipment needed.')),
+    h('ol',{class:'wl-path','aria-label':'Learning path'},...['Basics','Build','Setup','Fly'].map((label,i)=>
+      h('li',{class:i<stageIndex?'past':i===stageIndex?'now':'','aria-current':i===stageIndex?'step':null},h('b',{},i<stageIndex?'✓':i+1),label))),
+    h('button',{class:'wl-go',onclick:start},action+' →'),
+    h('details',{class:'wl-explore'},h('summary',{},'Explore all tools'),
+      h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub))))),
     h('div', { class: 'wl-foot' }, h('button', { class: 'linkbtn', onclick: () => { close(); openAbout(ctx); } }, 'About · privacy · credits'), h('span', {}, 'Estimates only: verify on the bench before flying.')),
     h('button', { class: 'wl-close', onclick: close }, 'Close ✕')));
 }
@@ -882,7 +893,7 @@ async function boot() {
     else if (hsh.startsWith('b=')) { try { const b = await decodeBuild(hsh.slice(2)); stashMine(snapshot()); ctx.applyBuild(b, 'shared build'); sharedBanner(); } catch (e) { toast(`This share link could not be opened: ${e.message}`); } clearHash(); }
   });
   drawer = new Drawer(ctx); ctx.stage = stage;
-  setBasicsExits({ workshop: () => ctx.workshop(), guided: () => openGuided(ctx), course: () => { goLesson(ctx, learnProgress.lesson || 0); setMode('learn'); }, builder: () => setMode('build') });
+  setBasicsExits({workshop:()=>ctx.workshop('Journey',resumeStep(loadJourney()) || 'frame')});
   setSimple(state.simple, { initial: true });
   wireTopbar(); wireGlobalUI();
   // Recompute the visible area when a phone rotates or a bottom sheet becomes a sidebar.
@@ -905,7 +916,7 @@ async function boot() {
   const firstVisit = !localStorage.getItem('ldb.seen');
   setMode(firstVisit ? 'build' : (localStorage.getItem('ldb.mode') === 'fly' ? 'build' : localStorage.getItem('ldb.mode') || 'build'));
   $('#loading').remove();
-  if (firstVisit && !location.hash) showWelcome();
+  if (!location.hash && (firstVisit || localStorage.getItem('ldb.learning')==='1')) showWelcome();
   if (sharedOpen) { toast(`Opened a shared design: ${state.build.name || 'untitled'}`); saveLocal(); }
   sharedBanner();
   if (!localStorage.getItem('ldb.navhint')) $('#navHint').classList.remove('hidden');

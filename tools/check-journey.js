@@ -10,7 +10,15 @@
   const saved=()=>JSON.parse(localStorage.getItem('ldb.firstDrone.v1'));
   for(let i=0;i<150 && !window.__ldb;i++)await new Promise(resolve=>setTimeout(resolve,100));
   const original=JSON.stringify(window.__ldb.state.build);
-  tap('.journey-start');
+  check(!q('.wl-explore').open,'advanced options open');
+  const stored=localStorage.getItem('ldb.build.v1');
+  tap('.wl-go');
+  await wait();
+  check(stored===localStorage.getItem('ldb.build.v1'),'demo overwrote saved design');
+  for(let i=0;i<7;i++){tap('.bz-nav .primary');await wait();}
+  tap('.bz-cta .primary');
+  check(saved().current==='frame','workbench handoff');
+  check(original===JSON.stringify(window.__ldb.state.build),'tour modified design');
   const geometry=async()=>{
     await wait();
     const pane=q('.journey .ws-pane'), canvas=q('.journey canvas').getBoundingClientRect();
@@ -26,19 +34,18 @@
     tap('.journey footer .primary');
   };
   await geometry();
+  const visit=id=>{const s=q('.journey nav select');s.value=id;s.dispatchEvent(new Event('change'));};
+  visit('lift');
   const slider=q('.j-readout input');
-  slider.value=58; slider.oninput();
-  slider.value=90;slider.oninput();
   slider.value=58;slider.oninput();
-  check(q('.ws-notice').textContent.includes('Balanced'),'stale lift feedback');
-  await next();
-  for(const b of ['Battery','Motor','Frame'])tap(all('.ws-pills button').find(e=>e.textContent===b));
-  await next();
+  check(q('.ws-notice').textContent.includes('Balanced'),'lift feedback');
+  tap('.journey footer .primary');
+  check(saved().current==='frame','extra displaced main path');
   tap('.journey header button');
   await wait();
-  tap('#btnWorkshop');
-  tap(all('.ws-controls button').find(e=>e.textContent.includes('first drone')));
-  check(saved().current==='spec','resume');
+  window.__ldb.showWelcome();
+  tap('.wl-go');
+  check(saved().current==='frame','resume');
   const solve=()=>{
     for(let n=0;n<12 && q('.j-choices');n++){
       const buttons=all('.j-choices button');
@@ -48,9 +55,6 @@
       tap('.journey footer .j-continue');
     }
   };
-  solve();await next();
-  tap('.ws-pills button');await next();
-  solve();await next();
   for(let i=0;i<2;i++){
     solve();
     await geometry();
@@ -82,8 +86,7 @@
   tap('.ws-pane .primary');
   all('.ws-pills button').forEach(tap);
   await next();
-  solve();await next();
-  check(saved().done.length===14 && q('.ws-pane h1').textContent.includes('built'),'finish');
+  check(q('.ws-pane h1').textContent.includes('landed'),'finish');
   tap('.journey header button');await wait();
   check(original===JSON.stringify(window.__ldb.state.build),'modified design');
   check(q('#canvasHost canvas') && window.__ldb.ctx.getModel().group.visible,'restore');

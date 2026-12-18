@@ -8,13 +8,13 @@ Learn how a drone works by building one in 3D. Pick parts, practice wiring, cali
 
 ## Your first build
 
-Choose **My first drone** on the welcome screen or in **Workshop**. Follow 14 interactive steps on a practice quadcopter. Move the throttle, inspect individual parts, compare designs, assemble the frame and trace the wires. Then practice setup, try a simulated landing and investigate a fault. Use the step menu to revisit any activity.
+Choose **Start with the basics**. One guided path takes you through **Basics → Build → Setup → Fly**. Turn the drone, try the throttle and explore its parts. Then choose **Continue to the workbench** to assemble the same quadcopter, match wires, practice setup and land.
 
-Your browser saves completed steps and the last activity on this device. Practice leaves your design and hardware checklist alone.
+Use **Home** to resume on this device. **Explore all tools** opens the full menu. Experiments, part markings, tools and repairs are optional activities in the workbench step menu. Practice leaves your design and hardware checklist alone.
 
 ### Explore at your own pace
 
-1. **Quick tour.** Follow eight short activities. Try adjusting the throttle until the drone stops climbing and holds its height.
+1. **Drone basics.** Replay the introduction from **Explore all tools**. Try adjusting the throttle until the drone stops climbing and holds its height.
 2. **Meet the parts.** Open **Workshop → Discover** and spread the drone apart. Tap a motor to see what it does, where it sits and what connects to it.
 3. **Put it together.** In **Workshop → Build**, drag each part to the glowing target or tap to fit it. Switch to **Wire** to match cables to sockets. Each option explains its job. If you get stuck, choose **Show me**.
 4. **Practice radio setup.** Choose **Workshop → Setup → Practice with a virtual radio**. Move both sticks and flip the switches. Watch the channel bars respond on the simulated Mission Planner screen, then assign and verify three flight modes.

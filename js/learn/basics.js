@@ -42,7 +42,7 @@ const STEER = {
 
 // ------------------------------------------------------------------ steps
 const STEPS = [
-  { id: 'hello', title: 'Meet a drone', body: '<p>This is a <b>multirotor drone</b>: a flying machine held up by spinning propellers. It has no wings and no rudder. Everything it does, it does by changing how fast each propeller spins.</p><p class="bz-hint">Drag to turn it around. Scroll to zoom.</p>' },
+  { id: 'hello', title: 'Meet a drone', body: '<p>This drone has four propellers. It flies and steers by changing how fast they spin.</p><p class="bz-hint">Drag to turn it. Pinch or scroll to zoom.</p>' },
   { id: 'lift', title: 'Propellers make lift', body: '<p>Each propeller is a small spinning wing. It pushes air <b>down</b>, and the air pushes the drone <b>up</b>. That push is called <b>thrust</b>, or lift.</p><p>The arrows show each propeller\'s push.</p>' },
   { id: 'hover', title: 'Lift against weight', body: '<p>Gravity pulls the drone down with its <b>weight</b>. To <b>hover</b>, the propellers must push up exactly as hard. The <b>throttle</b> sets how hard they push.</p>' },
   { id: 'steer', title: 'How it steers', body: '<p>To move, the drone speeds some motors up and slows others down. Watch the arrows and the propellers.</p>' },
@@ -55,7 +55,7 @@ export const BASICS_STEPS = STEPS.length;
 
 // ------------------------------------------------------------------ state
 let C = null; // ctx while open
-let card = null, prevSnap = null, keep = false;
+let card = null, prevSnap = null;
 let layoutObserver;
 let S = null; // per-run demo state
 let attached = null; // model the demo objects are attached to
@@ -67,10 +67,10 @@ export const basicsActive = () => !!C;
 
 export function openBasics(ctx, { restart = false } = {}) {
   if (C) return;
-  C = ctx; keep = false;
+  C = ctx; localStorage.setItem('ldb.learning','1');
   if (restart) { basicsProgress.step = 0; save(); }
   prevSnap = ctx.snapshotBuild();
-  ctx.applyBuild(defaultBuild('small'), 'Small quadcopter', { quiet: true });
+  ctx.applyBuild(defaultBuild('small'), 'Small quadcopter', { quiet: true, practice: true });
   S = fresh();
   document.body.classList.add('basics');
   card = h('div', { id: 'basics', role: 'dialog', 'aria-label': 'Drone basics' });
@@ -84,7 +84,7 @@ export function openBasics(ctx, { restart = false } = {}) {
   window.addEventListener('resize', layoutCard);
   go(S.i);
 }
-export function closeBasics({ keepBuild = false } = {}) {
+export function closeBasics() {
   if (!C) return;
   const ctx = C;
   resetModel();
@@ -98,9 +98,10 @@ export function closeBasics({ keepBuild = false } = {}) {
   ctx.stage.resize();
   ctx.stage.controls.autoRotate = false; ctx.stage.setBottomInset(0);
   C = null; attached = null;
-  if (!keepBuild && !keep && prevSnap) ctx.restoreBuild(prevSnap);
+  localStorage.removeItem('ldb.learning');
+  if (prevSnap) ctx.restoreBuild(prevSnap);
   ctx.highlight(null);
-  setTimeout(() => { ctx.stage.resize(); const m = ctx.getModel(); if (m) ctx.stage.frameObject(m.group); }, 30);
+  setTimeout(() => { if(ctx.workshopFrame) return; ctx.stage.resize(); const m = ctx.getModel(); if (m) ctx.stage.frameObject(m.group); }, 30);
 }
 function onKey(e) {
   if (e.target.closest?.('input, select, textarea')) return;
@@ -108,8 +109,6 @@ function onKey(e) {
 }
 
 function next() {
-  const st = STEPS[S.i];
-  if (st.id === 'parts' && S.seen.size < PARTS.length) { const j = PARTS.findIndex(([k]) => !S.seen.has(k)); pickPart(j); return; }
   go(S.i + 1);
 }
 function go(i) {
@@ -151,7 +150,7 @@ function render() {
   const last = S.i === n - 1;
   if (!last) card.append(h('div', { class: 'bz-nav' },
     h('button', { class: 'ghost', disabled: S.i === 0, onclick: () => go(S.i - 1) }, '← Back'),
-    h('button', { class: 'primary', onclick: next }, st.id === 'parts' && S.seen.size < PARTS.length ? 'Next part →' : 'Next →')));
+    h('button', { class: 'primary', onclick: next }, 'Next →')));
   layoutCard();
 }
 
@@ -190,7 +189,7 @@ const DEMOS = {
     const [k, name, text] = PARTS[S.part];
     const chips = h('div', { class: 'bz-parts' }, ...PARTS.map(([pk, pn], j) => h('button', { class: `${j === S.part ? 'on' : ''} ${S.seen.has(pk) ? 'seen' : ''}`, onclick: () => pickPart(j) }, pn)));
     return h('div', { class: 'bz-demo' }, h('p', { class: 'bz-part' }, h('b', {}, name), ' ', text),
-      chips, h('p', { class: 'bz-hint' }, `${S.seen.size} of ${PARTS.length} parts · click a part on the drone or a name above`));
+      chips, h('p', { class: 'bz-hint' }, `${S.seen.size} of ${PARTS.length} parts · tap any part to explore it`));
   },
   paths() {
     const P = PATHS[S.path];
@@ -219,19 +218,14 @@ const DEMOS = {
   },
   done() {
     const ideas = ['Propellers push air down to make <b>lift</b>.', 'To <b>hover</b>, lift must equal weight; spare lift is for climbing and wind.', 'It <b>steers</b> by speeding some motors up and others down.', 'The <b>flight controller</b> is the brain; <b>speed controllers</b> drive the motors; the <b>battery</b> feeds it all.', 'A bigger battery is not always better: it adds <b>weight</b>.'];
-    const leave = (fn, keepBuild) => { keep = keepBuild; closeBasics({ keepBuild }); fn(); };
-    return h('div', { class: 'bz-demo' },
-      h('details', { class:'bz-recap' }, h('summary', {}, 'Review the five big ideas'), h('ul', { class: 'bz-ideas' }, ...ideas.map((t) => h('li', { html: t })))),
-      h('p', {}, 'Pick a design in four steps, or practice putting this drone together in 3D.'),
-      h('div', { class: 'bz-cta' },
-        h('button', { class: 'primary', onclick: () => leave(() => C_after.guided(), true) }, '✦ Design my first drone'),
-        h('button', { onclick: () => leave(() => C_after.course(), true) }, '🎓 Go deeper: the full course'),
-        h('button', { class: 'ghost', onclick: () => leave(() => C_after.workshop(), true) }, 'Practice in 3D')),
-      h('button', { class: 'linkbtn', onclick: () => go(0) }, '↺ Start the basics again'));
+    return h('div', {class:'bz-demo'},
+      h('p',{},'Now put the same quadcopter together, connect its wires and try a flight.'),
+      h('div',{class:'bz-cta'},h('button',{class:'primary',onclick:()=>{closeBasics(); C_after.workshop();}},'Continue to the workbench →')),
+      h('details',{class:'bz-recap'},h('summary',{},'Review the basics'),h('ul',{class:'bz-ideas'},...ideas.map(t=>h('li',{html:t})))));
   },
 };
 // what the end-of-basics buttons open (set by main.js)
-let C_after = { guided() {}, course() {}, builder() {}, workshop() {} };
+let C_after = { workshop() {} };
 export function setBasicsExits(x) { C_after = x; }
 
 function pickPart(j) {

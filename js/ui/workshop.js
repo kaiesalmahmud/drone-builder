@@ -1,3 +1,4 @@
+import { path, loadJourney, resumeStep } from '../learn/journey.js';
 import { startJourney } from './journey.js';
 import { defaultBuild } from '../data/components.js';
 import { fullAnalysis, metricsOf } from '../pipeline.js';
@@ -85,8 +86,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const notice = h('div', { class: 'ws-notice', role: 'status' });
   const controls = h('div', { class: 'ws-controls' });
   let active, selected = alias(focus), split = true, target, place, token = 0, audio;
-  const dialog = h('dialog', { class: guided ? 'workshop journey' : 'workshop', 'aria-label': guided ? 'My first drone' : 'Practice workshop', onkeydown: e => e.stopPropagation() },
-    h('header', {}, h('b', {}, guided ? '✦ My first drone' : '✦ Workshop'), nav, button('Close ✕', () => dialog.close())),
+  const dialog = h('dialog', { class: guided ? 'workshop journey' : 'workshop', 'aria-label': guided ? 'Guided workshop' : 'Practice workshop', onkeydown: e => e.stopPropagation() },
+    h('header', {}, h('b', {}, guided ? 'Guided workshop' : '✦ Workshop'), nav, button('Close ✕', () => dialog.close())),
     h('div',{class:'ws-stage'},controls,view,notice), pane);
   document.body.append(dialog);
   dialog.showModal();
@@ -129,6 +130,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     reset();
     model.markers.visible = true;
     if (guided) {
+      localStorage.removeItem('ldb.learning');
       trial();
       original.group.visible=true;
       stage.pickRoot=original.group;
@@ -165,7 +167,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const soundLabel = () => { sound.textContent = 'Sound ' + (localStorage.getItem('ldb.practiceSound') === '1' ? 'on' : 'off'); };
   soundLabel();
   controls.append(button('Recenter', resize), sound);
-  if (!guided) controls.append(button('✦ My first drone',()=>close(()=>ctx.workshop('Journey'))));
+  if (!guided) controls.append(button('Guided practice',()=>close(()=>ctx.workshop('Journey',resumeStep(loadJourney()) || 'frame'))));
   function animateSpread(to) {
     const start = performance.now(), id = token;
     function tick(t) {
@@ -302,7 +304,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tile.addEventListener('click', e => { if (dragged && e.detail) { e.stopImmediatePropagation(); dragged=false; } }, true);
   }
   function assemble(end = pieces.length, min = 0, finish) {
-    const i = progress.fitted, part = pieces[i];
+    const i = Math.min(progress.fitted,end), part = pieces[i];
     pieces.forEach((p,j) => p.objects.forEach(o => { o.visible = j < i; }));
     if (guided && i>=end) {
       pane.append(note('✓ Parts fitted. Rotate the model to inspect your work.'),button('↶ Undo last fit',()=>advance(i-1)));
@@ -451,6 +453,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const splitAt = pieces.findIndex(p=>p.slot==='esc');
     const end = pieces.findIndex(p=>p.slot==='prop');
     const journey = startJourney({
+      initial:path.includes(focus)?focus:'frame',
       ctx:practiceCtx, model, stage, nav, dialog, pane, button, note, say, groups, glyph, close, resize,
       explore(slot,alone) {
         const objects=groups.get(slot);
@@ -478,7 +481,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       },
       fit(first,finish,replay) {
         const min=first?0:splitAt, max=first?splitAt:end;
-        if(replay || progress.fitted<min || progress.fitted>max) {progress.fitted=min; save();}
+        if(replay || progress.fitted<min) {progress.fitted=min; save();}
         assemble(max,min,finish);
       },
       markMotor(n){
@@ -492,7 +495,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         wire(finish,continueWith);
       },
       compare:practice=>experiments({preview,ctx:practiceCtx,pane,button,note,reward,practice}),
-      graduate:()=>close(()=>ctx.goMode('fly'))
+      graduate:()=>close(()=>ctx.openGuided())
     });
     resumeJourney=journey;
     active='Journey';

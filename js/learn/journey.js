@@ -15,6 +15,12 @@ export const stops = [
   ['fly','Your first hover','Climb, hold and land','In altitude hold, the middle of the throttle range requests a steady height. This exercise uses a simulated controller.'],
   ['repair','Troubleshoot & maintain','Investigate a fault and fix it','A symptom can have several causes. Look at the evidence, change one thing and check the result.'],
 ];
+// One continuous workshop. Other activities are available from the step picker.
+export const path = ['frame','install','wire','planner','radio','sensors','bench','fly'];
+export const resumeStep = state => {
+  const remaining=path.filter(k=>!state.done.includes(k));
+  return remaining.includes(state.current) ? state.current : remaining[0];
+};
 export const journeyKey='ldb.firstDrone.v1';
 export function loadJourney(){
   let saved;

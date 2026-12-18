@@ -1,5 +1,5 @@
 import { h } from './panels.js';
-import { loadJourney, saveJourney, stops, forceAt, names } from '../learn/journey.js';
+import { loadJourney, saveJourney, stops, forceAt, names, path, resumeStep } from '../learn/journey.js';
 import { PARTS } from '../learn/basics.js';
 import { openRadioLab } from './radioLab.js';
 import { FlightSim } from '../sim/flight.js';
@@ -24,6 +24,10 @@ function toolDrawing(i){
 export function startJourney(api) {
   const {ctx,model,stage,nav,dialog,pane,button,note,say,groups,explore,resetStep,resize}=api;
   const state=loadJourney(), a=ctx.analysis;
+  state.current=api.initial;
+  localStorage.setItem('ldb.learning','1');
+  const extras=stops.map(s=>s[0]).filter(k=>!path.includes(k));
+  const titleOf=key=>stops.find(s=>s[0]===key)[1];
   const select=h('select',{'aria-label':'Jump to a step',onchange:()=>go(select.value)});
   const count=h('strong');
   const track=h('div',{class:'j-track','aria-hidden':true});
@@ -34,10 +38,12 @@ export function startJourney(api) {
   const saved=h('span');
   function save(){
     saved.textContent=saveJourney(state)?'Practice only':'Progress won’t save';
-    count.textContent=state.done.length+' / '+stops.length;
-    select.replaceChildren(...stops.map(([key,title],i)=>h('option',{value:key},(state.done.includes(key)?'✓ ':'')+(i+1)+' · '+title)));
+    const option=key=>h('option',{value:key},(state.done.includes(key)?'✓ ':'')+titleOf(key));
+    count.textContent=index<0?'Extra':(index+1)+' / '+path.length;
+    select.replaceChildren(h('optgroup',{label:'Build, set up and fly'},...path.map(option)),
+      h('optgroup',{label:'Optional practice'},...extras.map(option)));
     select.value=id;
-    track.replaceChildren(...stops.map(([key])=>h('i',{class:key===id?'current':state.done.includes(key)?'filled':''})));
+    track.replaceChildren(...path.map(key=>h('i',{class:key===id?'current':state.done.includes(key)?'filled':''})));
   }
   function go(key,again=false){
     state.current=key;
@@ -53,43 +59,45 @@ export function startJourney(api) {
   function finish(message){
     if(next.dataset.ready) return;
     if(!state.done.includes(id)) state.done.push(id);
-    if(!['frame','install'].includes(id)) delete state.rounds[id];
+    delete state.rounds[id];
     save();
     next.disabled=false;
     next.className='primary';
     next.dataset.ready='yes';
-    next.textContent=index===stops.length-1?(state.done.length===stops.length?'Finish →':'Fill gaps →'):'Next →';
+    next.textContent=index<0?'Return →':id==='fly'?'Finish →':'Next →';
     say('★ '+(message || 'Step complete!'));
   }
   function advance(){
-    if(index<stops.length-1) return go(stops[index+1][0]);
-    const missing=stops.find(s=>!state.done.includes(s[0]));
-    if(missing) {
-      if(missing[0]===id) return say('Solve this last case to finish');
-      return go(missing[0]);
-    }
+    if(index<0 && resumeStep(state)) return go(resumeStep(state));
+    if(index>=0 && index<path.length-1) return go(path[index+1]);
     resetStep();
     pane.removeAttribute('data-step');
-    pane.replaceChildren(h('small',{},'★ 14 / 14 COMPLETE'),h('h1',{class:'j-award'},'You built your first drone!'),
-      note('You matched the wires, calibrated a virtual controller and landed. Your own design and real build checklist are unchanged.'),
-      button('Fly my own design →',api.graduate,'primary'),button('Practice another repair',()=>go('repair',true)));
-    say('★ Practice complete');
-    foot.replaceChildren(button('Review steps',()=>go('lift')),button('Done',()=>dialog.close(),'primary'));
+    const missing=resumeStep(state);
+    if(!missing) localStorage.removeItem('ldb.learning');
+    pane.replaceChildren(h('small',{},'★ FLIGHT PRACTICE'),h('h1',{class:'j-award'},'You landed!'),
+      note(missing?'You can revisit any steps you skipped.':'You built, connected and flew the practice drone. Now choose parts for your own design.'),
+      missing ? button('Continue · '+titleOf(missing),()=>go(missing),'primary') : button('Design your own drone →',api.graduate,'primary'),
+      button('Try a repair',()=>go('repair',true)));
+    pane.scrollTop=0;
+    say('★ Practice flight complete');
+    foot.replaceChildren(button('Fly again',()=>go('fly',true)),button('Done',()=>dialog.close()));
   }
   function render(again=false){
     ++generation;
     replay=again;
     resetStep();
     id=state.current;
-    index=stops.findIndex(s=>s[0]===id);
-    const [,title,,why]=stops[index];
+    index=path.indexOf(id);
+    const [,title,,why]=stops.find(s=>s[0]===id);
     save();
-    const back=button('← Back',()=>go(stops[index-1][0]));
-    back.disabled=!index;
-    next=button(state.done.includes(id)?'Next →':'Skip →',advance,'j-skip');
-    foot.replaceChildren(back,button('↻ Retry',()=>go(id,true)),next);
+    const back=button('← Back',()=>go(path[index-1]));
+    back.disabled=index<=0;
+    next=button(index<0?'Return →':state.done.includes(id)?'Next →':'Skip →',advance,'j-skip');
+    if(id==='fly'){ next.textContent='Finish'; next.disabled=true; }
+    foot.replaceChildren(...(index>0?[back]:[]),button('↻ Retry',()=>go(id,true)),next);
     pane.dataset.step=id;
-    pane.replaceChildren(h('small',{},saved,' · STEP '+(index+1)),h('h1',{},title));
+    const phase=index<0?'Optional':index<3?'Build':index<7?'Setup':'Fly';
+    pane.replaceChildren(h('small',{},phase+' · ',saved),h('h1',{},title));
     const hideProps=()=>groups.get('prop').forEach(o=>o.visible=false);
     if(['planner','radio','sensors','bench'].includes(id)) hideProps();
     switch(id){
@@ -98,7 +106,9 @@ export function startJourney(api) {
       case 'choose': api.compare(answer=>finish('Hover time · '+answer)); break;
       case 'frame': case 'install': {
         const first=id==='frame';
-        rounds(practiceRounds(a)[id],()=>api.fit(first,finish,replay));
+        api.fit(first,finish,replay);
+        const tips=practiceRounds(a)[id].map(row=>note(row[5]));
+        pane.append(h('details',{},h('summary',{},'Fitting tips'),...tips));
         break;
       }
       case 'wire': api.trace(finish,replay,continueWith); break;
@@ -113,12 +123,6 @@ export function startJourney(api) {
       default: rounds(practiceRounds(a)[id],finish);
     }
     pane.append(h('details',{},h('summary',{},'Why does this matter?'),note(why)));
-    if(id==='repair') {
-      if(stops.slice(0,-1).every(s=>state.done.includes(s[0])) && !state.done.includes(id)){
-        next.disabled=true;
-        next.textContent='Finish';
-      } else next.textContent=state.done.length===stops.length?'Finish →':'Fill gaps →';
-    }
     pane.scrollTop=0;
     stage.invalidate();
   }
@@ -287,7 +291,7 @@ export function startJourney(api) {
   function repair(){
     const i=state.repairs.length%faults.length;
     const card=faults[i];
-    pane.append(h('small',{},'CASE '+(i+1)+' / '+faults.length+' · SOLVE ONE TO FINISH'));
+    pane.append(h('small',{},'CASE '+(i+1)+' / '+faults.length));
     const solved=()=>{
       state.repairs.push(i);
       finish('Case solved!');
