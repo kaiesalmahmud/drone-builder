@@ -1,6 +1,6 @@
 # Drone Builder
 
-**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Wiring and setup](#practice-wiring-and-setup) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
+**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Wiring and setup](#practice-wiring-and-setup) · [Compare boards](#recognize-the-carrier-boards) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
 
 Build a drone in 3D, wire it up and try your first simulated flight. Drone Builder runs in a browser on your phone, tablet or computer. You can start without an account, installation or hardware.
 
@@ -29,15 +29,26 @@ Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the
 
 ## Practice wiring and setup
 
-Open **✦ Practice → Wire** with the small quadcopter selected. Try connecting the battery first. On a phone, you can tap the destination instead of dragging the cable.
+Open **✦ Practice → Wire** with the small quadcopter selected. Start with the battery. Drag the cable to a socket or tap the socket, then choose **Test connection**. If a label is unfamiliar, open **What do these labels mean?**
 
-1. **Match a wire.** Pick a socket and choose **Test connection**. If you’re unsure, open **What do these labels mean?** After a match, choose **Next connection**.
-2. **Explore the board.** Choose **Explore board** to compare the ADS-B and Kore carrier boards. On the board marked **yours**, select **Try a cable**. If you miss, **Show the port** highlights the target. Tap it to connect, then choose **Next cable**.
-3. **Diagnose a fault.** Back in **Wire**, open **Diagnose a fault**. For the radio test, pick an input and move the virtual stick. Does the channel bar follow? Try another input and compare.
+### Recognize the carrier boards
 
-Find your **Part detective** and **Fault detective** badges under **Challenges → Your badges**. They’re saved separately for each design.
+Choose **Explore board**. The carrier board is the base that the orange Cube flight controller sits on. Switch between **ADS-B** and **Kore** to see where the connectors move.
 
-Try **Hide labels** to recognize sockets by shape and position. Look for the rear connector strip on the ADS-B carrier and the corner headers on Kore. **Compare with hardware** opens the reference for each drawing. Spacing is enlarged for touch, and wire colors are illustrative. Check your board revision and pin order in the manufacturer’s manual.
+| ADS-B carrier | Kore carrier |
+| --- | --- |
+| ![ADS-B carrier with the receiver input highlighted at the left end of the rear connector strip](assets/board-adsb.png) | ![Kore carrier with the PPM receiver input highlighted near the lower right corner](assets/board-kore.png) |
+| Find **RCIN** on the rear strip below the two power sockets. | Find **PPM** below **SBUS** on the right. Look for the gold battery pads along the bottom. |
+
+**Try a cable with the labels hidden**
+
+1. Select the board marked **yours**, then choose **Try a cable**. Look at the plug shape and count its contacts.
+2. Choose **Hide labels** and tap the socket you think matches. If you miss, choose **Show the port** for a hint.
+3. Follow the cable to the highlighted socket. Open **Why this port?** to check your reasoning or **Next cable** to keep going.
+
+Choose **Compare with hardware** to see the reference for each drawing. The app enlarges spacing for touch and uses illustrative wire colors. Verify the board revision and pin order in the manufacturer’s manual before connecting hardware.
+
+**Try a fault.** Choose **Back to wiring → Diagnose a fault**. In the radio test, pick an input and move the virtual stick. Does the channel bar follow? Try another input and compare. Find earned badges under **Challenges → Your badges**.
 
 ### Try Mission Planner and the radio
 
