@@ -48,6 +48,7 @@
  lead.onpointerdown(coords(lead));lead.onpointermove(coords(target));lead.onpointerup(coords(target));
  lead.setPointerCapture=capture;
  check(q('.port-detail').textContent.includes('✓'),'Here4 drop');
+ tap('.pcb-next');check(pickerLead.value && pickerLead.value!=='here4','did not advance to next lead');
  named('Kore');named('PPM');check(q('.port-detail').textContent.includes('SBUS'),'Kore label');
  named('Zoom +');named('Fit');named('CAN1');check(q('.port-detail').textContent.includes('J16'),'CAN reference');
  named('← Back to wiring');await wait();
@@ -67,13 +68,30 @@
    tap('.run-test');check(q('.diagnostic.ok'),'fault not cleared '+i);
    if(i<7)tap(all('.ws-pane button').find(b=>b.textContent.includes('Next fault')));
  }
- tab('Experiment');await wait();tap('.goal-picks button');await wait();
- check(q('.goal-picks .on'),'no comparison');
- tab('Setup');tap('.device-launch');
+ named('Back to wiring');
+ for(let i=0;i<11;i++){
+   check(q('.wire-heading').textContent.includes('Wire '+(i+1)+' of'),'wire number');
+   for(const socket of all('.ws-sockets button')){
+     tap(socket);tap('.test-wire');
+     if(socket.disabled)break;
+   }
+   check(q('.patch-board.connected'),'unmatched wire '+i);
+   named(i===10?'Finish wiring ✓':'Next connection →');
+ }
+ named('Set up Mission Planner →');tap('.device-launch');
+ named('Kore onboard sensor');check(q('.mp-sim .primary').hidden,'wrong sensor advanced');
  for(const answer of ['PM07','15.8 V','CAN1','DroneCAN','Restart controller','Motor 1']){
-   named(answer);named('Continue →');
+   named(answer);named(answer==='Motor 1'?'Finish checks ✓':'Continue →');
  }
  check(q('.mp-sim').textContent.includes('Simulation complete'),'device checks');named('Back to setup →');
+ check(q('.device-launch').textContent.includes('✓'),'device completion missing');
+ for(let i=0;i<9;i++){
+   const guide=q('.setup-guide');tap(guide.querySelector('summary'));
+   check(guide.open && guide.querySelector('li'),'no setup instructions '+i);
+   if(i<8)named('Next setup step →');
+ }
+ tab('Experiment');await wait();tap('.goal-picks button');await wait();
+ check(q('.goal-picks .on'),'no comparison');
  tab('My parts');await wait();check(q('.ws-stock'),'no stock');
  tab('Challenges');await wait();
  for(const label of ['Part detective','Fault detective'])check(all('.ws-awards .earned').some(b=>b.textContent.includes(label)),'missing badge '+label);

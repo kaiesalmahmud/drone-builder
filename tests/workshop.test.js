@@ -155,7 +155,7 @@ click('Next setup step →');
 click('Next setup step →');
 assert.match(body.textContent,/Handheld transmitter/);
 click('Next setup step →');
-click('🎮 Practice with a virtual radio');
+click('🎮 Virtual radio');
 const lab = body.querySelector('.rc-lab');
 const field = name => lab.all().find(e=>e['aria-label']===name);
 const labClick = name=>{

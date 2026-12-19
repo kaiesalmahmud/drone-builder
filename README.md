@@ -26,8 +26,8 @@ Choose **✦ Practice** above the 3D drone. Here are four things to try in any o
 | **Discover → Find the part** | What spins the propellers? Tap your answer on the drone or choose from the list. **Show me** highlights the part if you get stuck. |
 | **Motion → Power** or **Signals** | Follow the moving dot along one route. Pause and step through it, then switch to **Outline** to see the parts more clearly. |
 | **Motion → More 3D demonstrations → Balance** | Rotate the sample drone, then slide the camera left or right. Watch the yellow balance point follow the load. **Center** moves the camera back to the middle. |
-| **Wire → Explore board** | Compare the ADS-B and Kore carriers. Choose a cable on your own board and tap or drag to a port. The map groups ports by function. Check your board manual for physical positions. |
-| **Setup → Practice device checks** | Watch simulated readings change as you check the power monitor, sensor setup and motor assignments. |
+| **Wire → Explore board** | Compare the ADS-B and Kore carriers. Select **Try a cable** on your board, then tap a port or drag the lead. Choose **Show the port** for a hint. The map groups ports by function. Check your board manual for physical positions. |
+| **Setup → Device checks** | Watch simulated readings change as you check the power monitor, sensor setup and motor assignments. |
 | **Wire → Diagnose a fault** | Choose a socket and tap **Run test**. Try moving the virtual radio stick to see if the receiver responds. The battery question uses the cell count from your selected design. |
 
 Find your **Part detective** and **Fault detective** badges under **Challenges → Your badges**. They’re saved separately for each design.
@@ -55,7 +55,7 @@ Open **Explore independently → Examples** to preview a drone in 3D. Choose **E
 | Find a part to swap | In **Practice → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the before-and-after bars, then keep or discard the preview. |
 | Find out which parts I still need | Enter quantities in **Practice → My parts**, then choose **Find builds for my shelf** to compare designs against your inventory. |
 | Balance a camera | In **Design → Avionics**, add payload mass and move the load. The yellow dot marks the center of gravity. **Center payload** resets the horizontal position. |
-| Practice radio setup again | **Practice → Setup → Practice with a virtual radio** lets you try the sticks and assign flight modes. |
+| Practice radio setup again | **Practice → Setup → Virtual radio** lets you try the sticks and assign flight modes. |
 | Repair a practice drone | **Practice → Challenges** lets you fix a missing controller, an overloaded drone or blades that are too close together. |
 | Fly my design | In **Simulator**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
 | Prepare for a real build | **Build Guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |

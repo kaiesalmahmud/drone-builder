@@ -214,7 +214,6 @@
 .workshop .pcb-lead {display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;min-height:44px}
 .pcb-lead .plug {margin:0}
 .pcb .drop-here {outline:3px solid #ffcd69}
-.ws-pane:has(.open-board) .patch-board {margin:10px 0}
 @media(max-width:720px){
   .ws-pane:has(.open-board)>small:first-child {display:none}
   .ws-pane:has(.open-board)>h1 {font-size:19px}
@@ -226,3 +225,35 @@
 .mp-screen meter {width:100%}
 .pcb.mismatch .port[aria-pressed=true] {background:#573822;outline-color:#ffbe65}
 .port-detail.mismatch strong {color:#ffd394}
+
+.wire-heading,.wire-tools,.setup-tools {display:flex;align-items:center;gap:8px}
+.wire-heading {font-size:14px;color:var(--mint);margin-bottom:6px}
+.wire-heading progress {min-width:0}
+.workshop :is(.wire-tools,.setup-tools) button {margin:0;flex:1;min-width:0;padding:7px 3px;font-size:13px;white-space:normal}
+.workshop .setup-tools {margin:10px 0}
+.setup-guide[open] summary {margin-bottom:12px}
+.ws-pane:has(.open-board) .patch-board {margin:10px 0}
+.patch-board + .ws-result>div {display:flex;flex-wrap:wrap}
+.patch-board + .ws-result>details {padding:8px;margin:4px 0}
+.mp-sim h3 {margin:8px 0}
+.mp-sim .ws-pills button {flex:1}
+.ws-pane .mp-sim {padding:10px;margin:6px 0}
+.ws-pane .mp-sim .primary {width:100%}
+@media(max-width:720px){
+  .workshop .patch-board .ws-sockets button {padding:6px 8px;min-height:52px}
+  .patch-board .plug {margin:3px auto}
+  .ws-pane:has(.setup-tools) h1 {font-size:20px}
+  .ws-pane:has(.setup-tools) select {margin:0}
+}
+.board-picker {display:flex;gap:6px;align-items:center}
+.board-picker select {min-width:0;flex:1}
+.workshop .try-lead {color:var(--mint);margin:0}
+.port-detail strong {display:block}
+.port-detail button {margin-right:10px}
+.ws-pane .fault-list {padding:8px 0;background:none;margin:0}
+.fault-list summary {color:#bcd5ed;font-size:14px}
+.fault-list .ws-pills {margin:8px 0}
+.ws-pane:has(.fault-list) h2 {margin-top:4px}
+.ws-pane:has(.fault-list) .diagnostic {padding:10px}
+.ws-pane:has(.fault-list) .diagnostic progress {margin:4px 0}
+.ws-pane:has(.fault-list)>strong {display:block;margin-bottom:6px}

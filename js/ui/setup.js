@@ -87,32 +87,49 @@ function poses(button) {
 export function setupPractice({ctx,guide,pane,note,button,close,show,progress,save},focus) {
   const stage = guide.stages.find(s=>s.id==='setup');
   const steps = stage.steps;
-  const chooser = h('select',{'aria-label':'Choose a setup step'}, ...steps.map((s,i)=>h('option',{value:s.id},(i+1)+' · '+s.title)));
+  const goals={
+    'sw-firmware':['Connect the controller','Mission Planner is the computer app. ArduCopter is the software that runs on the drone.'],
+    'sw-params':['Explore settings','A parameter is a saved setting. Pick one to see what it controls.'],
+    'sw-accel':['Find level','Try the six poses that teach the drone which way is down.'],
+    'sw-compass':['Check heading','The compass tells the drone which way it faces. Keep it clear of magnetic interference.'],
+    'sw-bind':['Pair the radio','Binding pairs a handheld transmitter with the receiver on your drone.'],
+    'sw-radio':['Calibrate sticks','Move the virtual sticks and watch the channel bars. Calibration records their full range.'],
+    'sw-modes':['Assign a switch','Try the virtual radio to see how one switch can select three flight modes.'],
+    'sw-esc':['Check motor controls','Each speed controller translates commands into motor speed. Calibration depends on the model.'],
+    'sw-failsafe':['Plan for signal loss','A failsafe tells the drone how to respond if a signal disappears or power runs low.']
+  };
+  const chooser = h('select',{'aria-label':'Choose a setup step'}, ...steps.map((s,i)=>h('option',{value:s.id},(i+1)+' / '+steps.length+' · '+goals[s.id][0])));
   function open(id) {
     const index = Math.max(0,steps.findIndex(s=>s.id===id)), step = steps[index];
     progress.setup = chooser.value = step.id;
     save();
     ctx.highlight(step.slots.length ? step.slots : ['cube']);
-    pane.replaceChildren(h('small',{},'04  /  SETUP · '+(index+1)+' OF '+steps.length),
+    const radio=button('🎮 Virtual radio',()=>openRadioLab(()=>{
+      progress.radioDone=true;save();radio.textContent='✓ Virtual radio';
+    }),'rc-launch');
+    if(progress.radioDone)radio.textContent='✓ Virtual radio';
+    const devices=button((progress.devicesDone?'✓ ':'')+'Device checks',()=>{
+      const back=()=>open(step.id);
+      pane.replaceChildren(button('← Back to setup',back),deviceLab(guide.plan,button,back,slots=>ctx.highlight(slots),()=>{
+        progress.devicesDone=true;save();
+      }));
+      pane.scrollTop=0;
+    },'device-launch');
+    pane.replaceChildren(h('small',{},'SIMULATION · NO HARDWARE NEEDED'),
       h('h1',{},'Mission Planner & radio'),
-      button('🎮 Practice with a virtual radio',openRadioLab,'rc-launch'),
-      button('Practice device checks',()=>{
-        const back=()=>open(step.id);
-        pane.replaceChildren(button('← Back to setup',back),deviceLab(guide.plan,button,back));
-        pane.scrollTop=0;
-      },'device-launch'),chooser,
-      note('Practice only · No hardware connection. Remove real propellers and keep the flight battery disconnected.'),
-      h('h2',{},step.title));
+      h('div',{class:'setup-tools'},radio,devices),
+      chooser,note(goals[step.id][1]));
     if (guide.blocked.length) pane.append(note('Preview only. Resolve the design issues before using settings on hardware.'));
     if (step.params) pane.append(parameters(ctx,guide.plan),
       note('Match the parameter names to your installed firmware. Review each proposed value before changing anything.'),
       h('a',{class:'ws-doc',href:'https://ardupilot.org/copter/docs/parameters.html',target:'_blank',rel:'noopener'},'ArduCopter parameter reference ↗'));
     if (step.id==='sw-accel') pane.append(poses(button));
-    if (step.id==='sw-radio') pane.append(note('Open the virtual radio above and watch the green bars while you move the sticks. Pitch moves in the opposite direction.'));
     if (step.id==='sw-bind') pane.append(h('div',{class:'ws-path'},'Handheld transmitter → wireless link → receiver → flight controller'),
-      note('Binding teaches the receiver which radio to listen to. Calibration teaches the controller what each stick position means.'));
-    pane.append(h('ol',{},...step.do.map(html=>h('li',{html}))),
-      ...step.src.map(([title,href])=>h('a',{class:'ws-doc',href,target:'_blank',rel:'noopener'},title+' ↗')));
+      note('Calibration comes after pairing.'));
+    pane.append(h('details',{class:'setup-guide'},h('summary',{},'Real hardware instructions'),
+      h('strong',{},step.title),note('Remove propellers and keep the flight battery disconnected.'),
+      h('ol',{},...step.do.map(html=>h('li',{html}))),
+      ...step.src.map(([title,href])=>h('a',{class:'ws-doc',href,target:'_blank',rel:'noopener'},title+' ↗'))));
     if (index) pane.append(button('← Back',()=>open(steps[index-1].id)));
     pane.append(index+1<steps.length ? button('Next setup step →',()=>open(steps[index+1].id),'primary')
       : button('Review bench checks →',()=>close(()=>ctx.goAssemble('bench-smoke')),'primary'),

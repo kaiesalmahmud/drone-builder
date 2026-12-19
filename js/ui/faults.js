@@ -3,9 +3,9 @@ import {h} from './panels.js';
 // Test one route at a time on the selected wiring plan. No hardware commands.
 export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,reward}){
   const cases=[
-    ['rx','Radio','Move the virtual stick. Watch for a channel response.','Receiver','No channel input','Stick detected'],
+    ['rx','Radio','Which input receives stick commands? Pick one, then move the stick or run the test.','Receiver','No channel input','Stick detected'],
     ['here4','GPS','Check for a message from the navigation sensor.','GPS','No position data','Position data received'],
-    ['sig1','Motor','Send a command to motor 1. Which motor responds?','ESC 1','Motor 2 responded','Motor 1 responded'],
+    ['sig1','Motor','Which output controls motor 1 in this plan?','ESC 1','Motor 2 responded','Motor 1 responded'],
     ['batt','Power','Find the missing supply to the power board.','Battery','Board offline','Board powered'],
     ['batt','Voltage','Your design uses '+cells+' cells in series. Which pack matches?','Pack','Voltage mismatch · blocked','Matches this design'],
     ['here4','Compass','Heading shifts when power cables are near the compass. What should you investigate first?','Check','Interference remains','Interference reduced','Sensor placement','Map zoom','Keep the compass away from high-current wiring.'],
@@ -27,7 +27,7 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
     let selected;
     const status=h('div',{class:'diagnostic',role:'status'});
     const strip=h('div',{class:'ws-pills'});
-    const action=button('Run test',run,'primary run-test');
+    const action=button('Run test',()=>run(true),'primary run-test');
     const next=button('Next fault →',()=>{
       index=cases.findIndex(c=>!solved.has(c[1]));
       render();
@@ -38,10 +38,11 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
       selected=v;
       for(const b of strip.children){b.classList.toggle('on',b===e.currentTarget);b.setAttribute('aria-pressed',String(b===e.currentTarget));}
       action.disabled=false;stick.disabled=false;status.classList.remove('ok');
-      next.hidden=true;status.replaceChildren('Ready to test');say('Run the test to see the result');
+      action.hidden=false;next.hidden=true;status.replaceChildren();say('Run the test to see the result');
+      action.scrollIntoView({block:'nearest'});
     }));
-    const stick=h('input',{type:'range',min:0,max:100,disabled:true,value:72,'aria-label':'Virtual stick',oninput:run});
-    function run(){
+    const stick=h('input',{type:'range',min:0,max:100,disabled:true,value:72,'aria-label':'Virtual stick',oninput:()=>run(false)});
+    function run(reveal){
       const ok=selected===correct;
       status.classList.toggle('ok',ok);
       status.replaceChildren(ok?'✓ '+pass:'✕ '+fail);
@@ -51,11 +52,26 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
       else if(!voltage)status.append(h('b',{},ok?'● ONLINE':'○ OFFLINE'));
       say(ok?'✓ Test passed':voltage?'S counts cells in series':reason?'Review the clue and try again':({rx:'Look for a receiver input',sig1:'Check the motor assignment',here4:'Find the CAN bus in the plan',batt:'Find the main battery input'})[id]);
       next.hidden=!ok;
-      if(ok){solved.add(title);if(solved.size===cases.length){next.hidden=true;say('✓ All faults solved');reward('Fault detective');}}
+      action.hidden=ok;
+      if(ok){
+        const fresh=!solved.has(title);
+        solved.add(title);
+        const list=pane.querySelector('.fault-list');
+        if(list?.firstElementChild){
+          list.firstElementChild.textContent='Choose a fault · '+solved.size+' solved';
+          list.lastElementChild.children[index].textContent='✓ '+title;
+        }
+        if(solved.size===cases.length){
+          next.hidden=true;
+          status.append(h('b',{},'★ All faults solved'));
+          if(fresh)reward('Fault detective');
+        }
+      }
+      if(reveal)(next.hidden?status:next).scrollIntoView({block:'nearest'});
     }
     pane.replaceChildren(h('small',{},'SIMULATED FAULTS · '+(index+1)+' / '+cases.length),
-      h('h2',{},title+' test'),h('div',{class:'ws-pills'},...cases.map((c,i)=>button((solved.has(c[1])?'✓ ':'')+c[1],()=>{index=i;render();},i===index?'on':''))),
-      h('p',{},prompt),h('strong',{},label+' →'),strip,...(id==='rx'?[stick]:[]),action,status,next,button('Back to wiring',back));
+      h('h2',{},title+' test'),h('details',{class:'fault-list'},h('summary',{},'Choose a fault · '+solved.size+' solved'),h('div',{class:'ws-pills'},...cases.map((c,i)=>button((solved.has(c[1])?'✓ ':'')+c[1],()=>{index=i;render();},i===index?'on':'')))),
+      h('p',{},prompt),h('strong',{},label+' →'),strip,...(id==='rx'?[stick]:[]),status,action,next,button('Back to wiring',back));
     highlight(title==='ADS-B'?['cube']:[link.slot,id==='batt'?'pdb':'cube']);
     pane.scrollTop=0;say(voltage?'S counts cells in series':'Choose an answer, then run the test');
   }

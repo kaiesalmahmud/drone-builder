@@ -20,7 +20,7 @@ export const manual=(label,url)=>h('a',{class:'ws-doc',href:url,target:'_blank',
 
 // Abstract connector silhouettes convey family only. Never present pin order.
 export function plug(label,kind){
-  const type=/^CAN|Here4|CubeID/.test(label)?'bus':/POWER1|FMU|TELEM|TLM|SiK/.test(label)?'data':
+  const type=/^CAN|Here4|CubeID/.test(label)?'bus':/POWER[12]|FMU|TELEM|TLM|SiK/.test(label)?'data':
     /XT60|^Battery/.test(label)&&kind!=='pads'?'xt':/pads/.test(label)||kind==='pads'?'pads':
     kind==='phase'?'phase':/MAIN |RCIN|signal|SBUS/.test(label)?'servo':'pair';
   return h('span',{class:'plug '+type,'aria-hidden':'true'},...Array.from({length:({bus:4,data:6,phase:3,servo:3})[type]||2},()=>h('b')));
@@ -43,15 +43,23 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
       kore?{id:'SBUS',label:'SBUS',conn:'Output'}:{id:'ADSB',label:'ADS-B',conn:'Internal Serial 5'}];
     const keys=new Map();
     const leads=plan.links.filter(l=>['here4','cubeid','sik','rx','pm07fmu','batt'].includes(l.id) && ports.some(p=>p.id===l.toPort));
-    const picker=h('select',{'aria-label':'Practice a cable on this board'},h('option',{value:''},'Explore ports or choose a cable…'),
+    const picker=h('select',{'aria-label':'Practice a cable on this board'},h('option',{value:''},'Explore ports'),
       ...leads.map(l=>h('option',{value:l.id},l.from)));
     let active;
+    const matched=new Set();
+    function practice(link){
+      picker.value=link?.id||'';
+      picker.onchange();
+      picker.scrollIntoView({block:'start'});
+      if(link)lead.focus({preventScroll:true});
+    }
     const lead=button('',()=>say('Tap a matching port on the board'),'ws-part pcb-lead');
     lead.hidden=true;
     draggable(lead,()=>[...keys.values()]);
     picker.onchange=()=>{
       active=leads.find(l=>l.id===picker.value);
       lead.hidden=!active;
+      picker.nextElementSibling.hidden=!!active;
       face.classList.remove('mismatch');
       info.classList.remove('mismatch');
       if(!active){select(ports[0]);return;}
@@ -70,7 +78,19 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
         const same=active.toPort.replace(/\d+$/,'')===p.id.replace(/\d+$/,'');
         const message=ok?'✓ '+active.from+' → '+active.to:same?'Fits this family · check the assigned port':'Try again · '+(p.note||hints[p.id]?.[1]||'Check the connector type.');
         say(ok?message:same?message:'Different function · try another port');
-        info.replaceChildren(h('strong',{},message),h('p',{},ok?active.detail:'Plan target · '+active.to),manual('Check the manual',active.src||carrier.src));
+        if(ok)matched.add(active.id);
+        const remaining=leads.find(l=>!matched.has(l.id));
+        const action=ok?button(remaining?'Next cable →':'Finish practice ✓',()=>remaining?practice(remaining):back(),'primary pcb-next'):
+          button('Show the port',()=>{
+            const target=keys.get(active.toPort);
+            target.scrollIntoView({block:'nearest',inline:'nearest'});
+            target.focus({preventScroll:true});
+            say('Tap '+active.to+' to connect');
+          });
+        info.replaceChildren(h('strong',{},message),h('div',{},action,
+          h('small',{},matched.size+' / '+leads.length+' matched')),
+          ...(ok?[h('details',{},h('summary',{},'Why this port?'),h('p',{},active.detail),manual('Check the manual',active.src||carrier.src))]:[]));
+        action.scrollIntoView({block:'nearest'});
         return;
       }
       const link=current && plan.links.find(l=>l.toPort===p.id || (p.id==='MAIN' && l.id==='sig1'));
@@ -83,6 +103,7 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
         ...(link?[h('b',{},link.from+' → '+link.to)]:[]),
         manual('Board manual',p.id==='ADSB'?sources.adsb:carrier.src),
         ...(p.id==='CAN1'?[manual('Here4 manual',sources.here4)]:[]));
+      if(face.isConnected)info.firstElementChild.scrollIntoView({block:'nearest'});
     }
     for(const [i,p] of ports.entries()){
       if(i===5)face.append(h('div',{class:'chip'},'CUBE ORANGE+'));
@@ -92,7 +113,7 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
     }
     pane.replaceChildren(button('← Back to wiring',back),tabs,
       h('div',{class:'power-flow'},kore?'Battery → Kore → Cube':'Battery → PM07 → Cube'),
-      ...(current?[picker,lead]:[]),
+      ...(current?[h('div',{class:'board-picker'},picker,button('Try a cable',()=>practice(leads.find(l=>!matched.has(l.id))||leads[0]),'try-lead')),lead]:[]),
       h('div',{class:'pcb-scroll'},face),info,
       h('small',{},'Functional map only. Use the manual for physical locations and pin order.'),
       h('p',{},kore?'Kore measures the battery on board. MAIN outputs sit at the corners.':'This design uses a separate power monitor. The ADS-B receiver is built into the carrier.'),
