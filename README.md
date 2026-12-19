@@ -37,7 +37,7 @@ Open **✦ Practice → Wire** with the small quadcopter selected. Try connectin
 
 Find your **Part detective** and **Fault detective** badges under **Challenges → Your badges**. They’re saved separately for each design.
 
-The board map groups ports by function. Check your board’s manual for physical locations and pin order.
+Try **Hide labels** to recognize sockets by shape and position. Look for the rear connector strip on the ADS-B carrier and the corner headers on Kore. **Compare with hardware** opens the reference for each drawing. Spacing is enlarged for touch, and wire colors are illustrative. Check your board revision and pin order in the manufacturer’s manual.
 
 ### Try Mission Planner and the radio
 

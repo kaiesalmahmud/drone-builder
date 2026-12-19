@@ -153,9 +153,7 @@
 .patch-board .ws-part:disabled {opacity:1}
 .patch-cable {visibility:hidden;position:relative;align-self:stretch;pointer-events:none}
 .patched .patch-cable {visibility:visible}
-.patch-cable::before,.patch-cable::after {content:"";position:absolute;width:51%;left:0;top:50%;height:3px;background:var(--lead)}
-.patch-cable::after {left:49%;top:min(50%,var(--socket));height:calc(max(var(--socket),50%) - min(var(--socket),50%) + 3px);background:linear-gradient(var(--lead),var(--lead)) left center/3px 100% no-repeat}
-.patch-cable i {position:absolute;top:var(--socket);right:0;height:3px;width:51%;background:var(--lead)}
+.patch-cable svg {position:absolute;inset:0;width:100%;height:100%;color:var(--lead)}
 .diagnostic {padding:14px;background:#321d2a;border:1px solid #804156;border-radius:12px;margin:10px 0;color:#ffafbc}
 .diagnostic.ok {background:#153334;color:var(--mint);border-color:#468780}
 .diagnostic b,.diagnostic progress {display:block;width:100%;margin-top:12px;font-size:12px}
@@ -185,22 +183,24 @@
 .motion-options input[type=range]+button {flex:0 0 auto;min-width:72px}
 
 /* Wiring practice. All connector graphics are symbolic. */
-.plug {display:flex;gap:3px;justify-content:center;align-items:center;width:max-content;padding:3px 5px;margin:4px auto;background:#c1cfdf;border-radius:3px;box-shadow:inset 0 -2px #0004}
-.plug b {width:4px;height:6px;background:#263344;border-radius:1px}
-.plug.servo {background:#101722;border:1px solid #8593a9}
-.plug.servo b {background:#ffd777}
-.plug.pads,.plug.phase,.plug.pair {background:none;box-shadow:none}
-.plug.pads b,.plug.phase b,.plug.pair b,.plug.xt b {width:9px;height:9px;border-radius:50%;background:#c88d4e;border:2px solid #ffe290}
-.plug.xt {background:#ffbe44;border-radius:6px 6px 2px 2px}
-.plug.xt b {background:#241f20}
+.plug {display:block;margin:3px auto;width:44px;line-height:0}
+.plug.harness {width:58px}
+.plug svg,.carrier-art svg {display:block;width:100%;height:auto}
+.pcb-lead .harness {width:76px}
 .ws-sockets .drop-here {outline:3px solid var(--lead);background:#263957}
-.pcb-scroll {overflow:auto;border-radius:16px}
-.pcb {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:14px 8px;background:repeating-linear-gradient(90deg,#17433c 0 8px,#205149 8px 9px);border:2px solid #428776;border-radius:16px}
-.pcb.zoom {min-width:465px}
-.pcb .chip {grid-column:span 2;display:grid;place-items:center;background:#dd672c;border:3px solid #ff9650;box-shadow:inset 0 0 0 3px #ad461d;color:#231813;font-weight:800;font-size:12px;border-radius:7px}
-.pcb .port {margin:0;min-height:46px;background:#0e1a22;color:#d8e7ed;border:1px solid #68958e;font-size:12px;padding:4px;white-space:normal}
-.pcb .port:before {content:'';display:block;width:30px;height:5px;margin:2px auto 5px;background:repeating-linear-gradient(90deg,#f8cd76 0 3px,transparent 3px 6px)}
-.pcb .port[aria-pressed=true] {outline:2px solid var(--mint);background:#215552;color:white}
+.pcb-scroll {overflow:auto;border-radius:14px;background:radial-gradient(ellipse,#364259,#101826 77%);border:1px solid #3a475b}
+.pcb {position:relative;width:100%;container-type:inline-size}
+.pcb.zoom {min-width:525px}
+.carrier-art {position:absolute;inset:0;pointer-events:none}
+.pcb button.port {position:absolute;transform:translate(-50%,-50%);display:flex;align-items:flex-end;justify-content:center;white-space:nowrap;font-size:clamp(9px,3.1cqw,16px);line-height:1.05;font-weight:700;letter-spacing:.01em;color:white;text-shadow:0 1px 2px black;padding:0 0 1%;margin:0;min-height:0;border-radius:7px;border:1px solid transparent;background:transparent}
+.pcb .port:is(:hover,:focus-visible,.drop-here,[aria-pressed=true]) {border-color:var(--mint);box-shadow:0 0 9px #56fdd550;background:#5cfcce20;color:var(--mint)}
+.pcb.blind .port:not([aria-pressed=true]):not(:focus-visible) {color:transparent;text-shadow:none}
+.pcb .port.drop-here {outline:2px solid #ffc457}
+.board-toolbar {display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.board-toolbar button {padding:6px 9px}
+.pcb .port:focus-visible {outline:2px solid #ffda70}
+.board-picker .try-lead {white-space:nowrap}
+.workshop .board-extra .port {position:static}
 .port-detail,.power-flow,.mp-sim {padding:12px;margin:10px 0;border-radius:12px;background:#101c2d;line-height:1.45;overflow-wrap:anywhere}
 .port-detail strong,.power-flow {color:var(--mint)}
 .power-flow {text-align:center;font-weight:bold}
@@ -223,7 +223,7 @@
 .mp-screen {display:grid;gap:6px;background:#060e1b;padding:12px;border-radius:8px;color:#ffda86;border-left:4px solid currentColor}
 .mp-screen.ok {color:var(--mint)}
 .mp-screen meter {width:100%}
-.pcb.mismatch .port[aria-pressed=true] {background:#573822;outline-color:#ffbe65}
+.pcb.mismatch .port[aria-pressed=true] {background:#ffbe6530;border-color:#ffbe65;color:#ffda92;box-shadow:0 0 8px #ffbe6560}
 .port-detail.mismatch strong {color:#ffd394}
 
 .wire-heading,.wire-tools,.setup-tools {display:flex;align-items:center;gap:8px}
@@ -241,7 +241,7 @@
 .ws-pane .mp-sim .primary {width:100%}
 @media(max-width:720px){
   .workshop .patch-board .ws-sockets button {padding:6px 8px;min-height:52px}
-  .patch-board .plug {margin:3px auto}
+  .patch-board .plug {margin:2px auto}
   .ws-pane:has(.setup-tools) h1 {font-size:20px}
   .ws-pane:has(.setup-tools) select {margin:0}
 }
@@ -257,3 +257,17 @@
 .ws-pane:has(.fault-list) .diagnostic {padding:10px}
 .ws-pane:has(.fault-list) .diagnostic progress {margin:4px 0}
 .ws-pane:has(.fault-list)>strong {display:block;margin-bottom:6px}
+.pcb-lead small {display:block;margin-top:2px;font-weight:400}
+.cable-dock {position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;background:#162333;border-radius:12px}
+.cable-command:empty {display:none}
+.cable-command {flex:0 0 auto;text-align:center}
+.cable-command button {margin:0;padding:6px;font-size:12px}
+.cable-command small {display:block;font-size:11px}
+.workshop .pcb-lead {min-width:0;flex:1;margin:4px 0;padding:5px;font-size:13px;white-space:normal}
+.pcb-lead .harness {flex:0 0 58px}
+.pcb-lead small {font-size:11px;letter-spacing:0}
+.pcb-scroll {scrollbar-width:thin}
+.pcb .port {scroll-margin-top:100px}
+.pcb .port .plug {pointer-events:none}
+.pcb.blind .carrier-art text {visibility:hidden}
+.pcb.blind .carrier-art .routed text {visibility:visible}

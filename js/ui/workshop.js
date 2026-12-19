@@ -464,11 +464,11 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const reveal = () => response.scrollIntoView({block:'nearest'});
     const start = button(link.from, () => say('Tap the matching choice on the right'), 'ws-part');
     start.setAttribute('aria-label',link.from+' — '+describePort(link.from));
-    if(!standalone)start.append(plug(link.from,shape));
+    if(!standalone)start.append(plug(link.from,shape,true));
     start.append(h('span', {class:'ws-meaning'}, brief(link.from)));
     const sockets = h('div', { class: 'ws-sockets' });
     const options = new Map();
-    const cable=h('div',{class:'patch-cable','aria-hidden':'true'},h('i'));
+    const cable=h('div',{class:'patch-cable','aria-hidden':'true'});
     const board=h('div',{class:'patch-board '+(power?'energy':data?'data':'')},start,cable,sockets);
     const source=h('i');
     start.prepend(source);
@@ -482,7 +482,10 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       }
       board.classList.remove('ready');
       const pos=choices.indexOf(t);
-      cable.style.setProperty('--socket',((pos+.5)*100/choices.length)+'%');
+      const end=(pos+.5)*100/choices.length;
+      const path='M0 50 C64 50 36 '+end+' 100 '+end;
+      const stroke=(color,width)=>'<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" vector-effect="non-scaling-stroke"/>';
+      cable.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+stroke('#07111b',9)+stroke('currentColor',5)+stroke('#ffffff70',1)+'</svg>';
       board.classList.remove('broken','connected');
       board.classList.add('patched');
       if(guided || link.kind==='none')return choose(t);

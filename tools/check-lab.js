@@ -38,6 +38,20 @@
  tab('Wire');await wait();
  tap('.open-board');await wait();
  const named=t=>tap(all('.ws-pane button').find(b=>b.textContent===t));
+ function checkCarrier(){
+   const rect=b=>b.getBoundingClientRect();
+   const ports=all('.pcb .port');
+   check(ports.length>=9 && q('.carrier-art svg'),'missing hardware');
+   for(const [i,b] of ports.entries()){
+     const r=rect(b);
+     check(r.width>=30 && r.height>=30,'small port '+b.textContent);
+     for(const other of ports.slice(i+1)){
+       const s=rect(other);
+       check(r.bottom<=s.top+.2 || s.bottom<=r.top+.2 || r.right<=s.left+.2 || s.right<=r.left+.2,'overlap '+b.textContent+' '+other.textContent);
+     }
+   }
+ }
+ checkCarrier();named('Hide labels');check(q('.pcb.blind'),'label toggle');
  const pickerLead=q('[aria-label="Practice a cable on this board"]');
  pickerLead.value='here4';pickerLead.onchange();
  named('CAN2');check(q('.port-detail').textContent.includes('Fits this family'),'alternate CAN port');
@@ -48,9 +62,10 @@
  lead.onpointerdown(coords(lead));lead.onpointermove(coords(target));lead.onpointerup(coords(target));
  lead.setPointerCapture=capture;
  check(q('.port-detail').textContent.includes('✓'),'Here4 drop');
+ check(q('.routed path'),'cable not visible');named('Show labels');
  tap('.pcb-next');check(pickerLead.value && pickerLead.value!=='here4','did not advance to next lead');
- named('Kore');named('PPM');check(q('.port-detail').textContent.includes('SBUS'),'Kore label');
- named('Zoom +');named('Fit');named('CAN1');check(q('.port-detail').textContent.includes('J16'),'CAN reference');
+ named('Kore');checkCarrier();named('PPM');check(q('.port-detail').textContent.includes('SBUS'),'Kore label');
+ named('Zoom +');checkCarrier();named('Fit');named('CAN1');check(q('.port-detail').textContent.includes('J16'),'CAN reference');
  named('← Back to wiring');await wait();
  for(const b of all('.ws-sockets button')){
    tap(b);tap('.test-wire');if(b.disabled)break;
