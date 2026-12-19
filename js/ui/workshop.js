@@ -1,3 +1,5 @@
+import { faultBoard } from './faults.js';
+import { motionLab } from './motion.js';
 import { path, loadJourney, resumeStep } from '../learn/journey.js';
 import { startJourney } from './journey.js';
 import { defaultBuild } from '../data/components.js';
@@ -11,7 +13,7 @@ import { experiments, inventory, challenges } from './activities.js';
 
 import { setupPractice, describePort } from './setup.js';
 
-const tabs = ['Discover', 'Build', 'Wire', 'Setup', 'Experiment', 'My parts', 'Challenges'];
+const tabs = ['Discover','Motion', 'Build', 'Wire', 'Setup', 'Experiment', 'My parts', 'Challenges'];
 const button = (label, onclick, cls = '') => h('button', { class: cls, onclick }, label);
 const note = text => h('p', {}, text);
 const facts = {
@@ -96,7 +98,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   stage.hoverCb = null;
   view.append(canvas);
   stage.setBottomInset(0);
-  let removeTrial, route, focusTag, focusAnchor, closeup;
+  const cameraHome=stage.camera.position.clone().sub(stage.controls.target);
+  let demo, removeTrial, route, focusTag, focusAnchor, closeup;
   const frame = () => stage.frameObject(removeTrial?.group || closeup || model.group, closeup ? 1.25 : 0.87);
   const resize = () => { stage.resize(); frame(); };
   const observer = new ResizeObserver(resize);
@@ -107,8 +110,13 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     model.group.visible = !removeTrial;
     if (!removeTrial) stage.frameObject(model.group);
     stage.invalidate();
+    return removeTrial?.model;
   }
   const reset = () => {
+    if (demo) {
+      demo.destroy();demo=null;
+      stage.camera.position.copy(stage.controls.target).add(cameraHome);
+    }
     closeup = null;
     if (removeTrial) preview();
     focusTag?.remove(); focusTag = focusAnchor = null;
@@ -142,6 +150,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     original.setExplode(ctx.state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
     ctx.state.toggles.printedOnly = printedOnly;
     ctx.highlight(previous);
+    stage.camera.position.copy(stage.controls.target).add(cameraHome);
     stage.resize(); stage.frameObject(original.group);
     ctx.workshopFrame = null;
     audio?.close();
@@ -195,6 +204,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     pane.replaceChildren(); pane.scrollTop = 0;
     stage.clickCb = null;
     const api = { preview, ctx, pane, guide, show, close, button, note, progress, reward, say, save, alive: () => token === id };
+    if (tab === 'Motion') demo=motionLab({...api,view,frame,topic:initial==='Motion'?focus:null});
     if (tab === 'Discover') discover();
     if (tab === 'Build') assemble();
     if (tab === 'Wire') wire();
@@ -234,8 +244,37 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         h('div', { class: 'ws-pills' }, ...slots.map(k => button((progress.seen.includes(k) ? '✓ ' : '') + name(k), () => pick(k), k === selected ? 'on' : ''))));
     }
     stage.clickCb = hit => pick(hit.info.slot);
+    function findParts(){
+      const ask=['motor','battery','prop','frame','cube'].filter(s=>groups.has(s));
+      let step=0;
+      const question=()=>{
+        ctx.highlight(null);
+        focusTag?.remove();focusTag=focusAnchor=null;
+        if(step===ask.length){
+          reward('Part detective');
+          pane.replaceChildren(h('h1',{},'✓ You found them all'),next('Start assembling','Build'),button('Back to parts',()=>show('Discover')));
+          stage.clickCb=null;return;
+        }
+        const goal=ask[step];
+        const guess=slot=>{
+          if(step>=ask.length)return;
+          if(alias(slot)!==goal){say('That’s the '+name(alias(slot))+'. Try again.');return;}
+          ctx.highlight([goal]);say('✓ '+name(goal));
+          pane.replaceChildren(h('h2',{},'✓ '+name(goal)),note(GUIDE[goal]?.role||facts[goal][1]),button('Continue →',()=>{step++;question();},'primary'));
+          stage.clickCb=null;
+        };
+        stage.clickCb=hit=>guess(hit.info.slot);
+        say('Tap the part on the drone');
+        pane.replaceChildren(meter(step,ask.length),h('h2',{},'Find the '+name(goal).toLowerCase()),note(facts[goal]?.[0]||GUIDE[goal]?.role),
+          button('Show me',()=>{ctx.highlight([goal]);say('Look for the highlighted part');}),
+          h('div',{class:'ws-pills'},...ask.map(s=>button(name(s),()=>guess(s)))),button('Exit game',()=>show('Discover')));
+        pane.scrollTop=0;
+      };
+      animateSpread(.68);question();
+    }
     pane.append(h('small', {}, '01  /  DISCOVER'), h('h1', {}, 'Meet your drone'),
       note('Tap a part on the drone or choose one here.'), chooser,
+      button('Find the part',findParts,'find-part'),
       button(split ? 'Bring parts together' : 'Spread parts apart', () => { split = !split; show(active); }),
       card, next('Start assembling', 'Build'));
     pick(selected, false);
@@ -244,6 +283,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
 
   // One live target follows the exact model position as the learner orbits.
   ctx.workshopFrame = () => {
+    if(demo) {demo.tick(performance.now());return;}
     if (focusTag && focusAnchor && !closeup) {
       const p = focusAnchor.getWorldPosition(focusAnchor.position.clone()).project(stage.camera);
       const x = (1+p.x)*view.clientWidth/2, y = (1-p.y)*view.clientHeight/2;
@@ -268,7 +308,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const id = token, start = performance.now();
     function frame(t) {
       if (id !== token) return;
-      const fraction = Math.min(1, (t-start)/260);
+      const fraction = Math.min(1, (t-start)/520);
       for (const obj of objects) obj.position.copy(obj.userData.base).addScaledVector(obj.userData.explode, (1-fraction)**2);
       stage.invalidate();
       if (fraction<1) requestAnimationFrame(frame);
@@ -287,7 +327,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tile.onpointermove = e => {
       if (!start || !e.isPrimary || (!dragged && Math.hypot(e.clientX-start[0],e.clientY-start[1]) < 7)) return;
       dragged = true;
-      if (!ghost) { ghost = h('div',{class:'ws-drag'},tile.firstChild?.nodeType === 3 ? tile.firstChild.textContent : tile.textContent); dialog.append(ghost); }
+      if (!ghost) { ghost = h('div',{class:'ws-drag'},tile.childNodes[1]?.textContent || tile.textContent); dialog.append(ghost); }
       ghost.style.left = e.clientX+'px'; ghost.style.top = e.clientY+'px';
     };
     tile.onpointerup = e => {
@@ -325,6 +365,12 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     if (part) {
       const {slot, number} = part;
       const fit = () => advance(i+1);
+      if (!reduced() && (!i || slot!==pieces[i-1]?.slot)) {
+        // Show the underside for underslung parts, and the top for the electronics.
+        const y=['battery','esc','payload'].includes(slot)?-.48:.88;
+        stage.camera.position.copy(stage.controls.target).add(cameraHome.clone().set(.55,y,1));
+        frame();
+      }
       const label = name(slot) + (number ? ' · '+number+' of '+groups.get(slot).length : '');
       const tile = button('＋  '+label, fit, 'ws-part');
       tile.replaceChildren(glyph(slot),guided?'Fit '+label:label);
@@ -354,6 +400,11 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const i = progress.wired, round = rounds[i];
     if (!guided) pane.append(h('small', {}, '03  /  CONNECTION PRACTICE'), h('h1', {}, 'Follow the wire'));
     pane.append(meter(i, rounds.length));
+    if(!guided)pane.append(button('Diagnose a fault',()=>{
+      reset();
+      model.setExplode(.38);resize();
+      faultBoard({links:guide.plan.links,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
+    },'open-faults'));
     if (!round && guided) { pane.append(note('✓ All connections matched. Next, tell the controller which drone it’s on.')); finish(); return; }
     if (!round) {
       pane.append(note('You matched each connection type on this design. Repeated motor connections are shown once.'), next('Set up Mission Planner','Setup'), next('Try an experiment','Experiment'),
@@ -397,19 +448,42 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     })[label] || describePort(label);
     const caption=guided?brief:describePort;
     const reveal = () => response.scrollIntoView({block:'nearest'});
-    const start = button('◉  '+link.from, () => say('Choose the matching socket below.'), 'ws-part');
+    const start = button(link.from, () => say('Choose the matching socket below.'), 'ws-part');
     start.setAttribute('aria-label',link.from+' — '+describePort(link.from));
     start.append(h('span', {class:'ws-meaning'}, caption(link.from)));
     const sockets = h('div', { class: 'ws-sockets' });
     const options = new Map();
+    const cable=h('div',{class:'patch-cable','aria-hidden':'true'},h('i'));
+    const board=h('div',{class:'patch-board '+(power?'energy':data?'data':'')},start,cable,sockets);
+    const source=h('i');
+    start.prepend(source);
+    let pending=null;
+    function connect(t){
+      pending=t;
+      for (const [label,b] of options)b.classList.toggle('selected',label===t);
+      const pos=choices.indexOf(t);
+      cable.style.setProperty('--socket',((pos+.5)*100/choices.length)+'%');
+      board.classList.remove('broken','connected');
+      board.classList.add('patched');
+      if(guided || link.kind==='none')return choose(t);
+      response.replaceChildren(button('▶ Test connection',()=>choose(pending),'primary test-wire'),button('Undo wire',undoWire));
+    }
+    function undoWire(){
+      pending=null;board.classList.remove('broken','connected','patched');
+      start.disabled=false;
+      for(const b of options.values()){b.disabled=false;b.classList.remove('selected','wrong','on');}
+      response.replaceChildren();say('Drag the lead or tap a socket');
+    }
     function choose(t) {
       if (t !== link.to) {
-        say('Try again · choose another socket');
+        board.classList.add('broken');
+        say('No connection · try another socket');
         options.get(t).classList.add('wrong');
-        response.replaceChildren(guided ? note(brief(t)+'. Look for a match for '+link.from+'.') : note(t+' — '+describePort(t)+' Look for a match for this lead. '+describePort(link.from)), button('Show me', () => choose(link.to)));
+        response.replaceChildren(guided ? note(brief(t)+'. Look for a match for '+link.from+'.') : note(t+' — '+describePort(t)+' Look for a match for this lead. '+describePort(link.from)), button('Show me', () => {connect(link.to);if(!guided)choose(link.to);}),button('Undo wire',undoWire));
         reveal();
         return;
       }
+      board.classList.add('connected');start.disabled=true;
       say('✓ '+link.from+' → '+link.to);
       for (const b of options.values()) b.disabled = true;
       options.get(link.to).classList.add('on');
@@ -424,15 +498,17 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
           save();
           finish('All wires matched');
         } else continueWith(label,run);
-      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.conn), note(link.detail), button(label,run,'primary'));
+      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.conn), note(link.detail), button(label,run,'primary'),button('Undo wire',undoWire));
       reveal();
     }
     for (const t of choices) {
-      const b = button('◎  '+t, () => choose(t));
+      const b = button(t, () => connect(t));
+      b.prepend(h('i'));
       b.append(h('span', {class:'ws-meaning'}, caption(t)));
       options.set(t,b);
       sockets.append(b);
     }
+    start.addEventListener('click',()=>{board.classList.add('ready');sockets.querySelector('button:not(:disabled)')?.focus({preventScroll:true});});
     draggable(start, () => [...sockets.children]);
     if(power && link.kind!=='phase' && route){
       const lead=route.line;
@@ -448,11 +524,11 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     }
     if(guided){
       say('Tap the matching socket or drag the lead');
-      pane.append(start,sockets,response,h('details',{},h('summary',{},'Explain the ports'),
+      pane.append(board,response,h('details',{},h('summary',{},'Explain the ports'),
         strip,...[link.from,...choices].map(t=>note(t+' · '+describePort(t))),note(link.conn+' · '+link.wire)));
       return;
     }
-    pane.append(strip, note('Drag the highlighted lead to a socket, or tap its match.'), start, sockets, response,
+    pane.append(strip, note('Drag the lead or tap a socket. Test your connection.'), board, response,
       h('details', {}, h('summary', {}, 'Connector clue'), note(link.conn+' · '+link.wire)),
       note('Practice diagram only. See the wiring sheet for the full design.'));
   }

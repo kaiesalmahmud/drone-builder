@@ -6,9 +6,11 @@
 
 Choose **Start with the basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore independently → Practice** or choose **Practice** above the 3D view.
 
-1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections.
+**Motion** opens animated samples. Follow the numbered paths for power and control signals. In Airflow, blue dots show moving air and green arrows show lift. Try a turn, pause, step or drag the timeline. Use **Outline** for an engineering drawing and **Top**, **Side** or **3/4** to change the camera. These are teaching illustrations. Use the **Simulator** to practice flying your design.
+
+1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections. Choose **Find the part** to practice identifying five components.
 2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.
-3. **Wire** follows the current wiring plan. Each lead and socket has a plain-language explanation. Match the virtual lead to a socket. The animated lines illustrate functional connections, not actual wire routes or pinouts. Repeated motor connections appear once.
+3. **Wire** follows the current wiring plan. Each lead and socket has a plain-language explanation. Tap a socket or drag the lead onto it, then choose **Test connection**. Guided practice checks a match immediately. The lines represent functional connections. Consult your board documentation for actual routes and pinouts. **Diagnose a fault** uses simulated symptoms, including a sample voltage mismatch and swapped motor commands. Repeated motor connections appear once.
 4. **Setup** walks through Mission Planner and your radio. Explore the proposed parameters for this design, step through six accelerometer poses and try transmitter Modes 1 and 2. Choose **Practice with a virtual radio** to open a simulated Mission Planner screen. Drag both sticks to the limits, slide the CH5 switch and flip AUX. The red markers record the range for each channel. Lower the throttle, confirm the centers and assign the three example flight modes. Move the switch again to verify each one. Keyboard users can focus each stick and use the arrow keys and Home. Open the matching Build guide step for the real checklist and official references. The app cannot connect to hardware, write settings or calibrate a real aircraft.
 5. **Experiment** asks for a prediction before showing the original and changed estimates. Try an added camera or a larger battery. Keep a change to update your design or discard it. The wind experiment opens the flight simulator.
 6. **My parts** records owned quantities and calculates shortages for one or two identical drones. Expand **Other catalog items** to enter parts outside this build. Search considers the current build, examples and a limited set of catalog combinations. The search prioritizes fewer unpriced items and lower estimated purchases. It cannot guarantee a global minimum. Inventory is shared across designs and is never automatically consumed.
@@ -125,6 +127,8 @@ Open [Drone Builder](http://127.0.0.1:8766/) or [start with a small quadcopter](
 The [responsive preview](http://127.0.0.1:8766/tools/preview.html#phone) switches between two phone sizes, landscape, tablet and laptop without restarting your lesson. It shares progress with the main preview in the same browser. These presets resize the page only. Test touch gestures on a physical device.
 
 ## Tests
+
+The Chrome walkthroughs in `tools/check-lab.js` and `tools/check-lessons.js` exercise the 3D samples, wiring, faults, comparisons and lesson handoffs. With the local server running, use `node tools/shot.mjs http://127.0.0.1:8766/ preview.png --lab 4000 390,844` or replace `--lab` with `--lessons`. Set `CHROME` to your browser executable if needed.
 
 Needs Node.js (current LTS); there are no packages to install. `node tools/test.mjs` (or `npm test`) runs every suite and the site check. It's what CI runs on each push and pull request. To run one suite on its own:
 

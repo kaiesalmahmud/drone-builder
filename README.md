@@ -17,9 +17,15 @@ Open [Drone Builder](https://kaiesalmahmud.github.io/drone-builder/) and choose 
 
 Return to the start screen in the same browser to pick up where you left off. Choose **Explore independently** to jump straight to a tool.
 
+## See how the drone works
+
+- **Practice → Motion** shows where power and signals travel. Try **Roll**, **Pitch** or **Yaw**, then pause and step through the motion. Use **Outline** for a clearer view of the parts.
+- **Practice → Wire** lets you tap or drag a lead to a socket. Choose **Test connection** for feedback or **Diagnose a fault** to troubleshoot a simulated problem.
+- **Practice → Discover → Find the part** challenges you to identify components on the 3D drone.
+
 ## 13 interactive lessons
 
-Open **Lessons** and tap the choices under each illustration to see what changes. Try the **Quick check** for immediate feedback. **How it works** opens the longer explanation, and **Next** names the lesson ahead.
+Open **Lessons** and tap the choices under each illustration to see what changes. Choose **See it in 3D** to explore a sample without editing your drone. Try the **Quick check** for immediate feedback. **How it works** opens the longer explanation, and **Next** names the lesson ahead.
 
 | Lessons | What you can try |
 | --- | --- |
@@ -32,11 +38,11 @@ Six **sample challenges** let you change one part or setting at a time without c
 
 ## Design your own drone
 
-Choose **Explore independently → Design assistant** to compare builds for your payload and flight-time goal. On a phone, tap **Design** to find the assistant and example drones. The **Build Guide** and **Simulator** tabs are shortened to **Guide** and **Fly** on smaller screens.
+Open **Explore independently → Examples** to preview a drone in 3D. Choose **Explore independently → Design assistant** to compare builds for your payload and flight-time goal. On a phone, tap **Design** to find the assistant and example drones. The **Build Guide** and **Simulator** tabs are shortened to **Guide** and **Fly** on smaller screens.
 
 | I want to… | Where to go |
 | --- | --- |
-| See how a bigger battery affects flight time | **Practice → Experiment** compares the extra energy with the extra weight. |
+| See how a bigger battery affects flight time | **Practice → Experiment → Fly longer** compares one change at a time and previews an option that passes the design checks, when available. |
 | Find out which parts I still need | **Practice → My parts** compares your inventory with your design. |
 | Balance a camera | In **Design → Avionics**, add payload mass and move the load. The yellow dot marks the center of gravity. **Center payload** resets the horizontal position. |
 | Practice radio setup again | **Practice → Setup → Practice with a virtual radio** lets you try the sticks and assign flight modes. |

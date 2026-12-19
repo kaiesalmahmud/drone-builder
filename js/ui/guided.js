@@ -40,7 +40,7 @@ function render(ctx) {
     ctx.goMode('learn');
     const panel = document.querySelector('#leftBody');
     panel.scrollTop = top;
-    panel.querySelector('.lesson-design')?.focus({preventScroll:true});
+    panel.querySelector('.assistant-link')?.focus({preventScroll:true});
   };
   const steps = ['Purpose', 'Size', 'Goals', 'Your drone'];
   const body = h('div', { class: 'sheet-body gd-body' });

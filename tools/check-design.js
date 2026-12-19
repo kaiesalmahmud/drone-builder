@@ -84,10 +84,10 @@
   const top=panel.scrollTop;
   tap(answer);await wait();
   check(document.activeElement===q('.quiz-o button') && Math.abs(panel.scrollTop-top)<3,'lesson position lost '+top+' '+panel.scrollTop);
-  tap('.lesson-design');await wait();
+  tap('.assistant-link');await wait();
   tap('#guided .x');await wait();
-  check(state.mode==='learn' && q('.lesson-design') && q('.quiz-o .wrong'),'lesson return');
-  tap('.lesson-design');await wait();
+  check(state.mode==='learn' && q('.assistant-link') && q('.quiz-o .wrong'),'lesson return');
+  tap('.assistant-link');await wait();
   tap('.gd-nav .primary');
   check(q('.gd-cards .on b').textContent==='Small','selected size');
   tap('.gd-nav .primary');tap('.gd-nav .primary');

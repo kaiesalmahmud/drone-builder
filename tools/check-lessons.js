@@ -37,6 +37,11 @@
         check(r.x>=0 && r.x+r.width<=276,'cropped diagram '+t.textContent);
       }
     }
+    const snapshot=ctx.snapshotBuild();
+    tap('.lesson-motion');await pause(200);
+    check(q('.motion-layer')?.width>0,'no 3D activity');
+    tap('.workshop header>button');await pause(200);
+    check(ctx.snapshotBuild()===snapshot && +q('.course-head select').value===n-1,'3D return');
     if(n in samples){
       tap('.puzzle summary');await pause(300);
       const c=q('.puzzle select,.puzzle input');
@@ -47,7 +52,7 @@
       check(ctx.snapshotBuild()===before && localStorage.getItem('ldb.build.v1')===stored,'overwrote design');
       check(panel.scrollWidth<=panel.clientWidth+2,'sample overflow');
     }
-    if(n===9){tap('.lesson-design');await pause(350);tap('#wsClose');await pause(300);}
+    if(n===9){tap('.wiring-link');await pause(350);tap('#wsClose');await pause(300);}
     const correct=answers[n-1];
     tap(all('.quiz-o button')[(correct+1)%3]);
     check(q('.quiz-o .wrong'),'no retry');

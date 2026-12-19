@@ -38,7 +38,38 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
   const area = h('div');
   if (practice) experiment.value='camera';
   pane.append(...(practice ? [] : heading('05  /  EXPERIMENT','What changes?')), experiment, area);
-  function setup() {
+  if(!practice){
+    const goals=h('div',{class:'ws-pills goal-picks'});
+    const explanation=note('');
+    const priorities=[['Fly longer','endurance',1],['More lift','tw',1],['Less weight','auw',-1]];
+    for(const [text,metric,sign] of priorities)goals.append(button(text,e=>{
+      for(const b of goals.children)b.classList.toggle('on',b===e.currentTarget);
+      const picks=[];
+      for(const k of ['capacity','prop','motor','frame']){
+        const slot=COMPARE_SLOTS[k];
+        for(const v of slot.options(base)){
+          if(v.key===slot.current(base))continue;
+          const b=copy(base);v.apply(b);
+          if(k==='capacity')b.battery.mass_g_override=null;
+          const m=metricsOf(fullAnalysis(b));
+          if(!m.fails.length)picks.push({m,k,v});
+        }
+      }
+      picks.sort((a,b)=>sign*(b.m[metric]-a.m[metric]));
+      const best=picks[0];
+      if(!best||(!before.fails.length && (best.m[metric]-before[metric])*sign<=0)){
+        setup();
+        explanation.textContent='No better single swap passed all checks. Try another goal or change the part below.';
+        return;
+      }
+      experiment.value=best.k;
+      explanation.textContent='Best passing swap tested · '+best.v.label+'. '+choices[best.k][1];
+      setup(best.v.key);
+    }));
+    pane.insertBefore(h('div',{},h('h3',{},'What matters most?'),goals,explanation),experiment);
+    experiment.onchange=()=>{explanation.textContent='';for(const b of goals.children)b.classList.remove('on');setup();};
+  }
+  function setup(recommended) {
     preview();
     const k = experiment.value, slot = COMPARE_SLOTS[k];
     const balance = k === 'balance';
@@ -58,6 +89,10 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
     const from = slot?.options(base).find(o => o.key === slot.current(base))?.label;
     area.replaceChildren(note(practice && !from && !balance ? 'Pick a change to try on the practice drone.' : from ? 'Current choice · '+from+'  →  Try another option below.' : balance ? 'Start with a centred '+start.payload.mass_g+' g payload.' : 'Change one thing on your current drone.'), select,
       note(k === 'wind' ? 'How will the still-air estimate change?' : 'How long will it hover compared with before?'), predict, results);
+    if(typeof recommended==='string'||typeof recommended==='number'){
+      select.value=variants.findIndex(v=>v.key===recommended);
+      run('Show me');
+    }
     function run(guess) {
       const b = copy(start); variants[select.value].apply(b);
       if (k === 'capacity') b.battery.mass_g_override = null;
@@ -80,7 +115,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
         ...(practice ? [button('Try another prediction',setup)] : [note('Preview only. Discard to return to your original.'),
         button(k === 'wind' ? 'Apply and fly →' : 'Keep this change', () => close(() => {
           ctx.applyBuild(b, choices[k][0]); ctx.goMode(k === 'wind' ? 'fly' : 'build');
-        }), 'primary'), button('Discard preview', setup), button('Explore my parts →', () => show('My parts'))]));
+        }), 'primary'), button('Discard preview',()=>experiment.onchange()), button('Explore my parts →', () => show('My parts'))]));
       practice?.(answer);
       if(practice && m.fails.length) results.prepend(note('⚠ This combination failed '+m.fails.length+' design checks.'));
       results.scrollIntoView({block:'start'});

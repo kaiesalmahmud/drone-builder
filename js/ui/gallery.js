@@ -23,10 +23,29 @@ function verdict(m, a, mission) {
   }
   return h('em', { class: m.fails.length ? 'bad' : 'ok' }, m.fails.length ? `${m.fails.length} issue${m.fails.length > 1 ? 's' : ''} to learn from` : 'no blocking issues');
 }
-function card(ctx, close, { title, by, note, tag, build, mission }) {
+// Isometric plan thumbnails use the same rotor locations as the simulation.
+function silhouette(a){
+  const span=Math.max(...a.rotors.map(r=>Math.hypot(r.x,r.z)));
+  const motors=a.rotors.map(r=>[120+r.x*74/span,54+r.z*40/span+(r.lower?10:0)]);
+  const radius=Math.min(38,a.r.prop.d*.0127*74/span);
+  return h('div',{class:'gl-plan','aria-hidden':'true',html:'<svg viewBox="0 0 240 116">'+
+    motors.map(([x,y])=>'<path d="M120 54 L'+x+' '+y+'" stroke="#97abcc" stroke-width="7"/>').join('')+
+    '<rect x="100" y="38" width="40" height="32" fill="#ae91f4" rx="6"/><path d="M120 41l-7 10h14z" fill="#222b44"/>'+
+    motors.map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+radius+'" ry="'+radius*.39+'" fill="#63dacf25" stroke="#77e7ce"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="#72f3cf"/>').join('')+'</svg>'});
+}
+const purpose={
+ small:'Start here · four motors and a compact frame for practicing your first hover.',
+ quad:'More room for propellers. Try fixing the adapter before flying.',
+ hex:'Six motors spread the load. Explore how motor order affects control.',
+ octo:'Eight motors on four arms. Compare the compact layout with a flat six.',
+ heavy:'Large propellers and two packs. Investigate the power board limit.',
+ heavyBad:'Troubleshooting challenge · find the mismatched motor and propeller.'
+};
+function card(ctx, close, { title, by, note, tag, build, mission, preset }) {
   const { m, a } = stats(build);
   return h('div', { class: 'gl-card' },
     h('div', { class: 'gl-t' }, h('b', {}, title), tag ? h('span', { class: `gl-tag ${tag.k}` }, tag.l) : null),
+    preset && a ? h('button',{class:'gl-preview',onclick:()=>{close();ctx.workshop('Motion','example:'+preset);}},silhouette(a),'Explore in 3D ↗') : null,
     by ? h('div', { class: 'gl-by' }, by) : null,
     note ? h('p', {}, note) : null,
     h('div', { class: 'gl-m' }, m && ctx.state.simple ? `${m.n} motors · ${m.auw.toFixed(1)} kg · about ${m.endurance.toFixed(0)} min hovering` : m ? `${m.auw.toFixed(1)} kg · T/W ${m.tw.toFixed(1)} · ~${m.endurance.toFixed(0)} min · motor-out ${m.survivable}/${m.n}` : 'Could not analyse this design'),
@@ -42,7 +61,7 @@ export async function openGallery(ctx) {
   const sec = (title, sub, ...cards) => h('section', {}, h('h3', {}, title), sub ? h('p', { class: 'gl-sub' }, sub) : null, h('div', { class: 'gl-grid' }, ...cards));
   const presets = Object.entries(PRESETS);
   if (ctx.state.simple) presets.sort(([a],[b]) => Number(b === 'small') - Number(a === 'small'));
-  const examples = presets.map(([k, p]) => card(ctx, close, { title: p.name, tag: { k: 'ex', l: 'Example' }, build: defaultBuild(k) }));
+  const examples = presets.map(([k, p]) => card(ctx, close, { title: p.name, preset:k, note:purpose[k], tag: { k: 'ex', l: 'Example' }, build: defaultBuild(k) }));
   const refHost = h('div', { class: 'gl-grid' }, h('div', { class: 'gl-wait' }, 'Loading…')), comHost = h('div', { class: 'gl-grid' }, h('div', { class: 'gl-wait' }, 'Loading…'));
   const submit = h('button', { onclick: () => submitDesign(ctx) }, 'Submit your design');
   ov.append(h('div', { class: 'ms-wrap gl-wrap', role: 'dialog', 'aria-label': 'Gallery' },

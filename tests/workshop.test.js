@@ -28,9 +28,16 @@ globalThis.matchMedia = () => ({matches:true});
 globalThis.requestAnimationFrame = fn => fn(performance.now());
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 class Element {
-  constructor(tag) { this.tag = tag; this.nodeType = 1; this.children = []; this.style = {}; this.classList = {add:c=>this.className=c}; }
+  constructor(tag) { this.tag = tag; this.nodeType = 1; this.children = []; this.style = {setProperty:(k,v)=>this.style[k]=v};
+    this.classList = {
+      add:(...cs)=>this.className=[this.className,...cs].filter(Boolean).join(' '),
+      remove:(...cs)=>this.className=(this.className||'').split(' ').filter(c=>!cs.includes(c)).join(' '),
+      toggle:(c,on)=>on?this.classList.add(c):this.classList.remove(c)
+    }; }
   setAttribute(k,v) { this[k] = String(v); }
   addEventListener(k,v,capture) { if(!capture) this['on'+k] = v; }
+  prepend(...children){this.replaceChildren(...children,...this.children);}
+  insertBefore(el,before){this.children.splice(this.children.indexOf(before),0,el);el.parent=this;}
   append(...children) {
     for (const c of children) {
       if (c instanceof Element) {
@@ -68,11 +75,11 @@ for (const key of ['small','octo','hex','heavy','quad','heavyBad']) {
     for (const port of [link.from,link.to]) assert.ok(describePort(port),port);
   }
 }
-const stage = { renderer:{domElement:canvas}, container:home, camera:new PerspectiveCamera(), setBottomInset(){}, resize(){}, frameObject(){}, invalidate(){} };
+const stage = { renderer:{domElement:canvas}, container:home, camera:new PerspectiveCamera(), controls:{target:new Vector3()}, setBottomInset(){}, resize(){}, frameObject(){}, invalidate(){} };
 let trial;
 const ctx = { previewModel:r=>{ trial = buildDroneModel(r.a,r.printed.meshes); return ()=>{ trial = null; }; }, stage, getModel:()=>model, state:{build:b, explode:0,toggles:{}}, metrics:metricsOf(res), analysis:res.a, checks:res.checks, printed:res.printed, highlight(){},rerenderLeft(){} };
 const click = label => {
-  const el = body.all().find(e=>e.tag === 'button' && (e.textContent === label || (label.startsWith('◎') && e.children[0] === label)));
+  const el = body.all().find(e=>e.tag === 'button' && (e.textContent === label || (label.startsWith('◎') && e.children[1] === label.slice(3))));
   assert.ok(el,'Missing button '+label);
   assert.equal(el.disabled,undefined);
   el.onclick();
@@ -96,9 +103,10 @@ for(const [index,{link,choices}] of rounds.entries()) {
   assert.ok(choices.includes(link.to));
   if (!index) {
     click('◎  '+choices.find(t=>t!==link.to));
-    assert.match(body.textContent,/Try again/);
+    click('▶ Test connection');
+    assert.match(body.textContent,/No connection/);
     click('Show me');
-  } else click('◎  '+link.to);
+  } else { click('◎  '+link.to); if(link.kind!=='none')click('▶ Test connection'); }
   assert.match(body.textContent,/Matched/);
   click(index === rounds.length - 1 ? 'Finish wiring ✓' : 'Next connection →');
 }

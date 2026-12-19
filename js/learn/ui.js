@@ -111,10 +111,11 @@ export function renderCourse(ctx) {
       h('span',{},count+' of '+LESSONS.length+' done')));
   const body=h('div',{class:'lesson'},activity(ctx,L.id));
   const details=(title,...kids)=>h('details',{class:'l-fold'},h('summary',{},title),...kids);
+  body.append(h('button',{class:'lesson-design lesson-motion',onclick:()=>ctx.workshop('Motion',L.id)},'▷ See it in 3D'));
   const puzzle=puzzleBox(ctx,L.id);
   if(puzzle) body.append(puzzle);
-  if(L.mission) body.append(h('button',{class:'lesson-design',onclick:ctx.openGuided},'✦ Try the design assistant →'));
-  if(L.id==='wiring') body.append(h('button',{class:'lesson-design',onclick:()=>ctx.openWiring()},'See my wiring sheet ↗'));
+  if(L.mission) body.append(h('button',{class:'lesson-design assistant-link',onclick:ctx.openGuided},'✦ Try the design assistant →'));
+  if(L.id==='wiring') body.append(h('button',{class:'lesson-design wiring-link',onclick:()=>ctx.openWiring()},'See my wiring sheet ↗'));
   body.append(quiz(L));
   const more=details('How it works',glossify(h('div',{class:'lesson-text',html:L.body})));
   if(L.tab) more.append(h('button',{onclick:()=>ctx.goBuild(L.tab)},'Try in Design ↗'));

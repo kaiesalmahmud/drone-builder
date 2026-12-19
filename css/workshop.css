@@ -129,3 +129,54 @@
 .ws-pose div {width:110px;height:28px;display:flex;justify-content:space-between;align-items:center;color:#0b2130;background:var(--mint);border-radius:8px;padding:0 8px;font-weight:bold}
 .ws-pose b {font-size:24px;color:#0b2130}
 .ws-pane select {max-width:100%;text-overflow:ellipsis}
+
+.ws-view .motion-layer {width:100%;height:100%;pointer-events:none;z-index:2}
+.motion-options {display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;align-items:center}
+.motion-options:empty {display:none}
+.motion-options button,.motion-options select {flex:1 1 auto;width:auto;min-width:0;margin:0;padding:8px;font-weight:600}
+.motion-options.transport {flex-wrap:nowrap}
+.motion-options.transport button,.motion-options.transport select {padding-inline:6px}
+.motion-options input {min-width:0;flex:1}
+.ws-pane>input[type=range] {width:100%;height:32px;accent-color:var(--mint)}
+.motion-result:not(:empty) {display:block;color:var(--mint);margin:8px 0}
+.patch-board {display:grid;grid-template-columns:minmax(0,1fr) 12% minmax(0,1.2fr);align-items:center;--lead:#77beff;min-width:0}
+.patch-board.energy {--lead:#ffc765}
+.patch-board.data {--lead:#cd9cff}
+.patch-board.broken {--lead:#ff8990}
+.patch-board.connected {--lead:#6af5c2}
+.patch-board .ws-sockets {display:grid;grid-auto-rows:1fr;gap:6px}
+.workshop .patch-board :is(.ws-part,.ws-sockets button) {position:relative;padding:8px;margin:0;line-height:1.3;overflow-wrap:anywhere;font-size:13px;white-space:normal;text-align:center;min-height:50px}
+.patch-board button i {position:absolute;top:50%;transform:translateY(-50%);border:3px solid var(--lead);background:#0d1722;width:14px;height:14px;border-radius:50%;right:-8px}
+.patch-board .ws-sockets i {right:auto;left:-8px}
+.patch-board.ready .ws-sockets button,.patch-board .ws-sockets .selected {border-color:var(--lead)}
+.patch-board .selected i,.patch-board.connected i:first-child {background:var(--lead)}
+.patch-board .ws-part:disabled {opacity:1}
+.patch-cable {visibility:hidden;position:relative;align-self:stretch;pointer-events:none}
+.patched .patch-cable {visibility:visible}
+.patch-cable::before,.patch-cable::after {content:"";position:absolute;width:51%;left:0;top:50%;height:3px;background:var(--lead)}
+.patch-cable::after {left:49%;top:min(50%,var(--socket));height:calc(max(var(--socket),50%) - min(var(--socket),50%) + 3px);background:linear-gradient(var(--lead),var(--lead)) left center/3px 100% no-repeat}
+.patch-cable i {position:absolute;top:var(--socket);right:0;height:3px;width:51%;background:var(--lead)}
+.diagnostic {padding:14px;background:#321d2a;border:1px solid #804156;border-radius:12px;margin:10px 0;color:#ffafbc}
+.diagnostic.ok {background:#153334;color:var(--mint);border-color:#468780}
+.diagnostic b,.diagnostic progress {display:block;width:100%;margin-top:12px;font-size:12px}
+.test-motors {display:flex;gap:10px;padding:8px}
+.test-motors span {border:1px dashed;border-radius:24px;padding:10px;opacity:.4}
+.test-motors .spinning {opacity:1;border-style:solid;background:#ffffff13}
+@media(max-width:420px){.ws-controls button {padding-inline:6px}.patch-board .ws-meaning {font-size:11px}}
+
+
+@media(max-width:600px){
+  .workshop:not(.journey) header>button {position:static;width:36px;font-size:0;min-height:52px;flex:none}
+  .workshop:not(.journey) header>button::after {content:'✕';font-size:16px}
+  .workshop:not(.journey) nav button {font-size:clamp(10px,2.8vw,13px)}
+}
+.gl-plan svg {display:block;height:106px;width:100%;background:radial-gradient(ellipse,#203557,#101923);border-radius:9px}
+.gl-preview {width:100%;padding:4px 4px 8px;color:var(--accent);font-weight:600}
+.gl-plan {margin-bottom:6px}
+.gl-grid {grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+
+.motion-topics {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.motion-topics button {grid-column:span 4;padding-inline:2px}
+.motion-topics button:nth-child(n+4) {grid-column:span 3}
+@media(max-width:360px){.motion-options button,.motion-options select{font-size:12px;padding-inline:4px}}
+.workshop .motion-layer {pointer-events:none}

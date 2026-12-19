@@ -1012,6 +1012,7 @@ async function boot() {
       else input.touch.show(narrow() || matchMedia('(pointer: coarse)').matches || input.touch.active);
     }, 120);
   });
+  $('#btnMotion').onclick = () => { $('.viewmore').classList.remove('open'); ctx.workshop('Motion'); };
   $('#btnWorkshop').onclick = () => ctx.workshop();
   $('#btnSimple').onclick = () => setSimple(!state.simple);
   $('#actSimple').onclick = () => setSimple(!state.simple);
