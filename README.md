@@ -1,6 +1,6 @@
 # Drone Builder
 
-**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
+**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Try the workshop](#try-the-workshop) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
 
 Build a drone in 3D, wire it up and try your first simulated flight. Drone Builder runs in a browser on your phone, tablet or computer. You can start without an account, installation or hardware.
 
@@ -17,11 +17,18 @@ Open [Drone Builder](https://kaiesalmahmud.github.io/drone-builder/) and choose 
 
 Return to the start screen in the same browser to pick up where you left off. Choose **Explore independently** to jump straight to a tool.
 
-## See how the drone works
+## Try the workshop
 
-- **Practice → Motion** shows where power and signals travel. Try **Roll**, **Pitch** or **Yaw**, then pause and step through the motion. Use **Outline** for a clearer view of the parts.
-- **Practice → Wire** lets you tap or drag a lead to a socket. Choose **Test connection** for feedback or **Diagnose a fault** to troubleshoot a simulated problem.
-- **Practice → Discover → Find the part** challenges you to identify components on the 3D drone.
+Choose **✦ Practice** above the 3D drone. Here are four things to try in any order.
+
+| Try this | What to do |
+| --- | --- |
+| **Discover → Find the part** | What spins the propellers? Tap your answer on the drone or choose from the list. **Show me** highlights the part if you get stuck. |
+| **Motion → Power** or **Signals** | Follow the moving dot along one route. Pause and step through it, then switch to **Outline** to see the parts more clearly. |
+| **Motion → More 3D demonstrations → Balance** | Rotate the sample drone, then slide the camera left or right. Watch the yellow balance point follow the load. **Center** moves the camera back to the middle. |
+| **Wire → Diagnose a fault** | Choose a socket and tap **Run test**. Try moving the virtual radio stick to see if the receiver responds. The battery question uses the cell count from your selected design. |
+
+Find your **Part detective** and **Fault detective** badges under **Challenges → Your badges**. They’re saved separately for each design.
 
 ## 13 interactive lessons
 
@@ -34,19 +41,20 @@ Open **Lessons** and tap the choices under each illustration to see what changes
 | 8–10 · Sensors, wiring and balance | Trace power and signals, then move a camera to see how the load shifts between motors. |
 | 11–13 · Motor failure, printed mounts and first flight | See what changes when a motor stops, explore vibration and review what to check before a real build. |
 
-Six **sample challenges** let you change one part or setting at a time without changing your saved drone. The comparison tables marked **on my design** apply your choices to your own build.
+Six **sample challenges** let you experiment without changing your saved drone. In the balance challenge, slide the camera until the dot reaches the green zone. The comparison tables marked **on my design** apply your choices to your own build.
 
 ## Design your own drone
 
-Open **Explore independently → Examples** to preview a drone in 3D. Choose **Explore independently → Design assistant** to compare builds for your payload and flight-time goal. On a phone, tap **Design** to find the assistant and example drones. The **Build Guide** and **Simulator** tabs are shortened to **Guide** and **Fly** on smaller screens.
+Open **Explore independently → Examples** to preview a drone in 3D. Choose **Explore independently → Design assistant** to compare builds for your payload and flight-time goal. On a phone, open **Design → Frame** to find the assistant and example drones. The **Build Guide** and **Simulator** tabs are shortened to **Guide** and **Fly** on smaller screens.
 
 | I want to… | Where to go |
 | --- | --- |
-| See how a bigger battery affects flight time | **Practice → Experiment → Fly longer** compares one change at a time and previews an option that passes the design checks, when available. |
-| Find out which parts I still need | **Practice → My parts** compares your inventory with your design. |
+| Compare batteries | In **Practice → Experiment**, choose **Battery size**, pick a pack and predict the hover time. The new pack uses estimated weight. **Keep this change** clears any measured battery weight. |
+| Find a part to swap | In **Practice → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the before-and-after bars, then keep or discard the preview. |
+| Find out which parts I still need | Enter quantities in **Practice → My parts**, then choose **Find builds for my shelf** to compare designs against your inventory. |
 | Balance a camera | In **Design → Avionics**, add payload mass and move the load. The yellow dot marks the center of gravity. **Center payload** resets the horizontal position. |
 | Practice radio setup again | **Practice → Setup → Practice with a virtual radio** lets you try the sticks and assign flight modes. |
-| Troubleshoot a fault | **Practice → Challenges** gives you a practice drone to repair. |
+| Repair a practice drone | **Practice → Challenges** lets you fix a missing controller, an overloaded drone or blades that are too close together. |
 | Fly my design | In **Simulator**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
 | Prepare for a real build | **Build Guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
 
