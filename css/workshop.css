@@ -183,3 +183,46 @@
 .diagnostic:empty,.ws-pane button[hidden] {display:none}
 .motion-options input[type=range] {min-height:40px;accent-color:var(--mint)}
 .motion-options input[type=range]+button {flex:0 0 auto;min-width:72px}
+
+/* Wiring practice. All connector graphics are symbolic. */
+.plug {display:flex;gap:3px;justify-content:center;align-items:center;width:max-content;padding:3px 5px;margin:4px auto;background:#c1cfdf;border-radius:3px;box-shadow:inset 0 -2px #0004}
+.plug b {width:4px;height:6px;background:#263344;border-radius:1px}
+.plug.servo {background:#101722;border:1px solid #8593a9}
+.plug.servo b {background:#ffd777}
+.plug.pads,.plug.phase,.plug.pair {background:none;box-shadow:none}
+.plug.pads b,.plug.phase b,.plug.pair b,.plug.xt b {width:9px;height:9px;border-radius:50%;background:#c88d4e;border:2px solid #ffe290}
+.plug.xt {background:#ffbe44;border-radius:6px 6px 2px 2px}
+.plug.xt b {background:#241f20}
+.ws-sockets .drop-here {outline:3px solid var(--lead);background:#263957}
+.pcb-scroll {overflow:auto;border-radius:16px}
+.pcb {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:14px 8px;background:repeating-linear-gradient(90deg,#17433c 0 8px,#205149 8px 9px);border:2px solid #428776;border-radius:16px}
+.pcb.zoom {min-width:465px}
+.pcb .chip {grid-column:span 2;display:grid;place-items:center;background:#dd672c;border:3px solid #ff9650;box-shadow:inset 0 0 0 3px #ad461d;color:#231813;font-weight:800;font-size:12px;border-radius:7px}
+.pcb .port {margin:0;min-height:46px;background:#0e1a22;color:#d8e7ed;border:1px solid #68958e;font-size:12px;padding:4px;white-space:normal}
+.pcb .port:before {content:'';display:block;width:30px;height:5px;margin:2px auto 5px;background:repeating-linear-gradient(90deg,#f8cd76 0 3px,transparent 3px 6px)}
+.pcb .port[aria-pressed=true] {outline:2px solid var(--mint);background:#215552;color:white}
+.port-detail,.power-flow,.mp-sim {padding:12px;margin:10px 0;border-radius:12px;background:#101c2d;line-height:1.45;overflow-wrap:anywhere}
+.port-detail strong,.power-flow {color:var(--mint)}
+.power-flow {text-align:center;font-weight:bold}
+.mp-sim progress {width:100%;accent-color:var(--mint)}
+.mp-sim output {display:block;color:#ffda86;margin:8px 0}
+.mp-sim output.ok {color:var(--mint)}
+@media(prefers-reduced-motion:no-preference){
+  .power-flow {animation:route-in .45s ease-out}
+  @keyframes route-in {from{opacity:.35;transform:translateX(-12px)}}
+}
+.workshop .pcb-lead {display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;min-height:44px}
+.pcb-lead .plug {margin:0}
+.pcb .drop-here {outline:3px solid #ffcd69}
+.ws-pane:has(.open-board) .patch-board {margin:10px 0}
+@media(max-width:720px){
+  .ws-pane:has(.open-board)>small:first-child {display:none}
+  .ws-pane:has(.open-board)>h1 {font-size:19px}
+  .ws-pane .power-flow {margin:4px 0;padding:6px}
+  .ws-pane:has(.pcb-scroll) select {margin:4px 0}
+}
+.mp-screen {display:grid;gap:6px;background:#060e1b;padding:12px;border-radius:8px;color:#ffda86;border-left:4px solid currentColor}
+.mp-screen.ok {color:var(--mint)}
+.mp-screen meter {width:100%}
+.pcb.mismatch .port[aria-pressed=true] {background:#573822;outline-color:#ffbe65}
+.port-detail.mismatch strong {color:#ffd394}

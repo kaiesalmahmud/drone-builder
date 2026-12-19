@@ -1,6 +1,6 @@
 import { wiringPlan } from './wiring.js';
 // Exports: BOM CSV, ArduPilot .param suggestions, build JSON, engineering report (HTML), telemetry CSV.
-import { AVIONICS, MATERIALS } from './data/components.js';
+import { avionicsFor, MATERIALS } from './data/components.js';
 import { TEMPLATES } from './geometry/printed.js';
 import { bisect } from './physics/math.js';
 
@@ -23,7 +23,7 @@ export function bomRows(a, printed) {
   if (r.adapter) add(r.adapter.id, n, r.adapter.price, r.adapter.mass_g, r.adapter.conf, r.adapter.src);
   add(`Battery ${r.pack.S}S ${build.battery.capacity} mAh ${r.pack.chem.name}`, r.pack.P, null, Math.round(r.pack.mass_g / r.pack.P), 'L', '', 'Generic pack: specify the real one');
   add(r.pdb.name, 1, r.pdb.price, r.pdb.mass_g, r.pdb.conf, r.pdb.src);
-  for (const [id, on] of Object.entries(build.avionics || {})) if (on) { const av = AVIONICS[id]; add(av.name, on, av.price, av.mass_g, av.conf, av.src, av.notes || ''); }
+  for (const [id, on] of Object.entries(build.avionics || {})) if (on) { const av = avionicsFor(build,id); add(av.name, on, av.price, av.mass_g, av.conf, av.src, av.notes || ''); }
   for (const s of printed?.summaries || []) {
     const grams = s.est.mass_g * s.count;
     add(`Printed: ${TEMPLATES[s.part.template].name} (${MATERIALS[s.part.material].name})`, s.count, +(s.est.mass_g * 0.03).toFixed(2), +s.est.mass_g.toFixed(1), 'L', '', `${grams.toFixed(0)} g filament at ~$30/kg; ${s.part.infill}% infill`);

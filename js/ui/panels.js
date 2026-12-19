@@ -1,6 +1,6 @@
 // Left-panel forms for the builder. Every control mutates ctx.state.build via ctx.set(); specs show
 // provenance (confidence badge + source link), and unverified fields are flagged.
-import { FRAMES, LAYOUTS, MOTORS, ESCS, PROPS, ADAPTERS, PDBS, AVIONICS, CHEMISTRY, MATERIALS, PRESETS, LAYOUT_NOTE, ESC_NOTE } from '../data/components.js';
+import { avionicsFor, FRAMES, LAYOUTS, MOTORS, ESCS, PROPS, ADAPTERS, PDBS, AVIONICS, CHEMISTRY, MATERIALS, PRESETS, LAYOUT_NOTE, ESC_NOTE } from '../data/components.js';
 import { TEMPLATES, newPart } from '../geometry/printed.js';
 import { tablesFor } from '../physics/propulsion.js';
 import { pickerOptions, incompat } from '../compat.js';
@@ -88,7 +88,7 @@ function avionicsRows(ctx) {
   const simple = isSimple();
   const double = av.cubeid && av.ruko;
   const row = (id) => {
-    const a = AVIONICS[id];
+    const a = avionicsFor(ctx.state.build,id);
     const exclusive = simple && ['cubeid','ruko'].includes(id) && !double;
     return h('label', {class:'chk','data-part':id,title:simple ? '' : a.notes || ''},
       h('input',{type:exclusive?'radio':'checkbox',name:exclusive?'remoteID':null,checked:!!av[id],

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mats, labelTexture } from './materials.js';
-import { AVIONICS } from '../data/components.js';
+import { avionicsFor, AVIONICS } from '../data/components.js';
 
 const MM = 0.001;
 
@@ -250,7 +250,7 @@ export function buildDroneModel(a, printedMeshes = []) {
 
   // avionics
   for (const [id, on] of Object.entries(build.avionics || {})) {
-    if (!on) continue; const av = AVIONICS[id]; if (!av) continue;
+    if (!on) continue; const av = avionicsFor(build,id); if (!av) continue;
     const o = avionicsMesh(id, { slot: id, title: av.name, mass: av.mass_g, conf: av.conf, src: av.src, notes: av.notes });
     o.position.set(av.pos[0] * MM, hubH / 2 + av.pos[1] * MM, av.pos[2] * MM);
     addPart(o, new THREE.Vector3(av.pos[0], 200, av.pos[2]).normalize().multiplyScalar(0.2));

@@ -1,3 +1,4 @@
+import { exploreBoard, plug, manual } from './board.js';
 import { faultBoard } from './faults.js';
 import { motionLab } from './motion.js';
 import { path, loadJourney, resumeStep } from '../learn/journey.js';
@@ -324,9 +325,12 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       dragged = false;
       tile.setPointerCapture(e.pointerId);
     };
+    let over;
     tile.onpointermove = e => {
       if (!start || !e.isPrimary || (!dragged && Math.hypot(e.clientX-start[0],e.clientY-start[1]) < 7)) return;
       dragged = true;
+      const hit=destinations().find(el=>el?.contains(document.elementFromPoint(e.clientX,e.clientY)));
+      if(over!==hit){over?.classList.remove('drop-here');over=hit;over?.classList.add('drop-here');}
       if (!ghost) { ghost = h('div',{class:'ws-drag'},tile.childNodes[1]?.textContent || tile.textContent); dialog.append(ghost); }
       ghost.style.left = e.clientX+'px'; ghost.style.top = e.clientY+'px';
     };
@@ -340,7 +344,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       });
       if (found) found.click(); else say('Almost! Drop on the target or tap it.');
     };
-    tile.onpointercancel = () => { ghost?.remove(); ghost = start = null; };
+    tile.onpointercancel = () => { over?.classList.remove('drop-here');over=null;ghost?.remove(); ghost = start = null; };
     tile.addEventListener('click', e => { if (dragged && e.detail) { e.stopImmediatePropagation(); dragged=false; } }, true);
   }
   function assemble(end = pieces.length, min = 0, finish) {
@@ -400,11 +404,14 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const i = progress.wired, round = rounds[i];
     if (!guided) pane.append(h('small', {}, '03  /  CONNECTION PRACTICE'), h('h1', {}, 'Follow the wire'));
     pane.append(meter(i, rounds.length));
-    if(!guided)pane.append(button('Diagnose a fault',()=>{
+    if(!guided)pane.append(button('Explore board',()=>{
+      token++;reset();model.setExplode(.38);resize();
+      exploreBoard({draggable,plan:guide.plan,pane,button,highlight:ctx.highlight,say,back:()=>show('Wire')});
+    },'open-board'),button('Diagnose a fault',()=>{
       token++;
       reset();
       model.setExplode(.38);resize();
-      faultBoard({links:guide.plan.links,cells:ctx.state.build.battery.cells,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
+      faultBoard({carrier:guide.plan.carrier.id,links:guide.plan.links,cells:ctx.state.build.battery.cells,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
     },'open-faults'));
     if (!round && guided) { pane.append(note('✓ All connections matched. Next, tell the controller which drone it’s on.')); finish(); return; }
     if (!round) {
@@ -447,11 +454,13 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       'KDE UBEC input':'Takes battery power to lower the voltage','KDE UBEC output':'Supplies lower voltage',
       'AUX rail / accessories':'Power for extra equipment'
     })[label] || describePort(label);
-    const caption=guided?brief:describePort;
+    const shape=link.id==='batt' && link.toPort==='PWR'?'pads':link.kind;
+    const standalone=link.kind==='none';
     const reveal = () => response.scrollIntoView({block:'nearest'});
     const start = button(link.from, () => say('Choose the matching socket below.'), 'ws-part');
     start.setAttribute('aria-label',link.from+' — '+describePort(link.from));
-    start.append(h('span', {class:'ws-meaning'}, caption(link.from)));
+    if(!standalone)start.append(plug(link.from,shape));
+    start.append(h('span', {class:'ws-meaning'}, brief(link.from)));
     const sockets = h('div', { class: 'ws-sockets' });
     const options = new Map();
     const cable=h('div',{class:'patch-cable','aria-hidden':'true'},h('i'));
@@ -480,9 +489,15 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     function choose(t) {
       if (t !== link.to) {
         board.classList.add('broken');
-        say('No connection · try another socket');
+        const alternate=(link.kind==='can' && /^CAN/.test(t)) || (link.id==='sik' && t==='TELEM2') || (link.id==='pm07fmu' && t==='Cube POWER2') || (link.motor && /^MAIN /.test(t));
+        const why=alternate?'Same connector family, different assignment. This plan uses '+link.to+'.':
+          t==='SBUS OUT'?'Two outputs cannot receive stick commands. Find the Kore input labelled PPM.':
+          t==='GPS1'?'This GPS speaks DroneCAN. GPS1 is a serial port.':
+          t==='Navigation lights'?'Lighting power can damage the signal lead. Use a MAIN output.':
+          describePort(t)+' '+describePort(link.from);
+        say(alternate?'Different assignment · check the plan':'No connection · try another socket');
         options.get(t).classList.add('wrong');
-        response.replaceChildren(guided ? note(brief(t)+'. Look for a match for '+link.from+'.') : note(t+' — '+describePort(t)+' Look for a match for this lead. '+describePort(link.from)), button('Show me', () => {connect(link.to);if(!guided)choose(link.to);}),button('Undo wire',undoWire));
+        response.replaceChildren(note(why), button('Show me', () => {connect(link.to);if(!guided)choose(link.to);}),button('Undo wire',undoWire));
         reveal();
         return;
       }
@@ -507,7 +522,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     for (const t of choices) {
       const b = button(t, () => connect(t));
       b.prepend(h('i'));
-      b.append(h('span', {class:'ws-meaning'}, caption(t)));
+      if(t!=='(standalone)')b.append(plug(t,/^Motor /.test(t)?'phase':null));
+      b.append(h('span', {class:'ws-meaning'}, brief(t)));
       options.set(t,b);
       sockets.append(b);
     }
@@ -531,9 +547,11 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         strip,...[link.from,...choices].map(t=>note(t+' · '+describePort(t))),note(link.conn+' · '+link.wire)));
       return;
     }
-    pane.append(strip, note('Drag the lead or tap a socket. Test your connection.'), board, response,
+    say(standalone?'Choose how this device works':'Drag the lead or tap a destination');
+    pane.append(board, response,strip,
       h('details', {}, h('summary', {}, 'Connector clue'), note(link.conn+' · '+link.wire)),
-      note('Practice diagram only. See the wiring sheet for the full design.'));
+      note('Connector symbols show families only. Check pin order in the manual.'),
+      ...(link.src?[manual('Device reference',link.src)]:[]));
   }
   let resumeJourney;
   if (guided) {

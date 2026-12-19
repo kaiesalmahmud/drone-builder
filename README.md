@@ -26,6 +26,8 @@ Choose **✦ Practice** above the 3D drone. Here are four things to try in any o
 | **Discover → Find the part** | What spins the propellers? Tap your answer on the drone or choose from the list. **Show me** highlights the part if you get stuck. |
 | **Motion → Power** or **Signals** | Follow the moving dot along one route. Pause and step through it, then switch to **Outline** to see the parts more clearly. |
 | **Motion → More 3D demonstrations → Balance** | Rotate the sample drone, then slide the camera left or right. Watch the yellow balance point follow the load. **Center** moves the camera back to the middle. |
+| **Wire → Explore board** | Compare the ADS-B and Kore carriers. Choose a cable on your own board and tap or drag to a port. The map groups ports by function. Check your board manual for physical positions. |
+| **Setup → Practice device checks** | Watch simulated readings change as you check the power monitor, sensor setup and motor assignments. |
 | **Wire → Diagnose a fault** | Choose a socket and tap **Run test**. Try moving the virtual radio stick to see if the receiver responds. The battery question uses the cell count from your selected design. |
 
 Find your **Part detective** and **Fault detective** badges under **Challenges → Your badges**. They’re saved separately for each design.

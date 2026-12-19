@@ -16,6 +16,12 @@ import { renderAssemble, currentGuide, asmProgress } from '../js/ui/assemble.js'
 
 setTables(JSON.parse(fs.readFileSync(new URL('../js/data/kde_tables.json',import.meta.url))));
 const b = defaultBuild('small'), res = fullAnalysis(b);
+const onlyID=defaultBuild('small');
+onlyID.avionics.here4=0;
+onlyID.avionics.cubeid=1;
+const idPlan=fullAnalysis(onlyID).wiring;
+assert.equal(idPlan.links.find(l=>l.id==='cubeid').to,'CAN1');
+assert.doesNotMatch(idPlan.steps.join(' '),/Here4|CAN2/);
 const noController = defaultBuild('small'); noController.avionics.cube = 0;
 assert.ok(metricsOf(fullAnalysis(noController)).fails.some(c=>c.id==='controller'));
 assert.notEqual(designKey(b),designKey({...b, motorId:'other'}));
@@ -75,6 +81,14 @@ model.setExplode(0);
 for (const key of ['small','octo','hex','heavy','quad','heavyBad']) {
   const build=defaultBuild(key), {links}=fullAnalysis(build).wiring;
   const pane=h('div'), cells=build.battery.cells;
+  const receiver=links.find(l=>l.id==='rx');
+  if(receiver && build.pdb==='kore')assert.match(receiver.to,/PPM/);
+  if(build.avionics.here4)assert.match(links.find(l=>l.id==='here4').detail,/no built-in safety switch/);
+  for(const {link,choices} of wiringRounds(links)){
+    assert.equal(new Set(choices).size,choices.length);
+    for(const label of choices)assert.ok(describePort(label),label);
+    if(link.id==='here4')assert.ok(choices.includes('CAN2'));
+  }
   const button=(text,onclick,cls)=>h('button',{class:cls,onclick},text);
   const press=text=>{
     const el=pane.all().find(e=>e.tag==='button' && e.textContent===text);

@@ -36,24 +36,44 @@
  check(q('.ws-pane h1').textContent.includes('found them'),'parts game');
  await wait();
  tab('Wire');await wait();
+ tap('.open-board');await wait();
+ const named=t=>tap(all('.ws-pane button').find(b=>b.textContent===t));
+ const pickerLead=q('[aria-label="Practice a cable on this board"]');
+ pickerLead.value='here4';pickerLead.onchange();
+ named('CAN2');check(q('.port-detail').textContent.includes('Fits this family'),'alternate CAN port');
+ const lead=q('.pcb-lead'),target=q('[data-port=CAN1]');
+ const coords=b=>{const r=b.getBoundingClientRect();return {clientX:r.x+r.width/2,clientY:r.y+r.height/2,isPrimary:true,button:0}};
+ // Use the same drag handlers with synthetic coordinates. Native pointer capture requires a real active pointer.
+ const capture=lead.setPointerCapture;lead.setPointerCapture=()=>{};
+ lead.onpointerdown(coords(lead));lead.onpointermove(coords(target));lead.onpointerup(coords(target));
+ lead.setPointerCapture=capture;
+ check(q('.port-detail').textContent.includes('✓'),'Here4 drop');
+ named('Kore');named('PPM');check(q('.port-detail').textContent.includes('SBUS'),'Kore label');
+ named('Zoom +');named('Fit');named('CAN1');check(q('.port-detail').textContent.includes('J16'),'CAN reference');
+ named('← Back to wiring');await wait();
  for(const b of all('.ws-sockets button')){
    tap(b);tap('.test-wire');if(b.disabled)break;
  }
  check(q('.patch-board.connected'),'wire test');
  tap('.open-faults');await wait();
- for(let i=0;i<5;i++){
+ for(let i=0;i<8;i++){
    check(!q('.diagnostic.ok'),'fault starts solved');
    const answers=all('.ws-pane .ws-pills')[1].querySelectorAll('button');
-   const correct=[/RC ?IN/,/CAN1/,/MAIN 1/,/XT60 input|MAIN PWR/,/^4S$/][i];
+   const correct=[/RC ?IN/,/CAN1/,/MAIN 1/,/XT60 input|MAIN PWR/,/^4S$/,/Sensor placement/,/PM07/,/Internal Serial 5/][i];
    check(q('.run-test').disabled,'preselected answer');
    tap([...answers].find(b=>!correct.test(b.textContent)));
    tap('.run-test');check(!q('.diagnostic.ok'),'wrong answer passed');
    tap([...answers].find(b=>correct.test(b.textContent)));
    tap('.run-test');check(q('.diagnostic.ok'),'fault not cleared '+i);
-   if(i<4)tap(all('.ws-pane button').find(b=>b.textContent.includes('Next fault')));
+   if(i<7)tap(all('.ws-pane button').find(b=>b.textContent.includes('Next fault')));
  }
  tab('Experiment');await wait();tap('.goal-picks button');await wait();
  check(q('.goal-picks .on'),'no comparison');
+ tab('Setup');tap('.device-launch');
+ for(const answer of ['PM07','15.8 V','CAN1','DroneCAN','Restart controller','Motor 1']){
+   named(answer);named('Continue →');
+ }
+ check(q('.mp-sim').textContent.includes('Simulation complete'),'device checks');named('Back to setup →');
  tab('My parts');await wait();check(q('.ws-stock'),'no stock');
  tab('Challenges');await wait();
  for(const label of ['Part detective','Fault detective'])check(all('.ws-awards .earned').some(b=>b.textContent.includes(label)),'missing badge '+label);
@@ -68,5 +88,14 @@
  check(q('.motion-layer'),'lesson demo');
  tab('Motion');await wait();tap('.motion-options button:nth-child(2)');await wait();
  check(original===window.__ldb.ctx.snapshotBuild(),'modified design');
+ tap('.workshop header>button');await wait();
+ const preset=q('#preset');preset.value='hex';preset.onchange();await wait();
+ tap('#btnWorkshop');tab('Wire');tap('.open-board');
+ const receiver=q('[aria-label="Practice a cable on this board"]');
+ receiver.value='rx';receiver.onchange();
+ named('SBUS');check(q('.port-detail').textContent.includes('output'),'output mistaken for input');
+ named('PPM');check(q('.port-detail').textContent.includes('✓'),'receiver input');
+ tab('Setup');tap('.device-launch');named('Kore onboard sensor');
+ check(q('.mp-screen.ok'),'Kore monitor');
  return 'passed';
 })()

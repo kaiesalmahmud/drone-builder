@@ -233,7 +233,7 @@ export const CHECK_HELP = {
   'w-battconn': { slot: 'battery', why: 'Connectors and wire below the current rating heat up, lose voltage and can melt.', fix: ['Use the suggested connector and gauge, or a parallel pair.'] },
   'w-escgauge': { slot: 'esc', why: 'Thin wire wastes power as heat and sags the voltage under load.', fix: ['Keep the ESC\'s supplied leads; never extend with thinner wire.'] },
   'w-escbec': { slot: 'esc', why: 'Opto-isolated ESCs separate the high-power side from the flight controller; nothing on the signal lead powers the autopilot.', fix: ['Power the Cube from the Kore or POWER1, not from ESC leads.'] },
-  'w-rcin': { slot: 'rx', why: 'If the receiver is on the wrong pad there is no RC control and no failsafe.', fix: ['Confirm the SBUS input pad with a meter or CubePilot support.', 'Alternative: F.Port on TELEM2 (SERIAL2_PROTOCOL 23).'] },
+  'w-rcin': { slot: 'rx', why: 'The receiver sends commands to an input.', fix: ['On Kore, look for PPM (RCIN). SBUS on the board is an output.'] },
   'w-polarity': { slot: 'pdb', why: 'A reversed battery on a board without protection destroys it instantly.', fix: ['Check polarity with a meter; power up the first time through a smoke stopper.'] },
   'w-nav': { slot: 'esc', why: 'Row 3 of each Kore corner header carries 12 V: an ESC signal lead there can damage the ESC.', fix: ['Use only the top two rows for ESC leads.'] },
   'w-ubec': { slot: 'ubec', why: 'Below its input range the UBEC drops out and the payload loses power.', fix: ['Use 4S or more, or a different BEC.'] },

@@ -160,7 +160,7 @@ export const ADAPTERS = {
 
 // Power distribution / sensing options.
 export const PDBS = {
-  kore: { id: 'kore', name: 'CubePilot Kore carrier', iCont: 140, iSurge: 280, cells: [2, 12], mass_g: 60, connector: null, price: 300, conf: 'H', unverified: ['mass_g'], src: 'https://docs.cubepilot.org/carrier-boards/kore-carrier-board.md' },
+  kore: { id: 'kore', name: 'CubePilot Kore carrier', iCont: 140, iSurge: 280, cells: [2, 12], mass_g: 60, connector: null, price: 300, conf: 'H', unverified: ['mass_g'], src: 'https://docs.cubepilot.org/carrier-boards/kore-carrier-board' },
   pm07: { id: 'pm07', name: 'Holybro PM07', iCont: 90, iSurge: 140, cells: [2, 12], mass_g: 40.3, connectorA: 30, price: 44, conf: 'H', src: 'https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide', notes: 'Holybro docs say 2–12S. Pre-soldered XT60 is 30 A continuous.' },
 };
 
@@ -168,7 +168,7 @@ export const PDBS = {
 // size: box dims [w,h,d] mm for inertia & rendering.
 export const AVIONICS = {
   cube: { id: 'cube', name: 'Cube Orange+ on ADS-B carrier', mass_g: 75, size: [94.5, 40, 44.3], pos: [0, 22, 0], current_A: 0.35, price: 485, conf: 'L', unverified: ['mass_g'], src: 'https://docs.px4.io/main/en/flight_controller/cubepilot_cube_orangeplus.html', color: 0xff7a1a },
-  here4: { id: 'here4', name: 'Here4 RTK GNSS', mass_g: 60, size: [68, 16, 68], cyl: true, pos: [0, 180, 60], current_A: 0.15, price: 250, conf: 'H', src: 'https://docs.cubepilot.org/here-4/here-4-manual.md', color: 0x1d1d1f },
+  here4: { id: 'here4', name: 'Here4 RTK GNSS', mass_g: 60, size: [68, 16, 68], cyl: true, pos: [0, 180, 60], current_A: 0.15, price: 250, conf: 'H', src: 'https://docs.cubepilot.org/here-4/here-4-manual', color: 0x1d1d1f },
   gpsmast: { id: 'gpsmast', name: 'M600 Pro collapsible GPS mount', mass_g: 80, size: [20, 160, 20], pos: [0, 90, 60], current_A: 0, price: 49.35, conf: 'L', unverified: ['mass_g'], src: 'https://www.bhphotovideo.com/c/product/1324826-REG/dji_cp_sb_000333_matrice_600_pro_part23_collapsible_gps.html', notes: 'Discontinued; geometry unknown. A printed GPS mast can replace it.', color: 0x333338 },
   cubeid: { id: 'cubeid', name: 'CubeID (Std. Remote ID)', mass_g: 10, size: [25, 3.5, 13.75], pos: [40, 6, 60], current_A: 0.05, price: 69, conf: 'H', src: 'https://docs.cubepilot.org/cube-id/cube-id.md', color: 0x2266cc },
   rx: { id: 'rx', name: 'FrSky Archer R10 Pro', mass_g: 21, size: [48.5, 17, 33], pos: [-60, 10, -60], current_A: 0.08, price: 51.99, conf: 'M', src: 'https://www.flyingtech.co.uk/product/frsky-archer-r10-pro-2-4ghz-10ch-pwm-receiver-with-sbus-fport/', color: 0x222222 },
@@ -254,4 +254,12 @@ export function defaultBuild(presetKey = 'quad') {
     printed: [],
     mission: { purpose: 'general', payload_g: 0, endurance_min: 20, redundancy: 'any', maxSize_mm: 0 },
   };
+}
+
+// The Cube module is shared. A Kore build already lists its carrier separately.
+export function avionicsFor(build,id) {
+  const part=AVIONICS[id];
+  return id==='cube' && build.pdb==='kore'
+    ? {...part,name:'Cube Orange+ module',src:'https://ardupilot.org/copter/docs/common-thecubeorange-overview.html',notes:'Kore carrier listed separately. Verify module weight and price.'}
+    : part;
 }

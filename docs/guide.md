@@ -36,7 +36,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 * A port-by-port diagram and connection table for the selected parts: battery → Kore or PM07 → ESCs → motors, MAIN 1–n motor order, Here4 and CubeID on CAN, SiK on TELEM1, SBUS receiver, UBEC.
 * Connectors and wire gauges sized to the build's currents, plus wiring checks (ESC lead length, polarity, nav-light row, non-standard spin pattern).
 * The matching ArduPilot parameters, which are also added to the `.param` export.
-* Every row carries a confidence label and a source: Kore manual, ArduPilot docs and source (`hwdef` serial order, `AP_MotorsMatrix` motor order), KDE, Holybro and PX4 pages. The Kore RC-input location is not in the manual and is flagged L.
+* Every row carries a confidence label and a source: Kore manual, ArduPilot docs and source (`hwdef` serial order, `AP_MotorsMatrix` motor order), KDE, Holybro and PX4 pages. The [Kore manual](https://docs.cubepilot.org/carrier-boards/kore-carrier-board) identifies PPM as RC input and SBUS as output. The [Here4 manual](https://docs.cubepilot.org/here-4/here-4-manual) confirms there is no built-in safety switch.
 
 ### Working with the designer
 

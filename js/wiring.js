@@ -4,16 +4,16 @@
 //
 // Sources
 const SRC = {
-  kore: 'https://worldronemarket.com/kore-carrier-board-manual/',
+  kore: 'https://docs.cubepilot.org/carrier-boards/kore-carrier-board',
   cube: 'https://ardupilot.org/copter/docs/common-thecubeorange-overview.html',
   hwdef: 'https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_HAL_ChibiOS/hwdef/CubeOrange/hwdef.inc',
   motors: 'https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Motors/AP_MotorsMatrix.cpp',
-  here4: 'https://docs.px4.io/main/en/dronecan/cubepilot_here4',
+  here4: 'https://docs.cubepilot.org/here-4/here-4-manual',
   cubeid: 'https://docs.px4.io/main/en/peripherals/remote_id',
   sik: 'https://docs.holybro.com/radio/sik-telemetry-radio-v3',
   fport: 'https://ardupilot.org/copter/docs/common-FPort-receivers.html',
   rc: 'https://ardupilot.org/copter/docs/common-rc-systems.html',
-  koreSbus: 'https://discuss.ardupilot.org/t/sbus-from-receiver-not-connecting-to-pixhawk-on-kore-carrier-board/102920',
+  adsb: 'https://docs.cubepilot.org/carrier-boards/ads-b-carrier-board',
   pm07: 'https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html',
   ubec: 'https://www.kdedirect.com/products/kde-ubecuvc',
   ruko: 'https://www.ruko.net/blogs/ruko/introducing-ruko-r111-remote-id-module-enhancing-drone-safety-and-compliance',
@@ -50,7 +50,7 @@ export const CARRIERS = {
       { id: 'TELEM1', label: 'TLM1 · SERIAL1', side: 'top', conn: 'JST-GH 6-pin', pins: '5V · TX · RX · CTS · RTS · GND', ref: 'J4', conf: 'H' },
       { id: 'TELEM2', label: 'TLM2 · SERIAL2', side: 'top', conn: 'JST-GH 6-pin', pins: '5V · TX · RX · CTS · RTS · GND', ref: 'J8', conf: 'H' },
       { id: 'GPS1', label: 'GPS1 · SERIAL3', side: 'top', conn: 'JST-GH 8-pin', pins: '5V · TX · RX · SCL1 · SDA1 · button · LED · GND', ref: 'J2', conf: 'H' },
-      { id: 'RCIN', label: 'RC IN (SBUS)', side: 'left', conn: '3-pin servo header', pins: 'signal · 5V · GND', ref: '?', conf: 'L', note: 'The Kore manual does not show where RC input is. Users report an SBUS port with a possible silkscreen issue: confirm on your board.' },
+      { id: 'RCIN', label: 'RCIN · PPM', side: 'left', conn: '3-pin servo header', pins: 'signal · 5V · GND', ref: 'PPM', conf: 'H', note: 'Kore label guide: PPM is the receiver input. SBUS is an output. Verify your board revision.' },
       { id: 'PWR', label: 'MAIN PWR pads', side: 'left', conn: 'solder pads (top & bottom)', pins: '+ / −  ·  up to 12S, NO reverse-polarity protection', ref: 'MAIN PWR', conf: 'H' },
       { id: 'J1', label: 'J1 · VBAT 3 A', side: 'right', conn: 'Molex Clik-Mate 6-pin', pins: '1–3 VBAT · 4–6 GND · resettable fuse', ref: 'J1', conf: 'H' },
       { id: 'J14', label: 'J14 · 5.3 V 1.5 A', side: 'right', conn: 'Molex Clik-Mate 4-pin', pins: '1–2 5.3V · 3–4 GND · resettable fuse', ref: 'J14', conf: 'H' },
@@ -63,7 +63,7 @@ export const CARRIERS = {
     battConf: 'H',
   },
   std: {
-    id: 'std', name: 'Cube Orange+ on standard / ADS-B carrier', conf: 'H', src: SRC.cube,
+    id: 'std', name: 'Cube Orange+ on ADS-B carrier', conf: 'H', src: SRC.cube,
     note: 'A separate power module (PM07) distributes battery power to the ESCs and feeds voltage/current sense to POWER1. Motor signals come from the carrier servo rail MAIN 1–8.',
     ports: [
       { id: 'CAN1', label: 'CAN1', side: 'top', conn: 'JST-GH 4-pin', pins: '5V · CAN_H · CAN_L · GND', conf: 'H' },
@@ -131,7 +131,7 @@ export function wiringPlan(a) {
 
   // ---- avionics
   if (av.here4) {
-    L({ id: 'here4', kind: 'can', from: 'Here4 RTK GNSS', to: 'CAN1', toPort: 'CAN1', slot: 'here4', conn: 'JST-GH 4-pin (cable supplied)', wire: '—', detail: 'DroneCAN: GPS, compass, baro and the LED/safety button over one cable. Powered from the CAN port.', src: SRC.here4 });
+    L({ id: 'here4', kind: 'can', from: 'Here4 RTK GNSS', to: 'CAN1', toPort: 'CAN1', slot: 'here4', conn: 'JST-GH 4-pin (cable supplied)', wire: '—', detail: 'Here4 uses the four-pin CAN cable for power and navigation data. It has no built-in safety switch. Check the external safety switch arrangement for your carrier.', src: SRC.here4 });
     Pm('CAN_P1_DRIVER', 1, 'CAN1 → driver 1');
     Pm('CAN_D1_PROTOCOL', 1, 'driver 1 = DroneCAN');
     Pm('GPS1_TYPE', 9, 'DroneCAN GPS (was GPS_TYPE on older firmware)');
@@ -155,7 +155,7 @@ export function wiringPlan(a) {
     Pm('SERIAL1_BAUD', 57, '57600, SiK default air rate link');
   }
   if (av.rx) {
-    L({ id: 'rx', kind: 'signal', from: 'Archer R10 Pro SBUS OUT', to: carrier.ports.find((p) => p.id === 'RCIN').label, toPort: 'RCIN', slot: 'rx', conn: '3-pin servo lead', wire: '—', detail: 'SBUS carries all channels on one wire and powers the receiver. For telemetry on the Taranis use F.Port on TELEM2 instead (SERIAL2_PROTOCOL 23, SERIAL2_OPTIONS 7).', conf: carrier.id === 'kore' ? 'L' : 'H', src: carrier.id === 'kore' ? SRC.koreSbus : SRC.rc });
+    L({ id: 'rx', kind: 'signal', from: 'Archer R10 Pro SBUS OUT', to: carrier.ports.find((p) => p.id === 'RCIN').label, toPort: 'RCIN', slot: 'rx', conn: '3-pin servo lead', wire: '—', detail: 'The receiver sends stick commands to RCIN. '+(carrier.id==='kore'?'Look for PPM on Kore. The SBUS header is an output.':'Match the receiver signal to the RC input.'), conf: 'H', src: carrier.id === 'kore' ? SRC.kore : SRC.rc });
     Pm('RC_PROTOCOLS', 1, 'auto-detect (SBUS)');
   }
   if (av.ubec) {
@@ -183,7 +183,7 @@ export function wiringPlan(a) {
   add({ id: 'w-escgauge', level: 'info', title: 'ESC power-lead gauge', value: escW.conf === 'L' ? 'check the ESC' : `${escW.power} supplied`, detail: `Rule-of-thumb need: ${escGaugeNeed} (per-motor hover ×1.25 or 60% of ${iMot.toFixed(0)} A full throttle). Do not extend with thinner wire.`, src: escW.src });
   add({ id: 'w-escbec', level: 'info', title: 'ESC signal power', value: 'no BEC', detail: `KDE UAS ESCs are opto-isolated with no BEC: the red signal wire does not power the flight controller. ${carrier.id === 'kore' ? 'Kore JP1 is open by default (no 5.3 V on the ESC headers); only bridge it if KDE confirms the ESC needs 5 V there, and never with a BEC plugged into those headers.' : 'Power the Cube from POWER1/POWER2, not the servo rail.'}`, src: escW.src });
   if (carrier.id === 'kore') {
-    add({ id: 'w-rcin', level: 'warn', title: 'Kore RC input location', value: 'not in manual', detail: 'The Kore manual does not show the RC/SBUS input; a forum report suggests a silkscreen issue. Confirm the SBUS pad with a meter or CubePilot support before relying on it.', src: SRC.koreSbus });
+    if(av.rx) add({ id: 'w-rcin', level: 'info', title: 'Kore receiver input', value: 'PPM = RCIN', detail: 'Check the board revision. PPM marks RC input and SBUS marks output.', src: SRC.kore });
     add({ id: 'w-polarity', level: 'info', title: 'No reverse-polarity protection', value: 'Kore', detail: 'Check + and − at the MAIN PWR pads before first power-up; use a smoke stopper (fused lead) the first time.', src: SRC.kore });
     add({ id: 'w-nav', level: 'info', title: 'Corner header row 3 is 12 V', value: 'nav lights', detail: 'The bottom row of each corner header carries 12 V for nav lights. Never plug an ESC lead into it.', src: SRC.kore });
   }
@@ -193,7 +193,7 @@ export function wiringPlan(a) {
   if (nonStd.length) add({ id: 'w-spin', level: 'warn', title: 'Non-standard spin pattern', value: `${nonStd.length} motor${nonStd.length > 1 ? 's' : ''} reversed`,
     detail: `Motors ${nonStd.map((q) => q.n).join(', ')} spin opposite to ArduPilot's ${r.layout.name} definition. Stock FRAME_CLASS ${r.layout.frameClass} will mix yaw wrongly: this pattern needs a custom motor matrix (scripting matrix frame class) set up and bench-tested before flight.`, src: SRC.motors });
   const canUsed = links.filter((l) => l.kind === 'can').length;
-  if (canUsed) add({ id: 'w-can', level: 'pass', title: 'CAN bus', value: `${canUsed} device${canUsed > 1 ? 's' : ''}`, detail: 'Here4 on CAN1, CubeID on CAN2, both on DroneCAN driver 1. Reboot after setting CAN parameters.', src: SRC.here4 });
+  if (canUsed) add({ id: 'w-can', level: 'pass', title: 'CAN bus', value: `${canUsed} device${canUsed > 1 ? 's' : ''}`, detail: links.filter(l=>l.kind==='can').map(l=>l.from+' → '+l.to).join(' · ')+'. Reboot after setting CAN parameters.', src: av.here4?SRC.here4:SRC.cubeid });
 
   // ---- order of work
   // (the Build tab expands these into a step-by-step guide)
@@ -201,11 +201,13 @@ export function wiringPlan(a) {
     'Mount the carrier/flight controller at the CG, arrow forward, on vibration isolation.',
     carrier.id === 'kore' ? 'Solder the battery lead to MAIN PWR (check polarity: no reverse protection) and each ESC\'s power leads to the corner pads.' : 'Solder ESC power leads to the PM07 pads; plug the PM07 6-pin cable into POWER1.',
     'Before any battery: check with a multimeter that there is no short between + and −.',
-    `Plug ESC signal leads into MAIN 1–${n} in motor-number order (see Motor outputs).${carrier.id === 'kore' ? ' Do not use the 12 V third row on Kore corners.' : ''}`,
+    `Plug ESC signal leads into MAIN 1–${n} as assigned in Motor outputs. This plan uses matching numbers. Check the actual output functions before testing.${carrier.id === 'kore' ? ' Do not use the 12 V third row on Kore corners.' : ''}`,
     'Connect the motor phase wires (any order for now).',
-    'Plug Here4 into CAN1 and CubeID into CAN2; mount the Here4 on the mast, arrow forward.',
-    'SiK radio to TELEM1; receiver SBUS to RC input.',
-    'Over USB, no battery: install ArduCopter, load the exported .param file, reboot, then calibrate the accelerometer, compass and radio.',
+    ...(av.here4?['Here4 → CAN1, arrow forward. Here4 has no safety switch.']:[]),
+    ...(av.cubeid?['CubeID → '+(av.here4?'CAN2':'CAN1')+'.']:[]),
+    ...(av.sik?['SiK radio to TELEM1.']:[]),
+    ...(av.rx?[carrier.id==='kore'?'Receiver to RCIN (PPM). The Kore SBUS port is an output.':'Receiver SBUS to RCIN.']:[]),
+    'Over USB, no battery: verify the board target and installed ArduCopter version, review each proposed parameter against its documentation, reboot after changes, then calibrate the accelerometer, compass and radio.',
     'First battery power-up through a fused smoke-stopper lead, props off. Then calibrate the battery monitor (voltage with a meter, current with a clamp meter).',
     'Motor test in Mission Planner, props off: check each motor\'s position and spin; swap two phase wires to reverse one.',
   );

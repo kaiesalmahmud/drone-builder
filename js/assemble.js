@@ -5,9 +5,9 @@
 // "First Time Setup" and "Mandatory Hardware Configuration" order; hardware facts come from the
 // makers' pages (KDE Direct, CubePilot, Holybro, FrSky). Text that comes from the design (names,
 // currents, motor table) is escaped, because a build can arrive from an untrusted share link.
-import { wiringPlan, BATT_CONNECTORS } from './wiring.js';
+import { wiringPlan, BATT_CONNECTORS, WIRING_SOURCES } from './wiring.js';
 import { bomRows } from './export.js';
-import { MATERIALS, AVIONICS } from './data/components.js';
+import { avionicsFor, MATERIALS } from './data/components.js';
 import { TEMPLATES } from './geometry/printed.js';
 import { CHECK_HELP, GUIDE } from './learn/content.js';
 
@@ -36,7 +36,9 @@ export const SRC = {
   autotune: ['ArduPilot: AutoTune', 'https://ardupilot.org/copter/docs/autotune.html'],
   kdeEsc: ['KDE Direct: UAS ESC', 'https://www.kdedirect.com/collections/uas-multi-rotor-electronics/products/kdexf-uas35'],
   kdeProps: ['KDE Direct: propellers', 'https://www.kdedirect.com/pages/propellers'],
-  here4: ['CubePilot: Here 4 manual', 'https://docs.cubepilot.org/user-guides/here-4/here-4-manual'],
+  here4: ['CubePilot · Here4 manual', WIRING_SOURCES.here4],
+  kore: ['CubePilot · Kore labels', WIRING_SOURCES.kore],
+  adsb: ['CubePilot · ADS-B carrier', WIRING_SOURCES.adsb],
   pm07: ['Holybro: PM07 quick start', 'https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide'],
   sik: ['Holybro: SiK telemetry radio V3', 'https://docs.holybro.com/radio/sik-telemetry-radio-v3'],
   archer: ['FrSky: Archer R10 Pro', 'https://www.frsky-rc.com/product/archer-r10-pro/'],
@@ -92,7 +94,7 @@ export function kitList(a, printed, byId = {}) {
     if (item.startsWith(r.prop.id)) return 'Propeller blades';
     if (r.adapter && item === r.adapter.id) return 'Prop adapter';
     if (item === r.pdb.name) return r.pdb.id === 'kore' ? 'Carrier board' : 'Power module';
-    const av = Object.entries(build.avionics || {}).find(([id, on]) => on && GUIDE[id] && item.includes((AVIONICS[id]?.name) || '§'));
+    const av = Object.entries(build.avionics || {}).find(([id, on]) => on && GUIDE[id] && item.includes((avionicsFor(build,id)?.name) || '§'));
     return av ? { cube: 'Flight controller', here4: 'GPS and compass', gpsmast: 'GPS mast', cubeid: 'Remote ID', ruko: 'Remote ID', rx: 'Radio receiver', sik: 'Telemetry radio', ubec: 'Voltage regulator (UBEC)', rail: 'Payload rail' }[av[0]] || '' : '';
   };
   for (const b of bomRows(a, printed)) {
@@ -234,18 +236,20 @@ export function buildGuide(a, checks = [], printed = null) {
       ...once(linkRows((l) => l.id === 'pm07fmu')),
     ], why: 'The flight controller measures every tilt and shake. It needs to sit at the centre, facing forward, and be isolated from motor vibration.' }),
     step({ id: 'fc-signal', title: 'Plug in the motor signal leads in the right order', slots: ['esc', 'cube'], table: 'motors', do: [
-      `Each ESC's thin signal lead goes to a numbered output: <b>MAIN 1 drives motor 1</b>, and so on. Find each motor's place in the table below, and plug its ESC into that MAIN number.`,
+      `Motor numbers describe positions. MAIN numbers identify output pins. In this plan, <b>MAIN 1 drives motor 1</b>, and so on. Find each motor's place in the table below, and plug its ESC into that MAIN number.`,
       'The motor numbers come from ArduPilot\'s layout for this frame, not from which arm is nearest.',
     ], src: [SRC.motors], why: 'If two leads are swapped, the flight controller speeds up the wrong motor and the drone flips on take-off.' }),
     av.here4 ? step({ id: 'fc-gps', title: 'Mount the GPS and compass', slots: ['here4', 'gpsmast'], do: [
       `Mount the Here4 on ${av.gpsmast ? 'the GPS mast' : 'a raised mount'}, <b>arrow forward</b>, as far as you can from power wires: their current disturbs the compass.`,
       ...once(linkRows((l) => l.slot === 'here4')),
+      'Here4 has no safety switch. Verify your external safety switch arrangement before testing.',
     ], src: [SRC.here4] }) : null,
     av.rx ? step({ id: 'fc-radio', title: 'Fit the radio receiver', slots: ['rx'], do: [
       ...once(linkRows((l) => l.slot === 'rx')),
+      ...(kore ? ['Kore labels the receiver input PPM. Its SBUS header is an output.'] : []),
       'Keep the antenna tips clear of carbon fibre and metal, and point them in different directions.',
       'You pair it with the transmitter in the setup stage. The Archer R10 Pro works with FrSky ACCESS transmitters.',
-    ], src: [SRC.archer] }) : null,
+    ], src: [SRC.archer,kore?SRC.kore:SRC.adsb] }) : null,
     av.sik ? step({ id: 'fc-telemetry', title: 'Fit the telemetry radio', slots: ['sik'], do: [
       ...once(linkRows((l) => l.slot === 'sik')),
       'The second radio of the pair stays on the ground and plugs into your laptop by USB. Holybro\'s air and ground radios are interchangeable.',

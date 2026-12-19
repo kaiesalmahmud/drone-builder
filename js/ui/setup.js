@@ -1,3 +1,4 @@
+import { deviceLab } from './deviceLab.js';
 import { openRadioLab } from './radioLab.js';
 import { h } from './panels.js';
 import { arduParams } from '../export.js';
@@ -5,7 +6,7 @@ import { arduParams } from '../export.js';
 // Explain both ends before a learner has to guess. Labels come from wiringPlan.
 export function describePort(label) {
   const motor = label.match(/\d+/)?.[0];
-  if (/^MAIN \d/.test(label)) return 'Speed command for motor '+motor+'. This pin carries a signal, not battery power.';
+  if (/^MAIN \d/.test(label)) return 'Output '+motor+' sends a speed command. The motor assignment depends on setup.';
   if (/^Battery /.test(label)) return 'The main energy source. The number before S counts cells in series.';
   if (/^ESC .*signal/.test(label)) return 'Thin lead that tells speed controller '+motor+' how fast to run its motor.';
   if (/^ESC /.test(label)) return 'Electronic speed controller '+motor+' converts battery power into pulses for one motor.';
@@ -17,6 +18,10 @@ export function describePort(label) {
   if (/battery pads/.test(label)) return 'Solder points at full battery voltage.';
   if (/^Payload/.test(label)) return 'Extra equipment such as a camera. Check its required voltage.';
   return ({
+    'GPS1':'Serial navigation input. Here4 uses CAN in this design.',
+    'SBUS OUT':'Kore sends signals out here. Receiver commands must go in.',
+    'Navigation lights':'Lighting power only. Never connect an ESC signal here.',
+    'Cube POWER2':'Backup power input. This plan uses the primary monitor.',
     'Kore MAIN PWR pads': 'Main battery input on the Kore board. Pads are flat metal spots for soldering the power wires.',
     'PM07 XT60 input': 'Battery socket on the PM07 power board. XT60 is the connector shape.',
     'PM07 FMU power out': 'Regulated power and battery readings for the flight controller.',
@@ -34,7 +39,7 @@ export function describePort(label) {
   })[label];
 }
 
-function parameters(ctx) {
+function parameters(ctx,plan) {
   const values = {};
   arduParams(ctx.analysis, values);
   const rows = [
@@ -42,7 +47,10 @@ function parameters(ctx) {
     ['FRAME_TYPE', 'Motor arrangement within that family'],
     ['SERVO1_FUNCTION', 'Which motor MAIN 1 controls'],
     ['MOT_PWM_TYPE', 'Signal format sent to the speed controllers'],
-    ['BATT_MONITOR', 'How the controller reads voltage and current'],
+    ...plan.params.filter(([k])=>/^(CAN_|GPS1_TYPE|BATT_MONITOR|BATT_VOLT_PIN|BATT_CURR_PIN)/.test(k)).map(([k,v,why])=>{
+      values[k]=v;
+      return [k,why];
+    }),
     ['BATT_CAPACITY', 'Total battery capacity in milliamp-hours'],
     ['BATT_LOW_VOLT', 'Suggested low voltage threshold in volts'],
     ['FS_THR_ENABLE', 'Radio loss action · '+(values.FS_THR_ENABLE === 1 ? 'return to launch' : 'land')],
@@ -87,11 +95,18 @@ export function setupPractice({ctx,guide,pane,note,button,close,show,progress,sa
     ctx.highlight(step.slots.length ? step.slots : ['cube']);
     pane.replaceChildren(h('small',{},'04  /  SETUP · '+(index+1)+' OF '+steps.length),
       h('h1',{},'Mission Planner & radio'),
-      button('🎮 Practice with a virtual radio',openRadioLab,'rc-launch'),chooser,
+      button('🎮 Practice with a virtual radio',openRadioLab,'rc-launch'),
+      button('Practice device checks',()=>{
+        const back=()=>open(step.id);
+        pane.replaceChildren(button('← Back to setup',back),deviceLab(guide.plan,button,back));
+        pane.scrollTop=0;
+      },'device-launch'),chooser,
       note('Practice only · No hardware connection. Remove real propellers and keep the flight battery disconnected.'),
       h('h2',{},step.title));
     if (guide.blocked.length) pane.append(note('Preview only. Resolve the design issues before using settings on hardware.'));
-    if (step.params) pane.append(parameters(ctx));
+    if (step.params) pane.append(parameters(ctx,guide.plan),
+      note('Match the parameter names to your installed firmware. Review each proposed value before changing anything.'),
+      h('a',{class:'ws-doc',href:'https://ardupilot.org/copter/docs/parameters.html',target:'_blank',rel:'noopener'},'ArduCopter parameter reference ↗'));
     if (step.id==='sw-accel') pane.append(poses(button));
     if (step.id==='sw-radio') pane.append(note('Open the virtual radio above and watch the green bars while you move the sticks. Pitch moves in the opposite direction.'));
     if (step.id==='sw-bind') pane.append(h('div',{class:'ws-path'},'Handheld transmitter → wireless link → receiver → flight controller'),

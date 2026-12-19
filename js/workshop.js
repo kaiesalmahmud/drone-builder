@@ -36,8 +36,18 @@ export function wiringRounds(links) {
     seen.add(id);
     return true;
   }).map((link, i) => {
-    const others = [...new Set(links.filter(l => l.kind !== link.kind).map(l => l.to))].filter(t => t !== link.to);
-    const choices = others.slice(0, 2);
+    // Compare nearby alternatives, including plugs that fit a different bus.
+    const kore=links.some(l=>l.toPort==='PWR');
+    const near={
+      here4:['CAN2','GPS1'],cubeid:[link.to==='CAN2'?'CAN1':'CAN2','GPS1'],
+      rx:[kore?'SBUS OUT':'MAIN 1','TELEM1'],sik:['TELEM2','CAN1'],
+      sig1:['MAIN 2',kore?'Navigation lights':'RCIN (SBUS)'],
+      pm07fmu:['Cube POWER2','TELEM1'],batt:['ESC 1','MAIN 1'],
+      escP1:['MAIN 1','CAN1'],ph1:['MAIN 1','ESC 1'],
+      ubec:['MAIN 1','TELEM1'],ubecout:['CAN1','ESC 1']
+    };
+    const others = links.filter(l=>l.kind!==link.kind).map(l=>l.to);
+    const choices = [...new Set([...(near[link.id]||[]),...others])].filter(t=>t!==link.to).slice(0,2);
     choices.splice((i + 1) % (choices.length + 1), 0, link.to);
     return { link, choices };
   });
