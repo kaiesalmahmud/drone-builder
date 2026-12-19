@@ -407,7 +407,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       h('strong',{},round?'Wire '+(i+1)+' of '+rounds.length:'Wiring complete'),count.children[0]));
     if(!guided)pane.append(h('div',{class:'wire-tools'},button('Explore board',()=>{
       token++;reset();model.setExplode(.38);resize();
-      exploreBoard({draggable,plan:guide.plan,pane,button,highlight:ctx.highlight,say,back:()=>show('Wire')});
+      exploreBoard({progress,save,draggable,plan:guide.plan,pane,button,highlight:ctx.highlight,say,back:()=>show('Wire')});
     },'open-board'),button('Diagnose a fault',()=>{
       token++;
       reset();

@@ -216,6 +216,13 @@ try {
   const goal=body.all().find(el=>el.textContent==='Fly longer');
   goal.onclick({currentTarget:goal});
   assert.ok(attempted);
+  const {endurance,fails}=ctx.metrics;
+  try {
+    Object.assign(ctx.metrics,{endurance:Infinity,fails:[]});
+    goal.onclick({currentTarget:goal});
+    assert.match(body.textContent,/No better single swap/);
+    assert.doesNotMatch(goal.className,/\bon\b/);
+  } finally { Object.assign(ctx.metrics,{endurance,fails}); }
 } finally { COMPARE_SLOTS.motor.options=options; }
 const experiment=body.all().find(x=>x['aria-label']==='Choose experiment');
 b.battery.mass_g_override=493;

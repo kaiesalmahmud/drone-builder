@@ -77,6 +77,10 @@ export const LEFT_TABS = [
   { id: 'avionics', label: 'Avionics', icon: '◎' }, { id: 'printed', label: 'Printed', icon: '⬡' }, { id: 'env', label: 'Air', icon: '☁' },
 ];
 
+export function canCenterPayload(p) {
+  return !!p.mass_g && !!(p.offset[0] || p.offset[2]);
+}
+
 export function balanceText(ctx) {
   if (!ctx.state.build.payload.mass_g) return 'Add payload mass to see how the load shifts the balance.';
   return '● Yellow dot = center of gravity · ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm from center. Moving the load off center makes some motors work harder.';
@@ -205,7 +209,7 @@ export function renderLeft(ctx, tab) {
       field('Mass g', range(p.mass_g, { min: 0, max: 20000, step: 50 }, (v) => set((B) => { B.payload.mass_g = v; }, { live: true }), () => set(() => {}))),
       h('div',{class:'balance-help'},
         h('span',{id:'balanceReadout'},balanceText(ctx)),
-        h('button',{id:'centerPayload',disabled:!p.mass_g || (!p.offset[0] && !p.offset[2]),onclick:()=>set(B=>{ B.payload.offset[0]=B.payload.offset[2]=0; })},'Center payload')),
+        h('button',{id:'centerPayload',disabled:!canCenterPayload(p),onclick:()=>set(B=>{ B.payload.offset[0]=B.payload.offset[2]=0; })},'Center payload')),
       field('Offset X (right)', range(p.offset[0], { min: -300, max: 300, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
       field('Offset Y (up)', range(p.offset[1], { min: -400, max: 100, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[1] = v; }, { live: true }), () => set(() => {}))),
       field('Offset Z (aft)', range(p.offset[2], { min: -400, max: 400, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[2] = v; }, { live: true }), () => set(() => {}))),

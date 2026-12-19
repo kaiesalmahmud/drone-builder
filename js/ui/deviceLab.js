@@ -14,7 +14,7 @@ export function deviceLab(plan,button,back,highlight,complete){
       ['GPS type','Which driver reads those messages?','DroneCAN','Serial GPS','Match the sensor protocol. Check GPS1_TYPE (GPS_TYPE on older firmware).'],
       ['Apply changes','Settings written. The new bus driver is still inactive.','Restart controller','Move the GPS','After a restart, check that the device appears. Detection and satellite lock are separate checks.']
     ]:[]),
-    ['Motor mapping','In this example, MAIN 2 controls Motor 1. Which motor responds to MAIN 2?','Motor 1','Motor 2','MAIN identifies the output. The assigned function identifies the motor.']
+    ['Motor mapping','Practice only · Suppose MAIN 2 is assigned to Motor 1. Which motor responds to MAIN 2?','Motor 1','Motor 2','Your wiring plan is unchanged. MAIN identifies the output. The assigned function identifies the motor.']
   ];
   const box=h('section',{class:'mp-sim'});
   let i=0;
@@ -37,7 +37,7 @@ export function deviceLab(plan,button,back,highlight,complete){
       const readout=({
         'Battery monitor':ok?'Monitor detected':'No reading',
         'Check voltage':ok?'15.8 V · matches meter':'14.2 V · mismatch',
-        'Detect Here4':ok?'CAN1 · Here4 found':'Waiting for device',
+        'Detect Here4':ok?gps?.to+' · Here4 found':'Waiting for device',
         'GPS type':ok?'DroneCAN · restart pending':'GPS offline',
         'Apply changes':ok?'Device online · waiting for fix':'Driver inactive',
         'Motor mapping':ok?'MAIN 2 → Motor 1':'MAIN 2 → ?'

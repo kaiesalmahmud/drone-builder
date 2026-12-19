@@ -70,10 +70,13 @@
   check(state.build.avionics.ruko && !state.build.avionics.cubeid,'two ID devices');
   const slide=(i,value)=>{
     const el=all('#leftBody input[type=range]')[i];
-    el.value=value;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
+    el.value=value;el.dispatchEvent(new Event('input'));
+    const p=state.build.payload;
+    check(q('#centerPayload').disabled===(!p.mass_g || (!p.offset[0] && !p.offset[2])),'stale center button during drag');
+    el.dispatchEvent(new Event('change'));
   };
   check(q('#centerPayload').disabled,'center without a payload');
-  slide(0,300); slide(1,150);await wait();
+  slide(0,300); slide(1,150); slide(1,0); slide(1,150);await wait();
   check(ctx.getModel().cg.visible && state.build.payload.offset[0]===150,'missing balance');
   tap('#centerPayload');await wait();
   check(q('#centerPayload').disabled,'already centered');

@@ -61,6 +61,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
       picks.sort((a,b)=>sign*(b.m[metric]-a.m[metric]));
       const best=picks[0];
       if(!best||(!before.fails.length && (best.m[metric]-before[metric])*sign<=0)){
+        clearGoal();
         setup();
         explanation.textContent='No better single swap passed all checks. Try another goal or change the part below.';
         return;

@@ -55,6 +55,10 @@
  const pickerLead=q('[aria-label="Practice a cable on this board"]');
  pickerLead.value='here4';pickerLead.onchange();
  named('CAN2');check(q('.port-detail').textContent.includes('Fits this family'),'alternate CAN port');
+ named('Show the port');named('Zoom +');named('Fit');
+ q('.board-labels').focus();
+ const hint=q('.target-port');
+ check(hint?.dataset.port==='CAN1' && getComputedStyle(hint).color!=='rgba(0, 0, 0, 0)','lost hidden-label hint');
  const lead=q('.pcb-lead'),target=q('[data-port=CAN1]');
  const coords=b=>{const r=b.getBoundingClientRect();return {clientX:r.x+r.width/2,clientY:r.y+r.height/2,isPrimary:true,button:0}};
  // Use the same drag handlers with synthetic coordinates. Native pointer capture requires a real active pointer.
@@ -62,10 +66,17 @@
  lead.onpointerdown(coords(lead));lead.onpointermove(coords(target));lead.onpointerup(coords(target));
  lead.setPointerCapture=capture;
  check(q('.port-detail').textContent.includes('✓'),'Here4 drop');
+ check(!q('.target-port'),'stale port hint');
  check(q('.routed path'),'cable not visible');named('Show labels');
  tap('.pcb-next');check(pickerLead.value && pickerLead.value!=='here4','did not advance to next lead');
  named('Kore');checkCarrier();named('PPM');check(q('.port-detail').textContent.includes('SBUS'),'Kore label');
  named('Zoom +');checkCarrier();named('Fit');named('CAN1');check(q('.port-detail').textContent.includes('J16'),'CAN reference');
+ check(q('.board-preview')&&!q('.board-picker'),'practice available in preview');
+ named('Return to my board →');
+ check(q('.board-direction').textContent.includes('1 /') && q('.board-extra')?.children.length,'missing progress or empty features');
+ named('← Back to wiring');await wait();
+ tap('.open-board');tap('.try-lead');
+ check(q('.board-picker select').value && q('.board-picker select').value!=='here4','repeated matched cable');
  named('← Back to wiring');await wait();
  for(const b of all('.ws-sockets button')){
    tap(b);tap('.test-wire');if(b.disabled)break;

@@ -21,7 +21,7 @@ export const manual=(label,url)=>h('a',{class:'ws-doc',href:url,target:'_blank',
 
 export const plug=cableEnd;
 
-export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
+export function exploreBoard({progress,save,draggable,plan,pane,button,highlight,say,back}){
   let carrier=plan.carrier;
   function draw(key){
     const kore=carrier.id==='kore', current=carrier.id===plan.carrier.id;
@@ -49,7 +49,22 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
     const picker=h('select',{'aria-label':'Practice a cable on this board'},h('option',{value:''},'Explore ports'),
       ...leads.map(l=>h('option',{value:l.id},l.from)));
     let active;
-    const matched=new Set();
+    const saved=Array.isArray(progress.matchedCables)?progress.matchedCables:[];
+    const matched=new Set(leads.filter(l=>saved.includes(l.id)).map(l=>l.id));
+    const count=()=>matched.size+' / '+leads.length+' matched';
+    const start=button('',()=>{
+      if(matched.size===leads.length){
+        matched.clear();
+        progress.matchedCables=[];
+        save();
+      }
+      practice(leads.find(l=>!matched.has(l.id)));
+    },'try-lead');
+    function updateStart(){
+      start.textContent=!matched.size?'Try a cable':matched.size===leads.length?'Play again':'Next cable →';
+    }
+    updateStart();
+    const score=h('small',{},count());
     function practice(link){
       picker.value=link?.id||'';
       picker.onchange();
@@ -67,7 +82,9 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
       command.replaceChildren();
       art.connect(null);
       lead.hidden=!active;
-      picker.nextElementSibling.hidden=!!active;
+      start.hidden=!!active;
+      score.hidden=!!active;
+      for(const b of keys.values())b.classList.remove('target-port');
       face.classList.remove('mismatch');
       info.classList.remove('mismatch');
       if(!active){select(ports[0]);return;}
@@ -88,16 +105,24 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
         const same=active.toPort.replace(/\d+$/,'')===p.id.replace(/\d+$/,'');
         const message=ok?'✓ '+active.from+' → '+active.to:same?'Fits this family · check the assigned port':'Try again · '+(p.note||hints[p.id]?.[1]||'Check the connector type.');
         say(ok?message:same?message:'Different function · try another port');
-        if(ok)matched.add(active.id);
+        if(ok){
+          keys.get(p.id).classList.remove('target-port');
+          matched.add(active.id);
+          progress.matchedCables=[...matched];
+          save();
+          score.textContent=count();
+          updateStart();
+        }
         const remaining=leads.find(l=>!matched.has(l.id));
         const action=ok?button(remaining?'Next cable →':'Finish practice ✓',()=>remaining?practice(remaining):back(),'primary pcb-next'):
           button('Show the port',()=>{
             const target=keys.get(active.toPort);
+            target.classList.add('target-port');
             target.scrollIntoView({block:'nearest',inline:'nearest'});
             target.focus({preventScroll:true});
             say('Tap '+active.to+' to connect');
           });
-        command.replaceChildren(action,h('small',{},matched.size+' / '+leads.length+' matched'));
+        command.replaceChildren(action,h('small',{},count()));
         info.replaceChildren(h('strong',{},message),
           ...(ok?[h('details',{},h('summary',{},'Why this port?'),h('p',{},active.detail),manual('Check the manual',active.src||carrier.src))]:[]));
         // Keep the matched socket and cable in view while offering the next lead.
@@ -124,11 +149,14 @@ export function exploreBoard({draggable,plan,pane,button,highlight,say,back}){
     }
     pane.replaceChildren(h('div',{class:'board-toolbar'},button('← Back to wiring',back),labels),tabs,
       h('div',{class:'power-flow'},kore?'Battery → Kore → Cube':'Battery → PM07 → Cube'),
-      ...(current?[h('div',{class:'board-picker'},picker,button('Try a cable',()=>practice(leads.find(l=>!matched.has(l.id))||leads[0]),'try-lead')),dock]:[]),
+      ...(current?(leads.length?[h('div',{class:'board-picker'},picker,start),dock]:[]):[
+        h('div',{class:'board-preview'},h('small',{},'Preview only · Practice cables on '+(kore?'ADS-B':'Kore')+'.'),
+          button('Return to my board →',()=>{carrier=plan.carrier;draw('RCIN');}))]),
+      h('div',{class:'board-direction'},h('span',{},'↑ Front · Rear ↓'),...(current && leads.length?[score]:[])),
       h('div',{class:'pcb-scroll'},face),info,
       h('small',{},'Top view · spacing enlarged. Wire colors are illustrative. Verify your board revision and pin order in the manual.'),
       manual('Compare with hardware',kore?'https://docs.spektreworks.com/carrier_board_v1_3_1/':'https://docs.px4.io/main/en/flight_controller/cubepilot_cube_orangeplus'),
-      h('details',{},h('summary',{},'Other board features'),reference),
+      ...(reference.children.length?[h('details',{},h('summary',{},'Other board features'),reference)]:[]),
       h('p',{},kore?'Kore measures the battery on board. MAIN outputs sit at the corners.':'This design uses a separate power monitor. The ADS-B receiver is built into the carrier.'),
       button('Return to wiring →',back,'primary'));
     select(ports.find(p=>p.id===key)||ports[0]);pane.scrollTop=0;
