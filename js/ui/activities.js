@@ -33,11 +33,12 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
     altitude: ['Elevation','Air gets thinner at higher elevations. Watch the change in available lift and hover throttle.'],
     wind: ['Change the wind','Hover estimates assume still air. Test steering in the simulator to feel the effect of wind.']
   };
-  const experiment = h('select', { 'aria-label':'Choose experiment', onchange: setup },
+  const experiment = h('select', { 'aria-label':'Choose experiment' },
     ...Object.entries(choices).map(([k,[l]]) => option(l,k)));
   const area = h('div');
   if (practice) experiment.value='camera';
   pane.append(...(practice ? [] : heading('05  /  EXPERIMENT','What changes?')), experiment, area);
+  let clearGoal=()=>{};
   if(!practice){
     const goals=h('div',{class:'ws-pills goal-picks'});
     const explanation=note('');
@@ -49,10 +50,12 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
         const slot=COMPARE_SLOTS[k];
         for(const v of slot.options(base)){
           if(v.key===slot.current(base))continue;
-          const b=copy(base);v.apply(b);
-          if(k==='capacity')b.battery.mass_g_override=null;
-          const m=metricsOf(fullAnalysis(b));
-          if(!m.fails.length)picks.push({m,k,v});
+          try {
+            const b=copy(base);v.apply(b);
+            if(k==='capacity')b.battery.mass_g_override=null;
+            const m=metricsOf(fullAnalysis(b));
+            if(!m.fails.length && Number.isFinite(m[metric]))picks.push({m,k,v});
+          } catch { continue; }
         }
       }
       picks.sort((a,b)=>sign*(b.m[metric]-a.m[metric]));
@@ -63,12 +66,13 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
         return;
       }
       experiment.value=best.k;
-      explanation.textContent='Best passing swap tested · '+best.v.label+'. '+choices[best.k][1];
+      explanation.textContent='Best passing swap tested · '+best.v.label;
       setup(best.v.key);
     }));
     pane.insertBefore(h('div',{},h('h3',{},'What matters most?'),goals,explanation),experiment);
-    experiment.onchange=()=>{explanation.textContent='';for(const b of goals.children)b.classList.remove('on');setup();};
+    clearGoal=()=>{explanation.textContent='';for(const b of goals.children)b.classList.remove('on');};
   }
+  experiment.onchange=()=>{clearGoal();setup();};
   function setup(recommended) {
     preview();
     const k = experiment.value, slot = COMPARE_SLOTS[k];
@@ -84,7 +88,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
         apply: b => { if (k === 'wind') b.env.wind_ms = n; else if (balance) b.payload.offset[0] = n; else b.payload.mass_g += n; }
       }));
     const results = h('div', { 'aria-live':'polite', class:'ws-result' });
-    const select = h('select', { 'aria-label':'Change to', onchange: () => { preview(); results.replaceChildren(); } }, ...variants.map((v,i) => option(v.label,i)));
+    const select = h('select', { 'aria-label':'Change to', onchange: () => { preview(); results.replaceChildren(); clearGoal(); } }, ...variants.map((v,i) => option(v.label,i)));
     const predict = h('div', { class:'ws-pills' }, ...['Longer','Shorter','About the same','Show me'].map(label => button(label, () => run(label))));
     const from = slot?.options(base).find(o => o.key === slot.current(base))?.label;
     area.replaceChildren(note(practice && !from && !balance ? 'Pick a change to try on the practice drone.' : from ? 'Current choice · '+from+'  →  Try another option below.' : balance ? 'Start with a centred '+start.payload.mass_g+' g payload.' : 'Change one thing on your current drone.'), select,
@@ -94,16 +98,21 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
       run('Show me');
     }
     function run(guess) {
-      const b = copy(start); variants[select.value].apply(b);
-      if (k === 'capacity') b.battery.mass_g_override = null;
+      const b = copy(start);
       let m;
-      try { const res = fullAnalysis(b); m = metricsOf(res); preview(res); } catch { results.replaceChildren(note('No model for this combination. Try another part.')); return; }
+      try {
+        variants[select.value].apply(b);
+        if (k === 'capacity') b.battery.mass_g_override = null;
+        const res = fullAnalysis(b); m = metricsOf(res); preview(res);
+      } catch { results.replaceChildren(note('No model for this combination. Try another part.')); return; }
       const air = x => x.tw < 1 || x.hover >= 1 ? 0 : x.endurance;
       const diff = air(m)-air(a);
       const answer = Math.abs(diff)<0.1 ? 'About the same' : diff > 0 ? 'Longer' : 'Shorter';
       const more = (...rows)=>practice?[h('details',{},h('summary',{},'See all estimates and checks'),...rows)]:rows;
-      results.replaceChildren(h('h2', {}, (answer === guess ? '✓ You got it! ' : '')+answer),
-        note(choices[k][1]), h('small', {}, 'GREY · BEFORE     /     MINT · AFTER'),
+      results.replaceChildren(h('h2', {}, (answer === guess ? '✓ You got it! ' : '')+answer+' · '+variants[select.value].label),
+        note(choices[k][1]),
+        ...(k==='capacity' && start.battery.mass_g_override!=null ? [note('This pack uses estimated weight. Keeping it clears your measured battery weight.')] : []),
+        h('small', {}, 'GREY · BEFORE     /     MINT · AFTER'),
         metric('Estimated hover',air(a),air(m),' min'), metric('Weight',a.auw,m.auw,' kg',2),
         ...more(metric('Peak hover throttle',a.hover*100,m.hover*100,'%',0),
         metric('Lift vs weight',a.tw,m.tw,'×',2), metric('Estimated cost',a.cost,m.cost,' USD',0),
@@ -236,7 +245,7 @@ export function challenges({alive,preview,ctx,pane,button,note,close,progress,re
     ['Out of balance', b => { b.payload.mass_g = 1000; b.payload.offset[0] = 400; }, 'Balance offset', m => m.cg.toFixed(1)+' mm', 'Centre the load', 'Move it farther out', b => { b.payload.offset[0] = 0; }, 'Moving the load inward spreads work more evenly.'],
     ['Crowded blades', b => { b.propId = 'KDE-CF215-DP'; }, 'Failed checks', m => m.fails.length, 'Restore matching blades', 'Use bigger blades', b => { b.propId = defaultBuild('small').propId; }, 'Blades need clearance on the arms and a matching motor.']
   ];
-  const awards = ['Drone explorer','Apprentice builder','Wiring wizard','Prediction pro',...cases.map(c=>c[0]+' solved')];
+  const awards = ['Drone explorer','Part detective','Apprentice builder','Wiring wizard','Fault detective','Prediction pro',...cases.map(c=>c[0]+' solved')];
   function refreshBadges() {
     badges.replaceChildren(...awards.map(label=>{
       const got = progress.badges.includes(label);

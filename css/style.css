@@ -1149,3 +1149,10 @@ body.simple .chk {min-height:44px}
 #balanceReadout::first-letter {color:#ffd400}
 .balance-help button,.lesson-design {min-height:42px}
 .resume-lesson {grid-column:1/-1}
+
+.design-start[hidden] {display:none}
+#leftBody .basics-shortcut {color:var(--mint);background:transparent;border:0;min-height:40px;padding:4px 0;font-weight:600}
+.sample-balance {display:flex;align-items:center;gap:10px;min-height:32px;font-size:12px}
+.sample-balance i {position:relative;flex:1;height:10px;border-radius:6px;background:linear-gradient(to right,#364560 41.67%,#388675 41.67% 58.33%,#364560 58.33%)}
+.sample-balance i::after {content:'';position:absolute;top:50%;left:var(--marker);transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid #121a28;border-radius:50%;background:#ffc359}
+.sample-balance.balanced i::after {background:var(--mint)}

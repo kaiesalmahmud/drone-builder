@@ -1,5 +1,6 @@
 import { milestoneList } from '../milestones.js';
 import { puzzleBox } from './puzzles.js';
+import { basicsProgress } from './basics.js';
 import { activity } from './activities.js';
 // Learning UI: course panel, component guide sheet ("Why do I need this?"), compare-alternatives
 // tables, mission form + design assistant, quizzes.
@@ -112,6 +113,8 @@ export function renderCourse(ctx) {
   const body=h('div',{class:'lesson'},activity(ctx,L.id));
   const details=(title,...kids)=>h('details',{class:'l-fold'},h('summary',{},title),...kids);
   body.append(h('button',{class:'lesson-design lesson-motion',onclick:()=>ctx.workshop('Motion',L.id)},'▷ See it in 3D'));
+  if(!basicsProgress.done)body.prepend(h('button',{class:'basics-shortcut',onclick:()=>ctx.openBasics()},
+    basicsProgress.step?'Continue Drone basics →':'New to drones? Start with Basics →'));
   const puzzle=puzzleBox(ctx,L.id);
   if(puzzle) body.append(puzzle);
   if(L.mission) body.append(h('button',{class:'lesson-design assistant-link',onclick:ctx.openGuided},'✦ Try the design assistant →'));
@@ -120,7 +123,7 @@ export function renderCourse(ctx) {
   const more=details('How it works',glossify(h('div',{class:'lesson-text',html:L.body})));
   if(L.tab) more.append(h('button',{onclick:()=>ctx.goBuild(L.tab)},'Try in Design ↗'));
   if(L.chart) more.append(h('button',{onclick:()=>ctx.openChart(L.chart)},'View diagram ↗'));
-  if(!i) more.append(h('button',{onclick:()=>ctx.openBasics()},'Replay drone basics'));
+  if(!i && basicsProgress.done) more.append(h('button',{onclick:()=>ctx.openBasics()},'Replay drone basics'));
   body.append(more);
   if(L.compare) body.append(details('Compare parts on my design',compareTable(ctx,L.compare)));
   if(L.id==='frame') body.append(details('Compare motor layouts',compareTable(ctx,'layout')));
@@ -161,7 +164,7 @@ function quiz(L) {
     }},choice)));
     answer(progress.quiz[key]);
     const question=h('div',{},h('p',{class:'quiz-q'},q.q),opts,fb);
-    if(qi) box.append(h('details',{class:'l-fold'},h('summary',{},qi===1?'Extra · Motor direction':'Extra · Data cables'),question));
+    if(qi) box.append(h('details',{class:'l-fold'},h('summary',{},q.shortTitle || 'Extra check '+qi),question));
     else box.append(question);
   });
   return box;

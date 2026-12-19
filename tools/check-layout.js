@@ -72,7 +72,12 @@
   for(const tab of document.querySelectorAll('.workshop nav button')){
     tab.click();
     await wait();
-    visible(tab.textContent,'.ws-controls,.ws-notice,.ws-view canvas,.ws-pane');
+    visible(tab.textContent,'.ws-controls,.ws-notice,.ws-view canvas:not(.motion-layer),.ws-pane');
+    const layer=q('.motion-layer');
+    if(layer){
+      const screen=rect(q('.ws-view canvas:not(.motion-layer)')), overlay=rect(layer);
+      check(['left','top','width','height'].every(k=>Math.abs(screen[k]-overlay[k])<1) && getComputedStyle(layer).pointerEvents==='none','Motion overlay misaligned or blocks interaction');
+    }
     check(q('.ws-pane').scrollWidth<=q('.ws-pane').clientWidth+1,tab.textContent+' overflows');
   }
   q('.workshop').close();

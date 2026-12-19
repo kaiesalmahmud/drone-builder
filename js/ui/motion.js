@@ -5,8 +5,8 @@ import {defaultBuild, PRESETS} from '../data/components.js';
 
 // Short, reversible demonstrations. These poses illustrate inputs, separate from flight physics.
 const topics={
-  power:['Power','Battery → power board → speed controllers → motors. The gold dots trace energy.'],
-  signal:['Signals','Radio receiver → flight controller → speed controllers. Each motor gets its own command.'],
+  power:['Power','Follow power from the battery through the board and one speed controller (ESC) to its motor.'],
+  signal:['Signals','Follow one command from the receiver through the flight controller to a speed controller (ESC).'],
   air:['Airflow','Blue streams show air moving down. Green arrows show the upward reaction.'],
   throttle:['Lift','All four motors speed up together. More lift makes the drone rise.'],
   roll:['Roll','More lift on the left tips the drone to the right.'],
@@ -48,7 +48,7 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
   const switches=h('div',{class:'motion-options motion-topics'}),extra=h('div',{class:'motion-options'});
   const description=h('p'),readout=h('output',{class:'motion-result'});
   const picker=h('select',{'aria-label':'Choose 3D demonstration',onchange:()=>change(picker.value)},h('option',{value:'',disabled:true},'More 3D demonstrations…'),
-    ...Object.entries(topics).map(([id,[label]])=>h('option',{value:id},label)));
+    ...Object.entries(topics).filter(([id])=>!flows.includes(id)&&!motions.includes(id)).map(([id,[label]])=>h('option',{value:id},label)));
   const scrub=h('input',{type:'range',min:0,max:1000,value:0,'aria-label':'Animation position',oninput:()=>{pause();time=+scrub.value/1000;draw();}});
   const play=button('',()=>{playing=!playing;sync();});
   function sync(){play.textContent=playing?'Ⅱ Pause':'▶ Play';stage.invalidate();}
@@ -57,9 +57,9 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
   const rate=h('select',{'aria-label':'Playback speed',onchange:()=>speed=+rate.value},
     ...[.25,.5,1].map(n=>h('option',{value:n,selected:n===1},n+'×')));
   const drawing=button('Outline',()=>{ink=!ink;style();});
-  pane.append(h('small',{},preset?PRESETS[preset].name:'3D DEMO · SAMPLE DRONE'),...(preset?[]:[switches,picker]),extra,
-    h('div',{class:'motion-options transport'},button('◀',()=>step(-.05)),play,button('▶',()=>step(.05)),rate),scrub,
-    description,readout,h('div',{class:'motion-options'},drawing,button('Top',()=>camera(0,1,.001)),button('Side',()=>camera(1,.06,0)),button('3/4',()=>camera(.6,.55,1))),
+  pane.append(h('small',{},preset?PRESETS[preset].name:'3D DEMO · SAMPLE DRONE'),...(preset?[]:[switches,picker]),extra,readout,
+    h('div',{class:'motion-options transport'},button('−5%',()=>step(-.05)),play,button('+5%',()=>step(.05)),rate),scrub,
+    description,h('div',{class:'motion-options'},drawing,button('Top',()=>camera(0,1,.001)),button('Side',()=>camera(1,.06,0)),button('3/4',()=>camera(.6,.55,1))),
     preset ? button('Back to examples',()=>close(()=>ctx.openGallery()),'primary') : topic in topics || topic==='wiring' ? button('Back to lesson',()=>close(),'primary') : button('Explore the parts →',()=>show('Discover'),'primary'));
   for(const [i,title] of [[0,'Step back'],[2,'Step forward']])pane.querySelector('.transport').children[i].setAttribute('aria-label',title);
   function camera(x,y,z){
@@ -88,6 +88,18 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
     undoInk?.();undoInk=null;
     undoMute?.();undoMute=null;
   }
+  // Translating one fixed mass shifts the center by its share of total mass.
+  // Both scene coordinates and the physics model use meters.
+  let balance;
+  function movePayload(mm){
+    const {mesh,share,origin}=balance;
+    offset=mm;
+    mesh.position.x=mm/1000;
+    trial.cg.position.x=origin+mesh.position.x*share;
+    const {x,z}=trial.cg.position;
+    readout.textContent='Balance offset · '+(Math.hypot(x,z)*1000).toFixed(1)+' mm';
+    stage.invalidate();
+  }
   function load(){
     releaseStyle();
     const b=defaultBuild(preset || (mode==='frame'?['small','hex','octo'][choice]:mode==='props'?'quad':mode==='redundancy'?'hex':'small'));
@@ -98,6 +110,11 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
     trial=preview(result);base=trial.group.position.y;
     parts=trial.parts.map(p=>{let id;p.traverse(o=>id ||= o.userData.info?.slot);return [p,id];});
     trial.cg.visible=mode==='balance';
+    if(trial.cg.visible){
+      const mesh=parts.find(([,id])=>id==='payload')[0];
+      const share=b.payload.mass_g/1000/m.auw;
+      balance={mesh,share,origin:trial.cg.position.x-mesh.position.x*share};
+    } else balance=null;
     if(slots[mode]){
       const muted=new T.MeshBasicMaterial({color:0x96b2cc,transparent:true,opacity:.38,depthWrite:false});
       const saved=[];
@@ -124,12 +141,13 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
     },i===choice?'on':'')));
     if(id==='balance'){
       const slider=h('input',{type:'range',min:-180,max:180,step:10,value:offset,'aria-label':'Camera position'});
-      let pending=false;
-      slider.oninput=()=>{offset=+slider.value;if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(overlay.isConnected&&mode==='balance')load();});}};
-      extra.append('Camera',slider);
+      const center=button('Center',()=>{slider.value='0';slider.oninput();});
+      center.disabled=offset===0;
+      slider.oninput=()=>{movePayload(+slider.value);center.disabled=offset===0;};
+      extra.append('Camera',slider,center);
     }
-    load();if(motions.includes(id)||id==='redundancy')camera(0,.82,1);
-    say(motions.includes(id)?'Longer arrow = more lift · blue nose points forward':'Illustration · drag to orbit');
+    load();if(id==='balance')camera(0,.45,1);else if(motions.includes(id)||id==='redundancy')camera(0,.82,1);
+    say(mode==='balance'?'Yellow dot = balance point':motions.includes(id)?'Longer arrow = more lift · blue nose points forward':'Illustration · drag to orbit');
     sync();pane.scrollTop=0;
   }
   function draw(){
@@ -163,6 +181,9 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
       dot(points[i].map((v,k)=>v+(points[i+1][k]-v)*(f-i)),5,'white');
     }
     const part=id=>parts.find(p=>p[1]===id)?.[0];
+    // Trace the same branch as the numbered callouts.
+    if(mode==='power')path([part('battery'),part('pdb'),trial.escs[0],trial.motors[0]],'#ffc359');
+    if(mode==='signal')path([part('rx'),part('cube'),trial.escs[0]],'#72ceff');
     if(mode==='avionics')path([part('here4'),part('cube')],'#ca96ff');
     const lift=motions.includes(mode)||['redundancy','air','verify'].includes(mode);
     if(motions.includes(mode)){
@@ -175,8 +196,6 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
       const drive=mode==='motors'?1+choice:1;
       mesh.rotation.y=off?0:mesh.userData.spinDir*tau*drive*(4*time+bias*(time-Math.sin(tau*time)/tau));
       const a=pos(mesh);
-      if(mode==='power')path([part('battery'),part('pdb'),trial.escs[i],trial.motors[i]],'#ffc359');
-      if(mode==='signal')path([part('rx'),part('cube'),trial.escs[i]],'#72ceff');
       if(mode==='props'){
         pen.beginPath();
         for(let k=0;k<=48;k++){const ang=tau*k/48,r=(choice?15.5:12.5)*.0127;pen.lineTo(...project(mesh.position.clone().add(new V(Math.cos(ang)*r,0,Math.sin(ang)*r))));}

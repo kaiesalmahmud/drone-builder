@@ -47,7 +47,7 @@ export const PUZZLES = {
     goal: "Move the camera until the balance point is within 10 mm of center.",
     start: () => { const b = defaultBuild('small'); b.payload.mass_g = 600; b.payload.offset = [140, -120, 0]; return b; },
     control: (ctx, set) => field('Payload left/right', range(ctx.state.build.payload.offset[0], { min: -200, max: 200, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
-    status: (ctx) => `CG offset ${ctx.metrics.cg.toFixed(1)} mm · busiest motor at ${(ctx.metrics.hover * 100).toFixed(0)}%`,
+    status: (ctx) => `Balance point · ${ctx.metrics.cg.toFixed(1)} mm from center`,
     test: (ctx) => ctx.metrics.cg <= 10,
     why: "A centered load shares the work more evenly.",
   },
@@ -72,6 +72,7 @@ export function puzzleBox(ctx, id) {
   const reason=h('div',{class:'pz-why'});
   const control=h('div');
   const sample={state:{}};
+  const gauge=id==='balance' ? h('div',{class:'sample-balance','aria-hidden':'true'},h('span',{},'Left'),h('i'),h('span',{},'Right')) : null;
   const reset=()=>{
     sample.state.build=P.start();
     control.replaceChildren(P.control(sample,fn=>{fn(sample.state.build);update();}));
@@ -82,6 +83,12 @@ export function puzzleBox(ctx, id) {
     sample.checks=result.checks;
     sample.metrics=metricsOf(result);
     const ok=P.test(sample);
+    if(gauge){
+      // Display the signed lateral displacement on a ±60 mm scale.
+      const x=result.a.mp.cg[0]*1000;
+      gauge.style.setProperty('--marker',Math.max(2,Math.min(98,50+x/60*50))+'%');
+      gauge.classList.toggle('balanced',ok);
+    }
     status.classList.toggle('ok',ok);
     status.textContent=(ok?'✓ ':'')+P.status(sample);
     reason.textContent=ok?P.why:'';
@@ -96,7 +103,7 @@ export function puzzleBox(ctx, id) {
     battery:'Try 22 Ah.',power:'Try the 95 A controller.',
     balance:'Slide toward 0 mm.',redundancy:'Try the second spin pattern.'
   };
-  body.append(h('p',{},P.goal),control,status,reason,
+  body.append(h('p',{},P.goal),control,...(gauge?[gauge]:[]),status,reason,
     h('details',{},h('summary',{},'Need a hint?'),hint[id]),
     h('button',{onclick:reset},'Reset sample'),
     h('small',{class:'part-help'},'Only this sample changes. Your drone stays the same.'));

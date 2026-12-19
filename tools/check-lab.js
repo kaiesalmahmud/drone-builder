@@ -8,16 +8,33 @@
  tap('.wl-close');tap('#btnWorkshop');await wait();tab('Motion');await wait();
  const picker=q('[aria-label="Choose 3D demonstration"]');
  const original=window.__ldb.ctx.snapshotBuild();
+ for(let i=0;i<7;i++){tap(all('.motion-topics button')[i]);await wait(50);}
  for(const opt of picker.options){
    if(!opt.value)continue;
    picker.value=opt.value;picker.dispatchEvent(new Event('change'));
    await wait(50);
    check(q('.motion-layer')?.width && q('.ws-pane').scrollWidth<=q('.ws-pane').clientWidth+2,'demo '+opt.value);
-   const alt=q('.motion-options:nth-of-type(2) button:last-child');if(alt)tap(alt);
+   const alt=q('.motion-options:nth-of-type(2) button:last-child');if(alt&&!alt.disabled)tap(alt);
  }
  tap('.transport button:nth-child(2)');tap('[aria-label="Step forward"]');
  tap(all('.motion-options button').find(b=>b.textContent==='Outline'));await wait();
- tab('Discover');tap('.find-part');tap('.ws-pills button');await wait();
+ picker.value='balance';picker.dispatchEvent(new Event('change'));await wait();
+ const slider=q('[aria-label="Camera position"]'),stage=window.__ldb.stage;
+ const group=stage.studio.children.at(-1),initial=q('.motion-result').textContent;
+ stage.camera.position.lerp(stage.controls.target,.12);
+ const position=stage.camera.position.clone();
+ for(let x=-160;x<=160;x+=10){slider.value=x;slider.dispatchEvent(new Event('input'));}
+ check(group===stage.studio.children.at(-1)&&stage.camera.position.equals(position),'drag rebuilt model or reset camera');
+ check(initial!==q('.motion-result').textContent,'balance stuck');
+ tap(slider.nextElementSibling);
+ check(slider.nextElementSibling.disabled && initial===q('.motion-result').textContent,'balance reset');
+ tab('Discover');tap('.find-part');
+ for(let i=0;i<5;i++){
+   tap(all('.ws-pane .ws-pills button')[i]);
+   tap('.ws-pane .primary');
+ }
+ check(q('.ws-pane h1').textContent.includes('found them'),'parts game');
+ await wait();
  tab('Wire');await wait();
  for(const b of all('.ws-sockets button')){
    tap(b);tap('.test-wire');if(b.disabled)break;
@@ -26,13 +43,21 @@
  tap('.open-faults');await wait();
  for(let i=0;i<5;i++){
    check(!q('.diagnostic.ok'),'fault starts solved');
-   tap(all('.ws-pane .ws-pills')[1].querySelector('button:not(.on)'));
+   const answers=all('.ws-pane .ws-pills')[1].querySelectorAll('button');
+   const correct=[/RC ?IN/,/CAN1/,/MAIN 1/,/XT60 input|MAIN PWR/,/^4S$/][i];
+   check(q('.run-test').disabled,'preselected answer');
+   tap([...answers].find(b=>!correct.test(b.textContent)));
+   tap('.run-test');check(!q('.diagnostic.ok'),'wrong answer passed');
+   tap([...answers].find(b=>correct.test(b.textContent)));
    tap('.run-test');check(q('.diagnostic.ok'),'fault not cleared '+i);
-   tap(all('.ws-pane button').find(b=>b.textContent.includes('Next fault')));
+   if(i<4)tap(all('.ws-pane button').find(b=>b.textContent.includes('Next fault')));
  }
  tab('Experiment');await wait();tap('.goal-picks button');await wait();
  check(q('.goal-picks .on'),'no comparison');
+ tab('My parts');await wait();check(q('.ws-stock'),'no stock');
  tab('Challenges');await wait();
+ for(const label of ['Part detective','Fault detective'])check(all('.ws-awards .earned').some(b=>b.textContent.includes(label)),'missing badge '+label);
+ tap(all('.ws-pane button').find(b=>b.textContent==='Restore the controller'));
  tap('.workshop header>button');await wait();
  window.__ldb.ctx.openGallery();await wait();
  check(all('.gl-preview').length>=6,'gallery');

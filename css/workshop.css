@@ -180,3 +180,6 @@
 .motion-topics button:nth-child(n+4) {grid-column:span 3}
 @media(max-width:360px){.motion-options button,.motion-options select{font-size:12px;padding-inline:4px}}
 .workshop .motion-layer {pointer-events:none}
+.diagnostic:empty,.ws-pane button[hidden] {display:none}
+.motion-options input[type=range] {min-height:40px;accent-color:var(--mint)}
+.motion-options input[type=range]+button {flex:0 0 auto;min-width:72px}

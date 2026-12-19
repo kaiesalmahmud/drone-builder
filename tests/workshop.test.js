@@ -9,7 +9,9 @@ import { buildDroneModel } from '../js/geometry/droneModel.js';
 import { designKey, shortages, wiringRounds } from '../js/workshop.js';
 import { describePort } from '../js/ui/setup.js';
 import { openWorkshop } from '../js/ui/workshop.js';
-import { suggestBuilds } from '../js/learn/engine.js';
+import { faultBoard } from '../js/ui/faults.js';
+import { h } from '../js/ui/panels.js';
+import { suggestBuilds, COMPARE_SLOTS } from '../js/learn/engine.js';
 import { renderAssemble, currentGuide, asmProgress } from '../js/ui/assemble.js';
 
 setTables(JSON.parse(fs.readFileSync(new URL('../js/data/kde_tables.json',import.meta.url))));
@@ -71,7 +73,20 @@ model.setExplode(0.8);
 assert.ok(marker().distanceTo(startPosition)>0.05);
 model.setExplode(0);
 for (const key of ['small','octo','hex','heavy','quad','heavyBad']) {
-  for (const link of fullAnalysis(defaultBuild(key)).wiring.links) {
+  const build=defaultBuild(key), {links}=fullAnalysis(build).wiring;
+  const pane=h('div'), cells=build.battery.cells;
+  const button=(text,onclick,cls)=>h('button',{class:cls,onclick},text);
+  const press=text=>{
+    const el=pane.all().find(e=>e.tag==='button' && e.textContent===text);
+    assert.ok(el,key+' missing '+text);
+    el.onclick({currentTarget:el});
+  };
+  faultBoard({links,cells,pane,button,highlight(){},say(){},back(){},reward(){}});
+  press('Voltage');
+  press(cells+'S');
+  press('Run test');
+  assert.match(pane.textContent,/Matches this design/);
+  for (const link of links) {
     for (const port of [link.from,link.to]) assert.ok(describePort(port),port);
   }
 }
@@ -179,11 +194,25 @@ lab.close();
 for(let i=0;i<3;i++) click('Next setup step →');
 assert.match(body.textContent,/Review bench checks/);
 assert.deepEqual(asmProgress.done,{});
-click('Experiment'); click('Show me');
+click('Experiment');
+const options=COMPARE_SLOTS.motor.options;
+let attempted=false;
+try {
+  COMPARE_SLOTS.motor.options=(...args)=>[{key:'invalid',apply(){attempted=true;throw Error('unavailable model');}},...options(...args)];
+  const goal=body.all().find(el=>el.textContent==='Fly longer');
+  goal.onclick({currentTarget:goal});
+  assert.ok(attempted);
+} finally { COMPARE_SLOTS.motor.options=options; }
+const experiment=body.all().find(x=>x['aria-label']==='Choose experiment');
+b.battery.mass_g_override=493;
+experiment.value='capacity';experiment.onchange();
+click('Show me');
+assert.match(body.textContent,/estimated weight/);
+assert.equal(b.battery.mass_g_override,493);
+delete b.battery.mass_g_override;
 assert.match(body.textContent,/Estimated hover/);
 assert.ok(trial);
 click('Discard preview'); assert.equal(trial,null);
-const experiment = body.all().find(x=>x['aria-label']==='Choose experiment');
 for (const key of ['motor','prop','frame','camera','balance','wind','sensor']) {
   experiment.value = key; experiment.onchange(); click('Show me');
   assert.match(body.textContent,/Estimated hover/);

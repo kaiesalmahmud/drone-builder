@@ -46,8 +46,11 @@
       tap('.puzzle summary');await pause(300);
       const c=q('.puzzle select,.puzzle input');
       check(c && !q('.pz-status.ok'),'sample start');
+      const gauge=q('.sample-balance');
+      const beforeX=gauge?.style.getPropertyValue('--marker');
       c.value=samples[n];
       c.dispatchEvent(new Event(c.matches('select')?'change':'input'));
+      if(gauge)check(gauge.classList.contains('balanced')&&beforeX!==gauge.style.getPropertyValue('--marker'),'balance dot stuck');
       check(q('.pz-status.ok'),'sample failed '+q('.pz-status')?.textContent);
       check(ctx.snapshotBuild()===before && localStorage.getItem('ldb.build.v1')===stored,'overwrote design');
       check(panel.scrollWidth<=panel.clientWidth+2,'sample overflow');

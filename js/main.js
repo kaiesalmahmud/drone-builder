@@ -232,7 +232,7 @@ function fillLeftPanel() {
   for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; ctx.ui.focusPart=null; closeGuide(); ctx.highlight(null); renderLeftPanel(); } }, h('span', { class: 'ti' }, t.icon), h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
   const examples = h('select', { id:'panelPreset', 'aria-label':'Open an example drone' });
   wireExamples(examples);
-  body.append(h('div',{class:'design-start'},
+  body.append(h('div',{class:'design-start',hidden:state.leftTab!=='airframe'},
     h('button',{id:'panelAssistant',onclick:()=>ctx.openGuided()},'✦ Design assistant'),examples),
     ...renderLeft(ctx, state.leftTab));
 }

@@ -265,7 +265,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         };
         stage.clickCb=hit=>guess(hit.info.slot);
         say('Tap the part on the drone');
-        pane.replaceChildren(meter(step,ask.length),h('h2',{},'Find the '+name(goal).toLowerCase()),note(facts[goal]?.[0]||GUIDE[goal]?.role),
+        pane.replaceChildren(meter(step,ask.length),h('h2',{},({motor:'What spins the propellers?',battery:'What stores energy?',prop:'What pushes air downward?',frame:'What holds the parts together?',cube:'What keeps the drone level?'})[goal]),note(facts[goal]?.[0]||GUIDE[goal]?.role),
           button('Show me',()=>{ctx.highlight([goal]);say('Look for the highlighted part');}),
           h('div',{class:'ws-pills'},...ask.map(s=>button(name(s),()=>guess(s)))),button('Exit game',()=>show('Discover')));
         pane.scrollTop=0;
@@ -401,9 +401,10 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     if (!guided) pane.append(h('small', {}, '03  /  CONNECTION PRACTICE'), h('h1', {}, 'Follow the wire'));
     pane.append(meter(i, rounds.length));
     if(!guided)pane.append(button('Diagnose a fault',()=>{
+      token++;
       reset();
       model.setExplode(.38);resize();
-      faultBoard({links:guide.plan.links,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
+      faultBoard({links:guide.plan.links,cells:ctx.state.build.battery.cells,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
     },'open-faults'));
     if (!round && guided) { pane.append(note('✓ All connections matched. Next, tell the controller which drone it’s on.')); finish(); return; }
     if (!round) {
@@ -467,6 +468,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       board.classList.add('patched');
       if(guided || link.kind==='none')return choose(t);
       response.replaceChildren(button('▶ Test connection',()=>choose(pending),'primary test-wire'),button('Undo wire',undoWire));
+      say('Wire placed · test the connection');
+      reveal();
     }
     function undoWire(){
       pending=null;board.classList.remove('broken','connected','patched');

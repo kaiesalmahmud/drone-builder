@@ -38,6 +38,7 @@
   ctx.openGuide('battery');await wait();
   tap('.edit-part');await wait();
   check(state.leftTab==='power' && all('.field .part-help').length>=3,'power explanations');
+  check(!q('.design-start').offsetHeight,'extra controls in Power');
   check(q('.field input[placeholder*="Est."]'),'pack mass estimate');
   const preset=q('#preset');
   const choose=key=>{const el=innerWidth<=980?q('#panelPreset'):preset;el.value=key;el.onchange();};
@@ -71,9 +72,11 @@
     const el=all('#leftBody input[type=range]')[i];
     el.value=value;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
   };
+  check(q('#centerPayload').disabled,'center without a payload');
   slide(0,300); slide(1,150);await wait();
   check(ctx.getModel().cg.visible && state.build.payload.offset[0]===150,'missing balance');
   tap('#centerPayload');await wait();
+  check(q('#centerPayload').disabled,'already centered');
   check(state.build.payload.offset.join()==='0,-120,0','center changed height');
   choose('small');
   tap('[data-mode=learn]');await wait();
