@@ -1,10 +1,10 @@
 # Drone Builder
 
-**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Wiring and setup](#practice-wiring-and-setup) · [Compare boards](#recognize-the-carrier-boards) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
+**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Inside the frame](#inside-the-frame) · [Wiring and setup](#practice-wiring-and-setup) · [Compare boards](#recognize-the-carrier-boards) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
 
 Build a drone in 3D, wire it up and try your first simulated flight. Drone Builder runs in a browser on your phone, tablet or computer. You can start without an account, installation or hardware.
 
-[![A 3D quadcopter with labels for the motors, propellers, flight controller, battery and other parts. Open Drone Builder.](assets/social.png)](https://kaiesalmahmud.github.io/drone-builder/)
+[![Tarot X6 hexacopter in Drone Builder with the battery strapped on top, electronics between two frame plates and a payload suspended between the skids.](assets/frame-x6.png)](https://kaiesalmahmud.github.io/drone-builder/)
 
 ## Your first build
 
@@ -16,6 +16,20 @@ Open [Drone Builder](https://kaiesalmahmud.github.io/drone-builder/) and choose 
 4. **Fly** — Follow the on-screen prompts to take off, hover and land.
 
 Return to the start screen in the same browser to pick up where you left off. Choose **Explore independently** to jump straight to a tool.
+
+## Inside the frame
+
+Every build uses **two main plates with one electronics bay between them**, inspired by a custom Tarot X6 hexacopter. Drag the drone around to a side view and look for three landmarks.
+
+| Where to look | What you’ll see |
+| --- | --- |
+| On top | The upper plate doubles as the battery deck. Two straps hold the pack in place. |
+| Between the plates | The flight controller sits near the center. The speed controllers surround it, one for each motor. |
+| Below the lower plate | An open cradle carries the payload between the landing skids. You can add a separate printed payload plate. |
+
+**Try it in 3D.** In **Design**, open **View → Explode** and slowly move the slider to separate the parts. Slide it back, then open **Avionics → Payload** and choose **Try a 300 g payload** on an empty build. Watch the load appear below the frame.
+
+The balance calculation uses the modeled component positions. Plate spacing and mounting locations are approximate. Check the fit on your own frame before building.
 
 ## Try the workshop
 
@@ -90,7 +104,7 @@ Open **Explore independently → Examples** to preview a drone in 3D. Choose **E
 | Compare batteries | In **Practice → Experiment**, choose **Battery size**, pick a pack and predict the hover time. The new pack uses estimated weight. **Keep this change** clears any measured battery weight. |
 | Find a part to swap | In **Practice → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the bars before keeping a change. If no single swap improves the result and passes all checks, try another goal. |
 | Find out which parts I still need | Enter quantities in **Practice → My parts**, then choose **Find builds for my shelf** to compare designs against your inventory. |
-| Balance a camera | In **Design → Avionics**, add payload mass and slide the camera sideways. Watch the yellow center of gravity dot move. **Center payload** becomes available as soon as the load is off-center and brings it back without changing its height. |
+| Balance a payload | In **Design → Avionics**, move **Offset X** to shift the load sideways. Watch the yellow dot marking the center of gravity. **Center payload** brings the load back to the middle without changing its height. |
 | Repair a practice drone | **Practice → Challenges** lets you fix a missing controller, an overloaded drone or blades that are too close together. |
 | Fly my design | In **Simulator**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
 | Prepare for a real build | **Build Guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
