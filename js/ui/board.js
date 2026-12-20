@@ -1,3 +1,4 @@
+import {koreCorners} from './koreMap.js';
 import {drawCarrier,cableEnd} from './hardware.js';
 import {h} from './panels.js';
 import {CARRIERS,WIRING_SOURCES as sources} from '../wiring.js';
@@ -41,7 +42,12 @@ export function exploreBoard({progress,save,draggable,plan,pane,button,highlight
     });
     const tabs=h('div',{class:'ws-pills'},...[CARRIERS.std,CARRIERS.kore].map(c=>button(
       (c.id==='std'?'ADS-B':'Kore')+(c.id===plan.carrier.id?' · yours':''),()=>{carrier=c;draw('RCIN');},c.id===carrier.id?'on':'')),zoom);
-    const ports=[...carrier.ports,{id:'MAIN',label:'MAIN 1–8',conn:carrier.main.conn},
+    const main=kore?koreCorners.map(({outputs,header})=>({
+      id:'MAIN'+outputs[0],label:outputs.join(' / '),point:header,outputs,
+      conn:'Top row · MAIN '+outputs[0]+'  /  Middle row · MAIN '+outputs[1],
+      note:'Read the rows from the side. The bottom row powers lights.'
+    })):[{id:'MAIN',label:'MAIN 1–8',conn:carrier.main.conn}];
+    const ports=[...carrier.ports,...main,
       {id:'SBUS',label:'SBUS',conn:'Output'},
       ...(kore?[]:[{id:'ADSB',label:'ADS-B',conn:'Internal Serial 5'}])];
     const keys=new Map();
@@ -129,23 +135,24 @@ export function exploreBoard({progress,save,draggable,plan,pane,button,highlight
         keys.get(p.id).scrollIntoView({block:'nearest',inline:'nearest'});
         return;
       }
-      const link=current && plan.links.find(l=>l.toPort===p.id || (p.id==='MAIN' && l.id==='sig1'));
-      const [name,job,slot]=hints[p.id]||['Accessory supply','Check voltage and current limits before choosing a load.','pdb'];
-      const device=link?.slot||slot;
-      highlight(current && link?['cube',device]:['cube']);
-      say(current && link?link.from+' → '+link.to:current?name:'Board preview · design unchanged');
+      const links=current?plan.links.filter(l=>p.outputs?p.outputs.some(n=>l.toPort==='MAIN'+n):
+        p.id==='MAIN'?!!l.motor:l.toPort===p.id && !(p.id==='AUX' && l.to.startsWith('Payload'))):[];
+      const [name,job,slot]=hints[p.outputs?'MAIN':p.id]||['Accessory supply','Check voltage and current limits before choosing a load.','pdb'];
+      const paths=links.map(l=>l.motor?l.to+' → '+l.from:l.from+' → '+l.to);
+      highlight(links.length?['cube',links[0].slot||slot]:['cube']);
+      say(current?paths[0]||name:'Board preview · design unchanged');
       info.replaceChildren(h('strong',{},name+' · '+(p.ref||p.label)),
         h('div',{},p.conn),h('p',{},p.note||job),
-        ...(link?[h('b',{},link.from+' → '+link.to)]:[]),
+        ...paths.map(path=>h('div',{},h('b',{},path))),
         manual('Board manual',p.id==='ADSB'?sources.adsb:carrier.src),
         ...(p.id==='CAN1'?[manual('Here4 manual',sources.here4)]:[]));
       if(face.isConnected)info.firstElementChild.scrollIntoView({block:'nearest'});
     }
     for(const p of ports){
-      const b=button(p.id==='RCIN'?(kore?'PPM':'RCIN'):p.id==='MAIN'&&kore?'MAIN':p.id==='PWR'?'MAIN PWR':p.id==='ADSB'?'ADS-B':p.label.split(' · ')[0],()=>select(p),'port');
+      const b=button(p.id==='RCIN'?(kore?'PPM':'RCIN'):p.id==='PWR'?'MAIN PWR':p.id==='ADSB'?'ADS-B':p.label.split(' · ')[0],()=>select(p),'port');
       b.setAttribute('data-port',p.id);
       keys.set(p.id,b);
-      if(!art.place(b,p.id))reference.append(b);
+      if(!art.place(b,p.id,p.point))reference.append(b);
     }
     pane.replaceChildren(h('div',{class:'board-toolbar'},button('← Back to wiring',back),labels),tabs,
       h('div',{class:'power-flow'},kore?'Battery → Kore carrier → Cube':'Battery → PM07 power board → Cube'),

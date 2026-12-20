@@ -45,11 +45,17 @@ Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the
 
 New builds use **Kore**. This board holds the Cube flight controller and distributes battery power. Under **Design → Power**, you can also choose **ADS-B + PM07**. In that setup the Cube sits on the ADS-B carrier, and a separate **PM07** board distributes power and measures battery voltage and current.
 
-Open **✦ Practice → Wire** and start with the battery. Each choice shows the connector shape, type and purpose. On Kore, **MAIN PWR** is a pair of flat solder pads for the battery. **MAIN 1** is a three-pin header for a motor command. The diagram shows the two devices and marks the missing connection with **?**. Select an answer to check it immediately. Open **Port and cable details** for connector names and device references.
+### Connect the Kore board
 
-**Read the diagram.** Power has separate supply and return paths. A single arrow shows a command, such as **MAIN 1 → ESC 1**. A double arrow shows two-way data. Three parallel lines represent the three motor phases.
+Open **✦ Practice → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
 
-Choose **Reference** to inspect every connection in the selected build, including each motor output. **Back to question** returns to your exercise without changing the answer. The diagrams explain electrical functions. Check the hardware manuals for connector pin order and physical routing.
+1. Tap the gold outline or use **Connect**. The first connection is the battery, on the two flat **MAIN PWR** pads.
+2. Choose **Next connection** to continue on the same board. Each corner has two numbered motor outputs. Follow the highlighted number and row hint for each speed controller. The exercise groups repeated power leads and motor phase leads. The three phase leads go directly from each speed controller to its motor.
+3. Tap a green location to see what’s connected. You can also inspect unused ports without changing your progress.
+
+Choose **Diagram** to practice matching connector types and see power, motor commands and two-way data. Choose **Board** to return. **Reference** lists each connection in your design. The ADS-B carrier uses the diagram and the separate board explorer.
+
+These are teaching diagrams. Check the board revision, labels, output assignments and pin order against the hardware manual before using real equipment.
 
 ### Recognize the carrier boards
 

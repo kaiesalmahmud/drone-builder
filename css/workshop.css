@@ -260,7 +260,7 @@
 }
 .connection-bar {display:flex;justify-content:space-between;align-items:center;width:100%;min-height:34px}
 .connection-bar span {color:#a8bbd3;text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:650}
-.workshop .connection-toggle {font-size:13px;padding:6px 12px;min-height:36px;background:#122338;color:#bcdfff}
+.workshop :is(.connection-toggle,.map-toggle) {font-size:13px;padding:6px 12px;min-height:36px;background:#122338;color:#bcdfff}
 .workshop .connection-view select {width:100%;max-width:540px;font-size:14px;margin-top:6px;min-height:38px;padding:6px}
 .connection-view select[hidden] {display:none}
 .connection-figure {--ink:#7dcaff;width:100%;max-width:680px;margin:auto;text-align:center;padding:12px 0}
@@ -310,4 +310,52 @@
   .connection-figure h2 {font-size:15px}
   .connection-figure p {font-size:12px}
   .connection-view:has(select:not([hidden])) .connection-bar {min-height:0;justify-content:flex-end}
+}
+
+/* Wiring uses the same top view as Explore board. */
+.connection-bar {gap:6px}
+.connection-bar span {margin-right:auto}
+.connection-view:has(.map-area:not([hidden])) {padding:8px 12px 4px}
+.map-area:not([hidden]) {display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;min-height:0;flex:1;justify-items:center;align-items:center;container-type:size}
+.kore-map {width:min(100%,calc((100cqh - 46px)*.8867),550px)}
+.kore-map button.port {color:#e7efff;background:#0a101a22;border-color:#8ba5cb55;padding:0;display:block;font-size:clamp(10px,3.38cqw,16px);line-height:1;text-shadow:0 1px 2px #000}
+.kore-map button.port.mapped {border-color:#66d6ad;color:#a3ffe0;background:#0c423e88}
+.kore-map button.mapped:not(.wanted)::after {content:'✓';position:absolute;top:-3px;right:-3px;border-radius:50%;background:#82efd0;color:#0b2a26;text-shadow:none;font-size:.95em;padding:.12em}
+.kore-map button.port.wanted {outline:2px solid #ffce63;outline-offset:1px;background:#69440055;box-shadow:0 0 16px #ffcb5344;color:#ffe29c;z-index:2}
+.kore-map button.port:focus-visible {outline:3px solid white;z-index:3}
+.map-message {align-self:end;max-width:100%;font-size:clamp(13px,3.6cqw,16px);line-height:1.25;text-align:center;font-weight:650;padding:8px;color:#ffe19f;text-wrap:balance}
+.map-area:not(:has(.wanted)) .map-message {color:var(--mint)}
+.ws-pane .location-tip {font-size:14px;line-height:1.35}
+.workshop:has(.map-area:not([hidden])) .ws-pane {display:flex;flex-direction:column}
+.workshop:has(.map-area:not([hidden])) .ws-pane>* {flex-shrink:0}
+.workshop:has(.map-area:not([hidden])) .wire-tools {order:1;margin-top:8px}
+.workshop:has(.map-area:not([hidden])) .connection-question.connected {display:none}
+.workshop:has(.map-area:not([hidden])) .ws-result:not(:empty) {margin-top:10px}
+@media(max-width:850px) and (min-height:541px),(max-width:600px) {
+  .workshop[open]:has(.map-area:not([hidden])) {grid-template-rows:auto minmax(0,55%) minmax(0,1fr)}
+  .workshop.journey[open]:has(.map-area:not([hidden])) {grid-template-rows:auto 4px minmax(0,51%) minmax(0,1fr) auto}
+  .workshop:has(.map-area:not([hidden])) .ws-pane {padding:9px 14px 18px}
+  .workshop:has(.map-area:not([hidden])) .ws-pane h3 {margin:8px 0 5px}
+  .workshop:has(.map-area:not([hidden])) .location-tip {font-size:13px;margin:0 0 8px}
+}
+@container(max-width:400px) {
+  .connection-bar span {font-size:10px;letter-spacing:.06em}
+  .workshop :is(.connection-toggle,.map-toggle) {padding:5px 8px}
+}
+
+.kore-map button.port::before {content:'';display:block;height:62%}
+.kore-map button.partial {border-color:var(--mint)}
+.kore-map .used-output {color:var(--mint);text-decoration:underline}
+.kore-map .next-output {background:#ffce63;color:#132131;text-shadow:none;border-radius:3px;padding:0 2px}
+.connect-label,.map-group {display:none}
+.workshop:has(.map-area:not([hidden])) .map-answer:has(.map-group) > span:nth-child(2) {display:none}
+.workshop:has(.map-area:not([hidden])) .map-group {display:block}
+.workshop:has(.map-area:not([hidden])) .connection-question :is(h3,button:not(.map-answer)) {display:none}
+.workshop:has(.map-area:not([hidden])) .connection-question .map-answer {border-color:#44756d;background:#142e33}
+.workshop:has(.map-area:not([hidden])) .connect-label {display:block;max-width:32%;margin-left:auto;text-align:right;color:var(--mint);font-size:13px}
+.workshop:has(.map-area:not([hidden])) .ws-pane .location-tip {margin:9px 0 12px}
+@container (max-height:330px) {
+  .connection-view:has(.map-area:not([hidden])) {padding:2px 8px}
+  .map-message {padding:5px 0}
+  .kore-map {width:min(100%,calc((100cqh - 32px)*.8867))}
 }

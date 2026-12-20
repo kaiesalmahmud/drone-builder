@@ -34,10 +34,10 @@ const standard={
   RCIN:[78,394,46],MAIN:[161,394,116],AUX:[264,394,82]
 };
 const korePorts={
-  GPS1:[164,35,63,8],TELEM1:[267,35,59,6],
-  CAN2:[106,80,50,4],TELEM2:[267,80,59,6],CAN1:[106,163,55,4],
-  AUX:[279,241,61],SBUS:[279,288,60],RCIN:[279,330,60],
-  PWR:[180,370,91],MAIN:[62,327,57]
+  J1:[106,35,52,6],J14:[106,122,50,4],GPS1:[164,35,63,8],TELEM1:[262,35,54,6],
+  CAN2:[106,80,50,4],TELEM2:[262,80,54,6],CAN1:[106,165,55,4],
+  AUX:[271,238,56],SBUS:[271,282,56],RCIN:[271,326,56],
+  PWR:[180,370,91],MAIN:[85,347,57],J19:[262,163,49,5]
 };
 function adsb(){
   return rect(58,14,244,348,'#070b11',21)+rect(62,16,236,340,'#30333b',18)+
@@ -49,20 +49,24 @@ function adsb(){
     group(78,394,pins(1,3,7))+group(161,394,pins(8,3,10))+group(264,394,pins(6,3,10));
 }
 function koreBoard(){
-  const corner=pad(-29,-14)+pad(5,-14)+group(0,22,pins(3));
+  const power='<g transform="scale(.75)">'+pad(-29,-14)+pad(5,-14)+'</g>';
+  const header=pins(3,3,7);
   const bank=repeat(4,i=>group(i*11,0,rect(0,0,7,13,'#a39a81')+rect(0,3,7,7,'#383635')));
   return '<path d="M76 10H284L351 77V94L329 116V282L351 304V321L284 392H76L9 321V304L31 282V116L9 94V77Z" fill="#222631" stroke="#777e88" stroke-width="2"/>'+
-    group(43,58,corner,-45)+group(317,58,corner,45)+group(43,345,corner,-135)+group(317,345,corner,135)+
-    round(77,22)+round(283,22)+round(79,380)+round(281,380)+
-    group(106,35,socket(6))+group(221,35,socket(4))+
-    group(164,80,socket(7))+group(221,80,socket(4))+
-    [106,148,188,228,268].map((x,i)=>group(x,122,socket(i===4?3:4))).join('')+
+    group(50,33,power,-45)+group(32,88,header,-45)+
+    group(319,37,header,45)+group(326,85,power,45)+
+    group(34,308,power,45)+group(85,347,header,45)+
+    group(292,368,power,-45)+group(329,301,header,-45)+
+    round(77,22)+round(283,22)+round(79,380)+round(265,380)+
+    group(214,35,socket(4))+
+    group(164,80,socket(7))+group(214,80,socket(4))+
+    [148,188,228,268].map((x,i)=>group(x,122,socket(i===3?3:4))).join('')+
     rect(143,156,30,13,'#a3abb5')+rect(146,158,24,9,'#0a0d11')+
-    group(209,163,socket(6))+group(262,163,socket(5))+
+    group(209,163,socket(6))+
     group(316,175,socket(4),90)+group(316,214,socket(4),90)+
     group(52,206,bank)+group(52,286,bank)+group(76,258,rect(-16,-16,32,32,'#0a1017',4))+
-    cube(180,248,118)+group(279,241,pins(6,3,7))+group(279,288,pins(3,1,8))+group(279,330,pins(3,1,8))+
-    pad(150,353)+pad(186,353)+text(180,338,'BATTERY',9);
+    cube(180,248,118)+group(271,238,pins(6,3,7))+group(271,282,pins(3,1,8))+group(271,326,pins(3,1,8))+
+    pad(150,353)+pad(186,353)+text(139,371,'+',17)+text(221,371,'−',17)+text(180,338,'BATTERY',9);
 }
 export function drawCarrier(face,kore){
   const layout=kore?korePorts:standard,height=kore?406:438;
@@ -74,8 +78,7 @@ export function drawCarrier(face,kore){
   face.append(svg);
   face.style.aspectRatio='360 / '+height;
   return {
-    place(b,id){
-      const point=layout[id];
+    place(b,id,point=layout[id]){
       if(!point)return false;
       const [x,y,w]=point;
       Object.assign(b.style,{left:x/3.6+'%',top:(y+6)*100/height+'%',width:w/3.6+'%',height:42*100/height+'%'});

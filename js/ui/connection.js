@@ -1,3 +1,4 @@
+import { koreMap } from './koreMap.js';
 import { portCue, cableEnd } from './hardware.js';
 import { h } from './panels.js';
 
@@ -54,7 +55,7 @@ export function describeConnection(link,plan) {
   return {left,right,channel,title,description,kind,arrow,question};
 }
 
-export function connectionView({plan,link,glyph}) {
+export function connectionView({plan,link,glyph,completed=[],onConnect,preferDiagram=false,onView}) {
   const root=h('div',{class:'connection-view'});
   const figure=h('div',{class:'connection-figure'});
   const connections=plan.links.map(l=>describeConnection(l,plan));
@@ -63,9 +64,16 @@ export function connectionView({plan,link,glyph}) {
       right?left.terminal+' '+arrow+' '+right.terminal:left.terminal+' · standalone')));
   const toolbar=h('div',{class:'connection-bar'});
   const exercise=link && describeConnection(link,plan);
-  let matched=false, reference=!exercise;
+  const map=plan.carrier.id==='kore' && koreMap({link,completed,onConnect});
+  let matched=false, reference=!map&&!exercise, board=!!map && (!exercise || !preferDiagram);
+  const switchView=h('button',{class:'map-toggle',onclick:()=>{
+    board=!board;
+    if(exercise){preferDiagram=!board;onView?.(preferDiagram);}
+    reference=!board && !exercise;
+    render();
+  }});
   function render(){
-    const entry=reference?connections[Number(picker.value)||0]:exercise;
+    const entry=reference||!exercise?connections[Number(picker.value)||0]:exercise;
     const {left,right,channel,title,description,kind,arrow}=entry;
     const known=reference||matched;
     const node=part=>{
@@ -87,17 +95,26 @@ export function connectionView({plan,link,glyph}) {
         'aria-label':right?label(left)+' '+arrow+' '+label(right)+' · '+channel:label(left)+' · no cable'},
         node(left),...(right?[bridge,node(right)]:[])),
       h('p',{},description));
+    if(map){
+      map.root.hidden=!board;
+      figure.hidden=board;
+      switchView.textContent=board?(exercise?'Diagram':'Reference'):'Board';
+      switchView.hidden=reference && !!exercise;
+      map.update(matched);
+    }
     picker.hidden=!reference;
     toggle.textContent=reference?'Back to question':'Reference';
-    heading.textContent=reference?'Connection reference':known?'Matched':'Connection diagram';
+    heading.textContent=board?'Kore · ↑ Front':reference?'Connection reference':known?'Matched':'Connection diagram';
   }
   const heading=h('span',{});
-  const toggle=h('button',{class:'connection-toggle',onclick:()=>{reference=!reference;render();}});
+  const toggle=h('button',{class:'connection-toggle',onclick:()=>{reference=!reference;board=!!map&&!reference&&!preferDiagram;render();}});
   picker.onchange=render;
   if(link)picker.value=String(plan.links.indexOf(link));
   toolbar.append(heading);
+  if(map)toolbar.append(switchView);
   if(link)toolbar.append(toggle);
   root.append(toolbar,picker,figure);
+  if(map)root.append(map.root);
   render();
-  return {root,question:exercise?.question,update(ok){matched=ok;reference=false;render();}};
+  return {root,onBoard:()=>board,title:exercise?.title,question:exercise?.question,target:map?.target,update(ok){matched=ok;if(reference)board=!!map&&!preferDiagram;reference=false;render();}};
 }

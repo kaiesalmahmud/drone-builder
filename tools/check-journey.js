@@ -82,8 +82,10 @@
   }
   for(let i=0;i<30 && q('.ws-sockets');i++){
     await wait();
-    if(innerHeight>=800)check(all('.ws-sockets button').at(-1).getBoundingClientRect().bottom<=q('.journey footer').getBoundingClientRect().top,'sockets below fold');
-    for(const b of all('.ws-sockets button')){tap(b);if(b.disabled)break;}
+    const answer=q('.map-answer');
+    check(answer && answer.getBoundingClientRect().bottom<=q('.journey footer').getBoundingClientRect().top+1,'connection below fold');
+    tap(q('.kore-map .wanted') || answer);
+    check(q('.connection-question.connected'),'Kore guided connection '+i);
     if(!q('.journey footer .j-continue'))break;
     tap('.journey footer .j-continue');
   }

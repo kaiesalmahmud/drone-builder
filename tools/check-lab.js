@@ -12,8 +12,38 @@
  tab('Wire');
  check(q('[data-choice="Kore MAIN PWR pads"] .ws-meaning')?.textContent.includes('Solder pads'),'Kore battery pads');
  check(q('[data-choice="MAIN 1"] .plug.servo') && q('[data-choice="MAIN 1"] .ws-meaning').textContent.includes('3-pin'),'motor port cue');
+ const first=q('.kore-map .wanted');
+ check(first?.dataset.location==='PWR','missing battery location');
+ const ports=all('.kore-map .port');
+ for(const [i,port] of ports.entries()){
+   const r=port.getBoundingClientRect();
+   for(const other of ports.slice(i+1)){
+     const s=other.getBoundingClientRect();
+     check(r.bottom<=s.top+.2 || s.bottom<=r.top+.2 || r.right<=s.left+.2 || s.right<=r.left+.2,'Kore port overlap '+port.textContent+' and '+other.textContent);
+   }
+ }
+ tap('[data-location="CAN1"]');
+ check(!q('.connection-question.connected') && q('.map-message').textContent.includes('CAN1'),'inspection advanced question');
+ tap('.map-toggle');check(q('.map-area').hidden,'diagram toggle');
+ tap('.map-toggle');
  tap('.connection-toggle');
  check(q('.connection-node .plug.pads'),'missing reference pads');
+ tap('.connection-toggle');
+ for(let i=0;i<13;i++){
+   const target=q('.kore-map .wanted')||q('.map-answer');
+   check(target && !q('.map-area').hidden,'missing target '+i);
+   tap(target);
+   check(q('.connection-question.connected')&&!q('.wanted'),'port tap failed '+i);
+   if(i===0){
+     tap(all('.ws-result button').find(b=>b.textContent==='Change answer'));
+     check(q('.wanted') && !q('.mapped'),'stale port after undo');
+     tap('.wanted');
+   }
+   tap('.ws-result .primary');
+ }
+ check(!q('.ws-sockets') && q('.kore-map .mapped') && q('.wire-heading').textContent.includes('complete'),'Kore completion');
+ tap('[data-location="CAN1"]');
+ check(q('.map-message').textContent.includes('Here4'),'completed board lost Here4');
  tap('.workshop header>button');
  ctx.applyBuild({...starter,pdb:'pm07'},'ADS-B with separate power board');
  await wait();
@@ -164,6 +194,8 @@
  tap('.workshop header>button');await wait();
  const preset=q('#preset');preset.value='hex';preset.onchange();await wait();
  tap('#btnWorkshop');tab('Wire');await exerciseReference(6);tap('.open-board');
+ tap('[data-port=MAIN1]');
+ check(q('.port-detail').textContent.includes('MAIN 6 → ESC 6 signal'),'paired output missing');
  const receiver=q('[aria-label="Practice a cable on this board"]');
  receiver.value='rx';receiver.onchange();
  named('SBUS');check(q('.port-detail').textContent.includes('output'),'output mistaken for input');

@@ -81,6 +81,13 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     progress.carrier=guide.plan.carrier.id;
     save();
   }
+  if(guide.plan.carrier.id==='kore' && !progress.numberedOutputs){
+    // Old sessions practiced MAIN 1 once for all motors. Preserve later steps.
+    const first=rounds.findIndex(r=>r.link.motor);
+    if(first>=0 && progress.wired>first)progress.wired+=rounds.filter(r=>r.link.motor).length-1;
+    progress.numberedOutputs=true;
+    save();
+  }
   const groups = new Map();
   for (const obj of model.parts) {
     let slot;
@@ -110,7 +117,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   view.append(canvas);
   stage.setBottomInset(0);
   const cameraHome=stage.camera.position.clone().sub(stage.controls.target);
-  let demo, removeTrial, diagram, focusTag, focusAnchor, closeup;
+  let demo, removeTrial, diagram, focusTag, focusAnchor, closeup, preferDiagram=false;
   const frame = () => stage.frameObject(removeTrial?.group || closeup || model.group, closeup ? 1.25 : 0.87);
   const resize = () => { stage.resize(); frame(); };
   const observer = new ResizeObserver(resize);
@@ -418,7 +425,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       model.setExplode(.38);resize();
       faultBoard({carrier:guide.plan.carrier.id,links:guide.plan.links,cells:ctx.state.build.battery.cells,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
     },'open-faults')));
-    diagram=connectionView({plan:guide.plan,link:round?.link,glyph});
+    diagram=connectionView({plan:guide.plan,link:round?.link,glyph,preferDiagram,onView:v=>{preferDiagram=v;},
+      completed:rounds.slice(0,i).map(r=>r.link),onConnect:()=>choose(round.link.to)});
     view.append(diagram.root);
     if (!round && guided) { pane.append(note('✓ All connections matched. Next, tell the controller which drone it’s on.')); finish(); return; }
     if (!round) {
@@ -432,7 +440,9 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const response = h('div', { role: 'status', class:'ws-result' });
     const reveal=()=>response.scrollIntoView({block:'nearest'});
     const sockets=h('div',{class:'ws-sockets'});
-    const board=h('div',{class:'connection-question'},h('h3',{},diagram.question),sockets);
+    const target=diagram.target;
+    const board=h('div',{class:'connection-question'},
+      h('h3',{},diagram.question),target && h('p',{class:'location-tip'},target.hint),sockets);
     const options=new Map();
     function undoWire(){
       diagram.update(false);
@@ -466,23 +476,33 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       const run=()=>{
         progress.wired++; save(); show(active); if (progress.wired === rounds.length) reward('Wiring wizard');
       };
+      const match=diagram.onBoard()?'✓ Matched · '+diagram.title:'✓ Matched · '+link.to;
       if(guided){
-        response.replaceChildren(h('b',{},'✓ Matched · '+link.to),h('details',{},h('summary',{},'Connection details'),note(link.detail)));
+        response.replaceChildren(h('b',{},match),h('details',{},h('summary',{},'Connection details'),note(link.detail)));
         if(progress.wired+1===rounds.length){
           progress.wired++;
           save();
           finish('All wires matched');
         } else continueWith(label,run);
-      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.to),h('div',{},button(label,run,'primary'),button('Change answer',undoWire)),
+      } else response.replaceChildren(h('b', {}, match),h('div',{},button(label,run,'primary'),button('Change answer',undoWire)),
         h('details',{},h('summary',{},'Connection details'),note(link.conn),note(link.detail)));
-      reveal();
+      if(diagram.onBoard())pane.scrollTop=0;
+      else reveal();
     }
     for(const t of choices){
       const cue=portCue(t,guide.plan.carrier);
       const b=button('',()=>choose(t));
       b.setAttribute('data-choice',t);
+      const inMap=target && t===link.to;
+      if(inMap)b.classList.add('map-answer');
       b.append(cue?.shape?cableEnd(t,null,false,cue):glyph('battery'),
         h('span',{},t,h('span',{class:'ws-meaning'},cue?cue.type+' · '+cue.role:describePort(t))));
+      if(inMap){
+        const count=guide.plan.links.filter(l=>l.motor).length;
+        const group=/^ph/.test(link.id)?[count+' motors','Three phase leads each']:/^escP/.test(link.id)?[count+' speed controllers','Two power leads each']:null;
+        if(group)b.append(h('span',{class:'map-group'},group[0],h('span',{class:'ws-meaning'},group[1])));
+        b.append(h('span',{class:'connect-label'},link.kind==='none'?'Confirm':'Connect'));
+      }
       options.set(t,b);
       sockets.append(b);
     }
@@ -491,7 +511,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       h('details',{},h('summary',{},'Port and cable details'),
         ...[link.from,...choices].map(t=>note(t+' · '+describePort(t))),
         note(link.conn+(link.wire && link.wire!=='—'?' · '+link.wire:'')),
-        note('Arrows show how the connection works. Check the hardware manual for pin order.'),
+        ...(target?[note('Kore v1.3.1 · Top view with enlarged spacing. Check the printed labels and pin order on your board.'),manual('Kore board drawing','https://docs.spektreworks.com/carrier_board_v1_3_1/')]:[]),
+        ...(!target?[note('Arrows show how the connection works. Check the hardware manual for pin order.')]:[]),
         ...(link.src?[manual('Device reference',link.src)]:[])));
   }
   let resumeJourney;

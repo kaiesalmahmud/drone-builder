@@ -7,6 +7,7 @@ import { newPart } from '../js/geometry/printed.js';
 import { PRESETS, defaultBuild } from '../js/data/components.js';
 import { fullAnalysis, metricsOf } from '../js/pipeline.js';
 import { buildDroneModel } from '../js/geometry/droneModel.js';
+import { koreTarget } from '../js/ui/koreMap.js';
 import { portCue } from '../js/ui/hardware.js';
 import { describeConnection } from '../js/ui/connection.js';
 import { designKey, shortages, wiringRounds } from '../js/workshop.js';
@@ -89,6 +90,9 @@ for (const key of [...Object.keys(PRESETS),'custom']) {
   for(const link of wiring.links){
     const d=describeConnection(link,wiring);
     assert.match(d.question,/\?$/);
+    const location=koreTarget(link);
+    if(link.kind==='phase' || link.kind==='none' || link.id==='ubecout')assert.ok(!location.key);
+    else assert.ok(location.key,link.id+' missing on Kore');
     if(link.id==='ubecout') assert.equal(d.right.name,'Payload');
     const reverse=link.id.startsWith('sig');
     assert.equal(d.left.terminal,reverse?link.to:link.from);
@@ -135,6 +139,14 @@ assert.ok(marker().distanceTo(startPosition)>0.05);
 model.setExplode(0);
 for (const key of ['small','octo','hex','heavy','quad','heavyBad']) {
   const build=defaultBuild(key), {links}=fullAnalysis(build).wiring;
+  const signals=links.filter(l=>l.motor);
+  assert.deepEqual(wiringRounds(links).filter(r=>r.link.motor).map(r=>r.link.to),signals.map(l=>l.to));
+  const corners=['Upper right','Lower left','Upper left','Lower right','Upper left','Upper right','Lower right','Lower left'];
+  for(const l of signals){
+    const n=Number(l.toPort.slice(4));
+    assert.ok(koreTarget(l).hint.startsWith(corners[n-1]),l.to);
+    assert.equal(koreTarget(l).hint.includes('Top row'),n<=4);
+  }
   const pane=h('div'), cells=build.battery.cells;
   const receiver=links.find(l=>l.id==='rx');
   if(receiver && build.pdb==='kore')assert.match(receiver.to,/PPM/);
