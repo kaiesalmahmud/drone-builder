@@ -43,7 +43,9 @@ Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the
 
 ## Practice wiring and setup
 
-Open **✦ Practice → Wire** and start with the battery. The diagram shows the two devices and marks the missing connection with **?**. Select an answer to check it immediately. Open **Port and cable details** for connector names and device references.
+New builds use **Kore**. This board holds the Cube flight controller and distributes battery power. Under **Design → Power**, you can also choose **ADS-B + PM07**. In that setup the Cube sits on the ADS-B carrier, and a separate **PM07** board distributes power and measures battery voltage and current.
+
+Open **✦ Practice → Wire** and start with the battery. Each choice shows the connector shape, type and purpose. On Kore, **MAIN PWR** is a pair of flat solder pads for the battery. **MAIN 1** is a three-pin header for a motor command. The diagram shows the two devices and marks the missing connection with **?**. Select an answer to check it immediately. Open **Port and cable details** for connector names and device references.
 
 **Read the diagram.** Power has separate supply and return paths. A single arrow shows a command, such as **MAIN 1 → ESC 1**. A double arrow shows two-way data. Three parallel lines represent the three motor phases.
 

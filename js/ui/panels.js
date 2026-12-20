@@ -193,7 +193,10 @@ export function renderLeft(ctx, tab) {
       field('Usable capacity', range(b.usableFrac, { min: 0.5, max: 0.95, step: 0.01, fmt: (v) => `${(v * 100).toFixed(0)}%` }, (v) => set((B) => { B.usableFrac = v; }, { live: true }), () => set(() => {})))));
     const pd = PDBS[b.pdb];
     el.push(h('div', { class: 'sec' }, head(ctx, isSimple() ? 'Power board' : 'Power distribution & sensing', 'pdb'),
-      field('Module', select(b.pdb, Object.values(PDBS).map((x) => ({ value: x.id, label: x.name })), (v) => set((B) => { B.pdb = v; }))),
+      field('Board', select(b.pdb, [{value:'kore',label:'Kore carrier'}, {value:'pm07',label:'ADS-B + PM07'}], (v) => set((B) => { B.pdb = v; }))),
+      h('p',{class:'part-help'},pd.id==='kore'
+        ? 'Kore holds the Cube flight controller and distributes battery power on the same board.'
+        : 'The ADS-B carrier holds the Cube. A separate PM07 power board distributes battery power and measures voltage and current.'),
       h('div', { class: 'card' }, h('b', {}, pd.name), conf(pd.conf), ' ', src(pd.src), ' ', wrong(pd.id), specList(pd, [['Current', 'iCont', (v, r) => `${v} A cont. · ${r.iSurge} A surge`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v) => `${v} g`]]), pd.notes ? h('div', { class: 'note warn' }, pd.notes) : null)));
     el.push(h('div', { class: 'sec' }, h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));
     el.push(h('div', { class: 'sec' }, h('h4', {}, 'Wiring allowance'),

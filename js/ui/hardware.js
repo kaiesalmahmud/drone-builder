@@ -96,12 +96,38 @@ export function drawCarrier(face,kore){
   };
 }
 
-export function cableEnd(label,kind,lead=false){
-  const type=kind==='pads'||/pads/.test(label)?'pads':
+// The printed name, physical interface and electrical function are distinct.
+// Match each choice to its own hardware, including incorrect answers.
+export function portCue(label,carrier){
+  const port=carrier.ports.find(p=>p.label===label || p.id===label.replace(/^Cube /,''));
+  const motor=label.match(/\d+/)?.[0];
+  const roles={CAN1:'Sensor data',CAN2:'Device data',TELEM1:'Radio data',TELEM2:'Second data link',
+    GPS1:'Serial GPS',RCIN:'Stick commands',POWER1:'Cube power',POWER2:'Backup power'};
+  if(port && roles[port.id]){
+    const pins=Number(port.conn.match(/(\d+)-pin/)?.[1]);
+    return {shape:pins===3?'servo':'socket',pins,type:pins===3?'3-pin header':pins+'-pin socket',role:roles[port.id]};
+  }
+  if(/^MAIN \d/.test(label))return {shape:'servo',type:'3-pin header',role:'Motor '+motor+' command'};
+  if(/^ESC \d/.test(label))return {shape:'pair',type:'Power leads',role:'Speed controller '+motor};
+  if(/^Motor /.test(label))return {shape:'phase',type:'3 phase leads',role:label.includes('CCW')?'Counterclockwise':'Clockwise'};
+  if(/^Payload/.test(label))return {shape:'pair',type:'Power leads',role:'Extra equipment'};
+  return ({
+    'Kore MAIN PWR pads':{shape:'pads',type:'Solder pads',role:'Battery input'},
+    'PM07 XT60 input':{shape:'xt',type:'XT60 plug',role:'Power board input'},
+    'Navigation lights':{shape:'servo',type:'3-pin row',role:'Light power only'},
+    'SBUS OUT':{shape:'servo',type:'3-pin header',role:'Output only'},
+    'KDE UBEC input':{shape:'pair',type:'Power leads',role:'Voltage regulator'},
+    'AUX rail / accessories':{shape:'servo',type:'Pin header',role:'Accessory power'},
+    '(standalone)':{type:'No cable',role:'Own battery'}
+  })[label];
+}
+
+export function cableEnd(label,kind,lead=false,cue){
+  const type=cue?.shape || (kind==='pads'||/pads/.test(label)?'pads':
     /XT60|^Battery/.test(label)?'xt':/^CAN|Here4|CubeID/.test(label)?'bus':
     /POWER[12]|FMU|TELEM|TLM|SiK/.test(label)?'data':
-    /^GPS1/.test(label)?'gps':kind==='phase'?'phase':/MAIN |RCIN|signal|SBUS/.test(label)?'servo':'pair';
-  const n=({bus:4,data:6,gps:8,servo:3,phase:3})[type]||2;
+    /^GPS1/.test(label)?'gps':kind==='phase'?'phase':/MAIN |RCIN|signal|SBUS/.test(label)?'servo':'pair');
+  const n=cue?.pins || ({bus:4,data:6,gps:8,servo:3,phase:3})[type]||2;
   const dark=type==='servo',xt=type==='xt',bare=['pads','pair','phase'].includes(type);
   const wide=bare||xt,pitch=wide?13:6,w=n*pitch+7;
   const colors=wide?['#df5b4b','#606876','#bdbbad']:['#c9d0d8','#697987'];
@@ -111,9 +137,15 @@ export function cableEnd(label,kind,lead=false){
     return `<path d="${d}" stroke="${colors[i%colors.length]}" stroke-width="${wide?5:2.7}" fill="none"/>`;
   });
   let end;
-  if(bare)end=repeat(n,i=>rect((i-(n-1)/2)*pitch-4,-7,8,14,gold,1));
+  if(type==='pads' && !lead)end=rect(-22,-12,44,24,'#0a1018',3)+
+    repeat(2,i=>rect(i*20-18,-9,16,18,gold,2)+text(i*20-10,5,i?'−':'+',15,'#392f22'));
+  else if(bare && !lead)end=repeat(n,i=>{
+    const x=(i-(n-1)/2)*pitch;
+    return rect(x-4,-4,8,16,colors[i],2)+rect(x-2,-11,4,9,gold,1);
+  });
+  else if(bare)end=repeat(n,i=>rect((i-(n-1)/2)*pitch-4,-7,8,14,gold,1));
   else if(xt)end='<path d="M-17 10V-5L-12 -10H12L17 -5V10Z" fill="#ffbd36"/>'+[-7,7].map(x=>`<circle cx="${x}" cy="0" r="4.6" fill="#67432d" stroke="#fff0a8" stroke-width="2"/>`).join('');
-  else if(!lead)end=dark?pins(3,1,7):socket(n);
+  else if(!lead)end=dark?'<g transform="scale(1.75)">'+pins(3,1,7)+'</g>':socket(n);
   else end=rect(-w/2,-10,w,19,dark?'#090c11':'#ede3c8')+
     rect(-6,-12,12,4,dark?'#303540':'#fff9e9')+
     repeat(n,i=>rect((i-(n-1)/2)*pitch-1.9,-4,3.8,8,dark?'#ae894e':'#383734',.6));

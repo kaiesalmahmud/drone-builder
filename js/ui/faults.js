@@ -9,7 +9,7 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
     ['batt','Power','Find the missing supply to the power board.','Battery','Board offline','Board powered'],
     ['batt','Voltage','Your design uses '+cells+' cells in series. Which pack matches?','Pack','Voltage mismatch · blocked','Matches this design'],
     ['here4','Compass','Heading shifts when power cables are near the compass. What should you investigate first?','Check','Interference remains','Interference reduced','Sensor placement','Map zoom','Keep the compass away from high-current wiring.'],
-    ['batt','Monitor','Voltage disagrees with a reference meter. Which sensor should you check in this build?','Monitor','Reading still differs','Correct sensor selected',carrier==='kore'?'Kore onboard':'PM07',carrier==='kore'?'PM07':'Kore onboard','Verify the monitor type and calibration against an independent reading.'],
+    ['batt','Monitor','Voltage disagrees with a reference meter. Which sensor should you check in this build?','Monitor','Reading still differs','Correct sensor selected',carrier==='kore'?'Kore onboard':'PM07 power board',carrier==='kore'?'PM07 power board':'Kore onboard','Verify the monitor type and calibration against an independent reading.'],
     ...(carrier==='std'?[['batt','ADS-B','No traffic messages in the simulator. Where is the built-in receiver connected?','Inspect','No internal link','Receiver link found','Internal Serial 5','TELEM1','Check receiver configuration and message routing. A quiet sky alone does not prove a fault.']]:[])
   ].filter(([id])=>links.some(l=>l.id===id));
   let index=0;

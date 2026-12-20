@@ -6,12 +6,12 @@ import { arduParams } from '../export.js';
 // Explain both ends before a learner has to guess. Labels come from wiringPlan.
 export function describePort(label) {
   const motor = label.match(/\d+/)?.[0];
-  if (/^MAIN \d/.test(label)) return 'Output '+motor+' sends a speed command. The motor assignment depends on setup.';
+  if (/^MAIN \d/.test(label)) return 'A header is a row of exposed pins. MAIN '+motor+' sends a speed command to the assigned controller.';
   if (/^Battery /.test(label)) return 'The main energy source. The number before S counts cells in series.';
   if (/^ESC .*signal/.test(label)) return 'Thin lead that tells speed controller '+motor+' how fast to run its motor.';
   if (/^ESC /.test(label)) return 'Electronic speed controller '+motor+' converts battery power into pulses for one motor.';
   if (/^Motor /.test(label)) return 'Turns a propeller. '+(label.includes('CCW') ? 'CCW means counterclockwise.' : 'CW means clockwise.');
-  if (/^CAN/.test(label)) return 'Digital data port '+motor+' for smart devices such as navigation sensors and ID modules.';
+  if (/^CAN/.test(label)) return 'A 4-pin socket for digital data. CAN '+motor+' connects devices such as navigation sensors and ID modules.';
   if (/^RC ?IN/.test(label)) return 'Radio control input. SBUS carries several stick and switch commands on one signal.';
   if (/^T(LM|ELEM)/.test(label)) return 'Telemetry port for exchanging flight data with a ground computer.';
   if (/ESC pads/.test(label)) return 'Metal solder points that send battery power to speed controllers.';
@@ -23,8 +23,8 @@ export function describePort(label) {
     'Navigation lights':'Lighting power only. Never connect an ESC signal here.',
     'Cube POWER2':'Backup power input. This plan uses the primary monitor.',
     'Kore MAIN PWR pads': 'Main battery input on the Kore board. Pads are flat metal spots for soldering the power wires.',
-    'PM07 XT60 input': 'Battery socket on the PM07 power board. XT60 is the connector shape.',
-    'PM07 FMU power out': 'Regulated power and battery readings for the flight controller.',
+    'PM07 XT60 input': 'XT60 is the battery plug. The PM07 is a separate board that distributes battery power.',
+    'PM07 FMU power out': 'The PM07 power board sends regulated power and battery readings to the flight controller.',
     'Cube POWER1': 'Primary power and battery sensor input on the flight controller.',
     'Here4 RTK GNSS': 'Satellite navigation sensor that helps the drone find its position.',
     'CubeID (Remote ID)': 'Broadcasts identification and position data.',

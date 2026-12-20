@@ -7,7 +7,7 @@ export function deviceLab(plan,button,back,highlight,complete){
   const kore=plan.carrier.id==='kore';
   const gps=plan.links.find(l=>l.id==='here4');
   const tasks=[
-    ['Battery monitor','Which part reads battery voltage?',kore?'Kore onboard sensor':'PM07',kore?'PM07':'Kore onboard sensor','The battery reading comes from the power distribution hardware.'],
+    ['Battery monitor','Which part reads battery voltage?',kore?'Kore onboard sensor':'PM07 power board',kore?'PM07 power board':'Kore onboard sensor','The battery reading comes from the power distribution hardware.'],
     ['Check voltage','A separate meter reads 15.8 V. Which reading should you use to check the screen?','15.8 V','14.2 V','Use the independent meter reading to check the monitor.'],
     ...(gps?[
       ['Detect Here4','Choose the bus assigned in the wiring plan.',gps.to,'GPS1','Here4 sends DroneCAN messages. A GPS label alone does not identify the protocol.'],

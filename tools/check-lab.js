@@ -5,9 +5,21 @@
  const tap=s=>{const e=typeof s==='string'?q(s):s;check(e&&!e.disabled,'Missing '+s);e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);check(e.contains(hit),'Covered '+e.textContent+' by '+hit?.className);e.click()};
  const tab=t=>tap(all('.workshop nav button').find(b=>b.textContent===t));
  for(let i=0;i<50&&!window.__ldb;i++)await wait();
- tap('.wl-close');tap('#btnWorkshop');await wait();tab('Motion');await wait();
+ tap('.wl-close');tap('#btnWorkshop');await wait();
+ const ctx=window.__ldb.ctx;
+ const starter=JSON.parse(ctx.snapshotBuild());
+ check(starter.pdb==='kore','new design should use Kore');
+ tab('Wire');
+ check(q('[data-choice="Kore MAIN PWR pads"] .ws-meaning')?.textContent.includes('Solder pads'),'Kore battery pads');
+ check(q('[data-choice="MAIN 1"] .plug.servo') && q('[data-choice="MAIN 1"] .ws-meaning').textContent.includes('3-pin'),'motor port cue');
+ tap('.connection-toggle');
+ check(q('.connection-node .plug.pads'),'missing reference pads');
+ tap('.workshop header>button');
+ ctx.applyBuild({...starter,pdb:'pm07'},'ADS-B with separate power board');
+ await wait();
+ tap('#btnWorkshop');tab('Motion');await wait();
  const picker=q('[aria-label="Choose 3D demonstration"]');
- const original=window.__ldb.ctx.snapshotBuild();
+ const original=ctx.snapshotBuild();
  for(let i=0;i<7;i++){tap(all('.motion-topics button')[i]);await wait(50);}
  for(const opt of picker.options){
    if(!opt.value)continue;
@@ -48,6 +60,7 @@
    tap('.connection-toggle');
    check(q('.connection-node.pending') && sheet.scrollWidth<=sheet.clientWidth+1,'reference changed exercise');
  };
+ check(q('.connection-node.pending').textContent.includes('PM07 power board') && q('.ws-sockets .plug.xt'),'missing PM07 context');
  await exerciseReference(4);
  tap('.open-board');await wait();
  check(!q('.connection-view'),'reference leaked into board practice');
@@ -122,7 +135,7 @@
  }
  named('Set up Mission Planner →');tap('.device-launch');
  named('Kore onboard sensor');check(q('.mp-sim .primary').hidden,'wrong sensor advanced');
- for(const answer of ['PM07','15.8 V','CAN1','DroneCAN','Restart controller','Motor 1']){
+ for(const answer of ['PM07 power board','15.8 V','CAN1','DroneCAN','Restart controller','Motor 1']){
    named(answer);named(answer==='Motor 1'?'Finish checks ✓':'Continue →');
  }
  check(q('.mp-sim').textContent.includes('Simulation complete'),'device checks');named('Back to setup →');

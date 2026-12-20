@@ -1,3 +1,4 @@
+import { cableEnd, portCue } from './hardware.js';
 import { exploreBoard, manual } from './board.js';
 import { faultBoard } from './faults.js';
 import { motionLab } from './motion.js';
@@ -74,6 +75,12 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const progress = readSaved(key, { seen: [], fitted: 0, wired: 0, badges: [] });
   const save = () => { try {localStorage.setItem(key, JSON.stringify(progress));} catch {} };
   const guide = currentGuide(practiceCtx || ctx), rounds = wiringRounds(guide.plan.links);
+  // Older guided sessions included a separate PM07 power cable as step two.
+  if(guided && !progress.carrier){
+    if(progress.wired>1)progress.wired--;
+    progress.carrier=guide.plan.carrier.id;
+    save();
+  }
   const groups = new Map();
   for (const obj of model.parts) {
     let slot;
@@ -424,23 +431,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     const { link, choices } = round;
     const response = h('div', { role: 'status', class:'ws-result' });
     const reveal=()=>response.scrollIntoView({block:'nearest'});
-    const brief=label=>({
-      'PM07 XT60 input':'Battery input','Kore MAIN PWR pads':'Battery input',
-      'GPS1':'Serial GPS','TELEM1':'Data radio','TELEM2':'Second serial link',
-      'Cube POWER2':'Backup power','Navigation lights':'Light power only',
-      'RCIN · PPM':'Receiver input','SBUS OUT':'Output only','Kore corner ESC pads':'Motor power',
-      'TLM1 · SERIAL1':'Data radio','Motor 1 (CW)':'Turns clockwise',
-      'MAIN 1':'Speed command for motor 1','MAIN 2':'Speed command for motor 2',
-      'Cube POWER1':'Power input for the flight controller','PM07 FMU power out':'Powers the flight controller',
-      'PM07 ESC pads':'Power for the speed controllers','ESC 1':'Speed controller for motor 1',
-      'ESC 1 signal':'Needs a speed command','Motor 1 (CCW)':'Turns counterclockwise',
-      'Here4 RTK GNSS':'Navigation sensor','CAN1':'Sensor data port','CAN2':'Device data port',
-      'CubeID (Remote ID)':'Shares the drone’s identity','SiK telemetry V3':'Radio link to the computer',
-      'TELEM1 · SERIAL1':'Exchanges flight data','Archer R10 Pro SBUS OUT':'Sends stick commands',
-      'RCIN (SBUS)':'Receives stick commands','PM07 battery pads':'Battery power on the board',
-      'KDE UBEC input':'Takes battery power to lower the voltage','KDE UBEC output':'Supplies lower voltage',
-      'AUX rail / accessories':'Power for extra equipment'
-    })[label] || (/^Battery /.test(label)?'Power source':describePort(label));
     const sockets=h('div',{class:'ws-sockets'});
     const board=h('div',{class:'connection-question'},h('h3',{},diagram.question),sockets);
     const options=new Map();
@@ -458,7 +448,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         const alternate=(link.kind==='can' && /^CAN/.test(t)) || (link.id==='sik' && t==='TELEM2') || (link.id==='pm07fmu' && t==='Cube POWER2') || (link.motor && /^MAIN /.test(t));
         const why=alternate?'Same connector family, different assignment. This plan uses '+link.to+'.':
           t==='SBUS OUT'?'Two outputs cannot receive stick commands. Find the Kore input labelled PPM.':
-          t==='GPS1'?'This GPS speaks DroneCAN. GPS1 is a serial port.':
+          t==='GPS1'?'This device uses DroneCAN. GPS1 is a serial port.':
           t==='Navigation lights'?'Lighting power can damage the signal lead. Use a MAIN output.':
           describePort(t)+' '+describePort(link.from);
         say(alternate?'Different assignment · check the plan':'No connection · try another socket');
@@ -488,9 +478,11 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       reveal();
     }
     for(const t of choices){
-      const b=button(t,()=>choose(t));
+      const cue=portCue(t,guide.plan.carrier);
+      const b=button('',()=>choose(t));
       b.setAttribute('data-choice',t);
-      b.append(h('span',{class:'ws-meaning'},brief(t)));
+      b.append(cue?.shape?cableEnd(t,null,false,cue):glyph('battery'),
+        h('span',{},t,h('span',{class:'ws-meaning'},cue?cue.type+' · '+cue.role:describePort(t))));
       options.set(t,b);
       sockets.append(b);
     }

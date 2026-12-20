@@ -221,7 +221,7 @@ export const PRESETS = {
   },
   small: {
     name: 'Small quadcopter (ZD550)', frameId: 'zd550', motorId: 'KDE2814XF-515', escId: 'KDEXF-UAS35',
-    propId: 'KDE-CF125-TP', adapterId: 'KDE-TPA-ML', bladeScrew: 'M3', pdb: 'pm07',
+    propId: 'KDE-CF125-TP', adapterId: 'KDE-TPA-ML', bladeScrew: 'M3', pdb: 'kore',
     battery: { chem: 'lipo', cells: 4, capacity: 5000, packs: 1, cRating: 30 },
     avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 1, rx: 1, sik: 1, ubec: 1, rail: 0, ruko: 0 },
   },

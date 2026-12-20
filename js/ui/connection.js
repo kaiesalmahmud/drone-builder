@@ -1,20 +1,24 @@
+import { portCue, cableEnd } from './hardware.js';
 import { h } from './panels.js';
 
 // A functional diagram, not a connector pinout. The exercise starts with the
 // loose end of a cable, which isn't necessarily the sender of the signal.
 export function describeConnection(link,plan) {
   const {id,kind,from,to}=link;
-  const board=plan.carrier.id==='kore'?'Kore':'PM07';
+  const kore=plan.carrier.id==='kore';
+  const board=kore?'Kore carrier':'PM07 power board';
   const motor=id.match(/^(escP|sig|ph)(\d+)$/);
   const family=motor?.[1] || id, n=motor?.[2];
   const controller=['board','Flight controller'];
   const esc=['esc','Speed controller'];
   const power=['board',board];
   const rows={
-    batt:[['battery','Battery'],power,'Battery input','The power board distributes battery power to the speed controllers.'],
-    pm07fmu:[power,controller,'Controller supply','The PM07 powers the controller and sends battery voltage and current readings through the same cable.'],
+    batt:[['battery','Battery'],power,'Battery input',kore
+      ? 'Kore holds the Cube flight controller and distributes battery power. Look for two flat metal pads marked + and −.'
+      : 'The PM07 is a separate power board. Its yellow XT60 plug takes battery power for the speed controllers.'],
+    pm07fmu:[power,controller,'Controller supply','The PM07 power board sends power and battery readings to the Cube through one 6-pin cable.'],
     escP:[power,esc,'Motor supply','This pair supplies DC power. A separate signal tells the speed controller how fast to run the motor.'],
-    sig:[esc,controller,'Motor command','The flight controller sends a speed command to the ESC. The signal lead does not power the motor.'],
+    sig:[esc,controller,'Motor command','The flight controller sends a speed command to the ESC through a header, a row of three pins.'],
     ph:[esc,['motor','Brushless motor'],'Motor drive','The ESC switches current through three motor phases to make the rotor turn.'],
     here4:[['here4','Navigation'],controller,'Navigation data','The controller receives position and compass data over DroneCAN. The GPS name alone does not identify the port.'],
     cubeid:[['board','Remote ID'],controller,'Remote ID data','CubeID exchanges messages with the flight controller on the assigned CAN bus.'],
@@ -66,14 +70,17 @@ export function connectionView({plan,link,glyph}) {
     const known=reference||matched;
     const node=part=>{
       const pending=part.answer&&!known;
-      return h('div',{class:'connection-node'+(pending?' pending':'')},glyph(part.icon),
-        h('strong',{},part.name),h('span',{class:'terminal'},pending?'?':part.terminal.replace(/^Battery /,'')));
+      const cue=part.answer && known && portCue(part.terminal,plan.carrier);
+      return h('div',{class:'connection-node'+(pending?' pending':'')},
+        cue?.shape?cableEnd(part.terminal,null,false,cue):glyph(part.icon),
+        h('strong',{},part.name),h('span',{class:'terminal'},pending?'?':part.terminal.replace(/^Battery /,'')),
+        cue && h('small',{},cue.type));
     };
     const line=(label,dir)=>h('div',{class:'flow-line '+dir},h('span',{},label));
     const bridge=h('div',{class:'connection-bridge','aria-hidden':'true'},
       ...(kind==='power'?[line('+ Supply','forward'),line('Return','reverse')]:
         kind==='phase'?[line(channel,'phase')]:[line(channel,arrow==='↔'?'both':'forward')]));
-    const label=p=>p.answer&&!known?p.name:p.terminal;
+    const label=p=>p.answer&&!known?p.name:[p.terminal,p.answer && portCue(p.terminal,plan.carrier)?.type].filter(Boolean).join(', ');
     figure.className='connection-figure '+kind;
     figure.replaceChildren(h('h2',{},title),
       h('div',{class:'connection-circuit'+(known?' resolved':''),role:'img',

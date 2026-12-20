@@ -7,6 +7,7 @@ import { newPart } from '../js/geometry/printed.js';
 import { PRESETS, defaultBuild } from '../js/data/components.js';
 import { fullAnalysis, metricsOf } from '../js/pipeline.js';
 import { buildDroneModel } from '../js/geometry/droneModel.js';
+import { portCue } from '../js/ui/hardware.js';
 import { describeConnection } from '../js/ui/connection.js';
 import { designKey, shortages, wiringRounds } from '../js/workshop.js';
 import { describePort } from '../js/ui/setup.js';
@@ -75,6 +76,7 @@ globalThis.document = {body,createElement:t=>new Element(t),createTextNode:s=>s,
 // Every frame uses the same mounts for the workbench and mass calculations.
 for (const key of [...Object.keys(PRESETS),'custom']) {
   const design=defaultBuild(key==='custom'?'small':key);
+  assert.equal(design.pdb,'kore');
   if(key==='custom') design.frameId='custom';
   design.payload.mass_g=300;
   const {a,wiring}=fullAnalysis(design);
@@ -180,6 +182,19 @@ for(let i=0; i<64 && body.querySelector('.ws-target'); i++) {
 assert.ok(model.parts.every(x=>x.visible));
 assert.match(body.textContent,/Drone assembled/);
 click('Wire');
+for(const pdb of ['kore','pm07']){
+  const plan=fullAnalysis({...defaultBuild('small'),pdb}).wiring;
+  const cue=t=>portCue(t,plan.carrier);
+  assert.equal(cue('CAN1').pins,4);
+  assert.equal(cue('GPS1').pins,8);
+  assert.equal(cue('TELEM2').pins,6);
+  assert.equal(cue('MAIN 1').shape,'servo');
+  assert.equal(cue(plan.links.find(l=>l.id==='batt').to).shape,pdb==='kore'?'pads':'xt');
+  assert.equal(plan.links.some(l=>l.id==='pm07fmu'),pdb==='pm07');
+  for(const {choices} of wiringRounds(plan.links)){
+    for(const label of choices)assert.ok(cue(label)?.type && cue(label)?.role,label);
+  }
+}
 const rounds = wiringRounds(res.wiring.links);
 for(const [index,{link,choices}] of rounds.entries()) {
   assert.ok(choices.includes(link.to));

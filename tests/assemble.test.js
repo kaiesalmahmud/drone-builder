@@ -14,8 +14,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
 const known = new Set(Object.values(SRC).map(([, u]) => u));
 const allIds = new Set();
 
-for (const k of Object.keys(PRESETS)) {
-  const res = fullAnalysis(defaultBuild(k));
+const builds = Object.fromEntries(Object.keys(PRESETS).map(k => [k, defaultBuild(k)]));
+builds.smallPM07 = {...defaultBuild('small'), pdb:'pm07'};
+for (const [k, build] of Object.entries(builds)) {
+  const res = fullAnalysis(build);
   const g = buildGuide(res.a, res.checks, res.printed);
   const ids = g.steps.map((s) => s.id);
   ids.forEach((i) => allIds.add(i));
@@ -35,9 +37,9 @@ for (const k of Object.keys(PRESETS)) {
   ok(usb >= 0 && usb < smoke && smoke < test, `${k}: wiring sheet order of work: USB setup, then first battery power-up, then motor test`);
 }
 
-// the starter drone's XT60 caution becomes a build step, with the connector in the kit
+// A PM07 build's XT60 caution becomes a build step, with the connector in the kit
 {
-  const res = fullAnalysis(defaultBuild('small')), g = buildGuide(res.a, res.checks, res.printed);
+  const res = fullAnalysis(builds.smallPM07), g = buildGuide(res.a, res.checks, res.printed);
   const st = g.steps.find((s) => s.id === 'power-connector');
   ok(st && st.checks.some((c) => c.id === 'xt60') && /XT90/.test(st.title), 'small quad: "Fit a stronger battery connector (XT90)" step carries the XT60 check');
   ok(g.kit.some((i) => /XT90 connector pair/.test(i.name)), 'small quad: the replacement connectors are on the shopping list');

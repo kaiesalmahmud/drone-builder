@@ -9,7 +9,7 @@ const hints={
   TELEM1:['Telemetry','The radio relays flight data to a computer. Without it, the wireless link is missing.','sik'],
   TELEM2:['Second serial link','A serial device needs matching protocol and speed settings on this port.','cube'],
   RCIN:['Stick commands','The receiver sends pilot commands here. No input means the radio bars stay still.','rx'],
-  POWER1:['Power and readings','The separate PM07 sends regulated power and battery readings to the Cube.','pdb'],
+  POWER1:['Power and readings','The PM07 is a separate power board. It sends power and battery readings to the Cube.','pdb'],
   POWER2:['Backup power','An additional compatible power source can provide redundancy.','cube'],
   PWR:['Battery input','Kore distributes power and measures the battery. There is no reverse polarity protection.','battery'],
   AUX:['Extra outputs','Accessories may need their own regulated supply. Check the rail voltage.','cube'],
@@ -148,7 +148,7 @@ export function exploreBoard({progress,save,draggable,plan,pane,button,highlight
       if(!art.place(b,p.id))reference.append(b);
     }
     pane.replaceChildren(h('div',{class:'board-toolbar'},button('← Back to wiring',back),labels),tabs,
-      h('div',{class:'power-flow'},kore?'Battery → Kore → Cube':'Battery → PM07 → Cube'),
+      h('div',{class:'power-flow'},kore?'Battery → Kore carrier → Cube':'Battery → PM07 power board → Cube'),
       ...(current?(leads.length?[h('div',{class:'board-picker'},picker,start),dock]:[]):[
         h('div',{class:'board-preview'},h('small',{},'Preview only · Practice cables on '+(kore?'ADS-B':'Kore')+'.'),
           button('Return to my board →',()=>{carrier=plan.carrier;draw('RCIN');}))]),
