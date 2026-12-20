@@ -20,10 +20,10 @@ const note = text => h('p', {}, text);
 const facts = {
   frame: ['Centre plates and arms', 'Motors, landing gear and electronics', 'Without a rigid base the motors cannot hold their positions.'],
   motor: ['At the end of an arm', 'Speed controller and propeller', 'A missing motor leaves an uneven lifting force.'],
-  esc: ['Near each motor', 'Power board, flight controller and motor', 'The motor loses speed control.'],
+  esc: ['Around the center board, one per motor', 'Power board, flight controller and motor', 'The motor loses speed control.'],
   pdb: ['Centre stack', 'Battery and speed controllers', 'Motor power has no distribution path.'],
   cube: ['Centre stack', 'Receiver, sensors and speed controllers', 'Nobody coordinates the motors to balance the drone.'],
-  battery: ['Strapped to the body', 'Power board', 'There is no stored energy for flight.'],
+  battery: ['Strapped above the electronics', 'Power board', 'There is no stored energy for flight.'],
   prop: ['On the motor shaft', 'Motor and adapter', 'A spinning shaft alone produces almost no lift.'],
   rx: ['On the body', 'Flight controller', 'The pilot loses the radio command path.'],
   gpsmast: ['Above the frame', 'Navigation sensor and frame', 'The sensor sits closer to electrical interference.'],
@@ -32,7 +32,7 @@ const facts = {
   ruko: ['On the frame', 'Its own battery and antenna', 'This beacon cannot broadcast identification.'],
   ubec: ['Near the power board', 'Battery supply and compatible accessories', 'Accessories may need another regulated power supply.'],
   rail: ['Under the frame', 'Frame and payload mount', 'The payload needs another secure mount.'],
-  payload: ['On its mount', 'Frame or payload rail', 'The drone flies lighter but cannot carry out the same task.'],
+  payload: ['Below the frame, between the skids', 'Frame or payload rail', 'The drone flies lighter but cannot carry out the same task.'],
   here4: ['Above the frame', 'Flight controller', 'Satellite position is unavailable.'],
 };
 const alias = s => s === 'gear' ? 'frame' : s;
@@ -371,7 +371,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       const fit = () => advance(i+1);
       if (!reduced() && (!i || slot!==pieces[i-1]?.slot)) {
         // Show the underside for underslung parts, and the top for the electronics.
-        const y=['battery','esc','payload'].includes(slot)?-.48:.88;
+        const y=['rail','payload','gear'].includes(slot)?-.48:.88;
         stage.camera.position.copy(stage.controls.target).add(cameraHome.clone().set(.55,y,1));
         frame();
       }

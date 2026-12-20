@@ -20,7 +20,7 @@ export const TEMPLATES = {
       const g = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x * MM, y * MM)), 48);
       return g;
     },
-    place(a, p) { return [new THREE.Matrix4().makeTranslation(0, 0.02, p.offsetZ * MM)]; },
+    place(a, p) { return [new THREE.Matrix4().makeTranslation(0, a.r.mounts.deck, p.offsetZ * MM)]; },
     carries: (a, b) => (b.avionics?.here4 ? AVIONICS.here4.mass_g : 0),
   },
   tubeClamp: {
@@ -52,7 +52,7 @@ export const TEMPLATES = {
   },
   payloadPlate: {
     name: 'Payload / gimbal plate', icon: '🧩', printAxis: 'y',
-    params: { w: { v: 180, min: 60, max: 400, label: 'Width' }, d: { v: 160, min: 60, max: 400, label: 'Depth' }, t: { v: 4, min: 2, max: 10, step: 0.5, label: 'Thickness' }, holes: { v: 1, min: 0, max: 1, label: 'Lightening holes (1/0)' }, drop: { v: 40, min: 0, max: 200, label: 'Drop below battery' } },
+    params: { w: { v: 180, min: 60, max: 400, label: 'Width' }, d: { v: 160, min: 60, max: 400, label: 'Depth' }, t: { v: 4, min: 2, max: 10, step: 0.5, label: 'Thickness' }, holes: { v: 1, min: 0, max: 1, label: 'Lightening holes (1/0)' }, drop: { v: 40, min: 0, max: 200, label: 'Drop below frame' } },
     geometry(p) {
       const s = new THREE.Shape(), w = p.w / 2, d = p.d / 2, rr = 8;
       s.moveTo(-w + rr, -d); s.lineTo(w - rr, -d); s.quadraticCurveTo(w, -d, w, -d + rr); s.lineTo(w, d - rr); s.quadraticCurveTo(w, d, w - rr, d);
@@ -67,7 +67,7 @@ export const TEMPLATES = {
       const g = new THREE.ExtrudeGeometry(s, { depth: p.t, bevelEnabled: false, curveSegments: 16 });
       g.rotateX(-Math.PI / 2); g.scale(MM, MM, MM); return g;
     },
-    place(a, p) { const bb = a.r.batteryBox; return [new THREE.Matrix4().makeTranslation(0, -(0.02 + 0.03 + bb[1]) - p.drop * MM, 0)]; },
+    place(a, p) { return [new THREE.Matrix4().makeTranslation(0, -0.02 - p.drop * MM, 0)]; },
     carries: (a, b) => b.payload?.mass_g || 0,
     span: (p) => p.d,
   },
@@ -84,7 +84,7 @@ export const TEMPLATES = {
       }
       const g = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x))); g.scale(MM, MM, MM); return g;
     },
-    place(a) { const bb = a.r.batteryBox; return [new THREE.Matrix4().makeTranslation(0, -(0.02 + 0.03 + bb[1]), 0)]; },
+    place(a) { return [new THREE.Matrix4().makeTranslation(0, a.r.mounts.packBase, 0)]; },
     carries: (a) => a.r.pack.mass_g,
     span: (p, a) => a.r.batteryBox[2] / MM,
   },

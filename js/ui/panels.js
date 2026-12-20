@@ -54,7 +54,7 @@ const fieldHelp={
   'Wiring/fasteners':'Extra weight for wires, screws and connectors.',
   'Offset X (right)':'Move left or right.',
   'Offset Z (aft)':'Move forward or back.',
-  'Offset Y (up)':'Raise or lower the load.'
+  'Offset Y (up)':'Negative values place the load below the frame. Check the clearance above the ground.'
 };
 function field(label, control) {
   const hint=isSimple() && fieldHelp[label];
@@ -82,7 +82,7 @@ export function canCenterPayload(p) {
 }
 
 export function balanceText(ctx) {
-  if (!ctx.state.build.payload.mass_g) return 'Add payload mass to see how the load shifts the balance.';
+  if (!ctx.state.build.payload.mass_g) return 'Add mass to hang a payload below the frame.';
   return '● Yellow dot = center of gravity · ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm from center. Moving the load off center makes some motors work harder.';
 }
 
@@ -182,7 +182,7 @@ export function renderLeft(ctx, tab) {
     const bt = b.battery, pk = ctx.analysis?.r?.pack;
     const upd = (k) => (v) => set((B) => { B.battery[k] = v; });
     el.push(h('div', { class: 'sec' }, head(ctx, 'Battery', 'battery'),
-      h('p', { class: 'part-help' }, 'Use the numbers on your battery label or try the example values.'),
+      h('p', { class: 'part-help' }, 'The battery sits on the top deck. Match the numbers on your pack or try the example values.'),
       field('Chemistry', select(bt.chem, Object.entries(CHEMISTRY).map(([k, c]) => ({ value: k, label: c.name })), upd('chem'))),
       field('Cells (S)', range(bt.cells, { min: 2, max: 14 }, (v) => set((B) => { B.battery.cells = v; }, { live: true }), () => set(() => {}))),
       field('Capacity mAh', range(bt.capacity, { min: 1000, max: 32000, step: 500 }, (v) => set((B) => { B.battery.capacity = v; }, { live: true }), () => set(() => {}))),
@@ -209,6 +209,7 @@ export function renderLeft(ctx, tab) {
       field('Mass g', range(p.mass_g, { min: 0, max: 20000, step: 50 }, (v) => set((B) => { B.payload.mass_g = v; }, { live: true }), () => set(() => {}))),
       h('div',{class:'balance-help'},
         h('span',{id:'balanceReadout'},balanceText(ctx)),
+        ...(!p.mass_g ? [h('button',{id:'samplePayload',onclick:()=>set(B=>{ B.payload.mass_g=300; })},'＋ Try a 300 g payload')] : []),
         h('button',{id:'centerPayload',disabled:!canCenterPayload(p),onclick:()=>set(B=>{ B.payload.offset[0]=B.payload.offset[2]=0; })},'Center payload')),
       field('Offset X (right)', range(p.offset[0], { min: -300, max: 300, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
       field('Offset Y (up)', range(p.offset[1], { min: -400, max: 100, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[1] = v; }, { live: true }), () => set(() => {}))),
@@ -218,7 +219,9 @@ export function renderLeft(ctx, tab) {
 
   if (tab === 'printed') {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Add a printed part', 'printed'),
-      h('div', { class: 'tplgrid' }, ...Object.entries(TEMPLATES).filter(([k]) => k !== 'stl').map(([k, t]) => h('button', { onclick: () => set((B) => { B.printed.push(newPart(k)); }) }, h('span', {}, t.icon), t.name)),
+      h('div', { class: 'tplgrid' }, ...Object.entries(TEMPLATES).filter(([k]) => k !== 'stl').map(([k, t]) => h('button', { onclick: () => set((B) => { const part = newPart(k);
+        if (k==='gpsMast') part.params.offsetZ = Math.round(ctx.analysis.r.mounts.avionics.gpsmast[2]*1000);
+        B.printed.push(part); }) }, h('span', {}, t.icon), t.name)),
         h('button', { onclick: () => ctx.openSTL() }, h('span', {}, '📦'), 'Import STL…')),
       h('div', { class: 'note' }, 'Mass uses a shell + infill model (Tier 1) from the mesh; inertia from exact polyhedral integrals. Strength checks are closed-form (cantilever, bolt preload, plate bending, resonance vs rotor/blade-pass frequency). Export 3MF/STL from the File menu.')));
     const sums = new Map((ctx.printed?.summaries || []).map((s) => [s.part.uid, s]));

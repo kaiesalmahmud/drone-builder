@@ -1,6 +1,6 @@
 // Vehicle assembly: resolves a build into positioned components (shared by the 3D view and the physics).
 // All positions in metres; x right, y up, z aft (nose = -z). Origin = hub centre on the arm centreline.
-import { FRAMES, LAYOUTS, MOTORS, ESCS, PROPS, ADAPTERS, PDBS, AVIONICS, HEX_PPNNPN } from '../data/components.js';
+import { FRAMES, LAYOUTS, MOTORS, ESCS, PROPS, ADAPTERS, PDBS, avionicsFor, HEX_PPNNPN } from '../data/components.js';
 import { Pack } from './battery.js';
 import { shapes } from './massprops.js';
 import { m3 } from './math.js';
@@ -18,7 +18,20 @@ export function resolve(build) {
   const motor = MOTORS[build.motorId], esc = ESCS[build.escId], prop = PROPS[build.propId];
   const adapter = ADAPTERS[build.adapterId], pdb = PDBS[build.pdb];
   const pack = new Pack({ ...build.battery, capacity: build.battery.capacity, mass_g: build.battery.mass_g_override || null });
-  return { frame, layoutKey, layout, motor, esc, prop, adapter, pdb, pack };
+  // Illustrative mounting stack shared by the renderer, mass model and build tools.
+  // The top plate and lower mounting hardware are included in the frame allowance.
+  const deck = 0.070;
+  const tray = build.printed?.find(p=>p.enabled && p.template==='batteryTray');
+  const mast = build.printed?.find(p=>p.enabled && p.template==='gpsMast');
+  const mastZ = Math.min(0.195, frame.hubDia * MM * 0.445);
+  const mounts = { deck, packBase: deck + (tray?.params.t ?? 3)*MM, pdb: [0, build.pdb==='kore' ? 0.026 : -0.009, 0],
+    avionics: { gpsmast:[0,deck+0.080,mastZ], here4:[0,deck+0.168,mastZ],
+      rx:[-0.046,-0.009,-0.037], sik:[0.052,-0.009,-0.018], cubeid:[0.042,-0.009,0.031],
+      ruko:[-0.046,-0.009,0.03], ubec:[0,0.003,0.048] } };
+  if(mast && !build.avionics?.gpsmast)
+    mounts.avionics.here4=[0,deck+mast.params.height*MM+.008,mast.params.offsetZ*MM];
+  if(build.pdb==='kore') mounts.avionics.cube=[0,0.044,0];
+  return { frame, layoutKey, layout, motor, esc, prop, adapter, pdb, pack, mounts };
 }
 
 // Rotor list with geometry. spin 'CW' gives +y reaction torque on the body (CCW-positive about +y).
@@ -40,7 +53,11 @@ export function rotorLayout(build, r) {
     const sgn = lower ? -1 : 1;
     const motorY = sgn * (armR + seat + h / 2);
     const discY = sgn * (armR + seat + h + gap);
-    return { n: m.n, idx: i, angleDeg: m.angle, angle: a, spin: spins[i], lower, x, z, motorY, discY, armR };
+    // Space paired coaxial controllers on either side of their common arm.
+    const angleESC = a + (layout.motors.length > layout.arms ? (lower ? -1 : 1)*Math.PI/layout.motors.length : 0);
+    const radiusESC = Math.max(0.074, frame.hubDia * MM * 0.39);
+    const escPos = [Math.sin(angleESC)*radiusESC, 0.030, -Math.cos(angleESC)*radiusESC];
+    return { escPos, angleESC, n: m.n, idx: i, angleDeg: m.angle, angle: a, spin: spins[i], lower, x, z, motorY, discY, armR };
   });
 }
 
@@ -72,24 +89,23 @@ export function massItems(build, r, rotors, printedItems = []) {
   for (const q of rotors) {
     add(`Motor ${q.n}`, 'propulsion', mMotor, [q.x, q.motorY, q.z], shapes.cyl(mMotor, motor.dia / 2 * MM, motor.height * MM));
     add(`Prop ${q.n} + adapter`, 'propulsion', mb * prop.blades + mHub, [q.x, q.discY, q.z], shapes.rotor(mb, prop.blades, propR, mHub));
-    const f = 0.62; // ESC under the arm at 62 % radius
-    const ef = q.lower ? 0.52 : f; // coax: stagger the second ESC along the arm
-    add(`ESC ${q.n}`, 'propulsion', mEsc, [q.x * ef, -(q.armR + 0.01), q.z * ef], shapes.box(mEsc, 0.03, 0.015, 0.07));
+    add(`ESC ${q.n}`, 'propulsion', mEsc, q.escPos, shapes.box(mEsc, 0.03, 0.015, 0.07));
   }
 
-  // Battery under the hub; box sized from mass (≈2.1 g/cm³ pack density, L)
+  // Battery on the top deck; box sized from mass (≈2.1 g/cm³ pack density, L)
   const mBat = pack.mass_g / 1000, vol = mBat / 2100;
   const bw = Math.cbrt(vol / (1.7 * 0.55)), bl = 1.7 * bw, bh = 0.55 * bw;
   r.batteryBox = [bw, bh, bl];
-  const batY = -(hubH / 2 + 0.03 + bh / 2);
-  add(`Battery ${pack.S}S ${Math.round(pack.capAh * 1000)} mAh`, 'battery', mBat, [0, batY, 0], shapes.box(mBat, bw, bh, bl));
+  const batY = r.mounts.packBase + bh / 2;
+  r.mounts.battery = [0,batY,0];
+  add(`Battery ${pack.S}S ${Math.round(pack.capAh * 1000)} mAh`, 'battery', mBat, r.mounts.battery, shapes.box(mBat, bw, bh, bl));
 
-  if (pdb) add(pdb.name, 'avionics', pdb.mass_g / 1000, [0, hubH / 2 + 0.006, 0.07], shapes.box(pdb.mass_g / 1000, 0.07, 0.012, 0.05));
+  if (pdb) add(pdb.name, 'avionics', pdb.mass_g / 1000, r.mounts.pdb, shapes.box(pdb.mass_g / 1000, 0.07, 0.012, 0.05));
   for (const [id, on] of Object.entries(build.avionics || {})) {
     if (!on) continue;
-    const a = AVIONICS[id]; if (!a) continue;
+    const a = avionicsFor(build,id); if (!a) continue;
     const m = a.mass_g / 1000 * on;
-    const pos = [a.pos[0] * MM, hubH / 2 + a.pos[1] * MM, a.pos[2] * MM];
+    const pos = r.mounts.avionics[id] ??= [a.pos[0] * MM, hubH / 2 + a.pos[1] * MM, a.pos[2] * MM];
     add(a.name, 'avionics', m, pos, shapes.box(m, a.size[0] * MM, a.size[1] * MM, a.size[2] * MM));
   }
   if (build.payload?.mass_g > 0) {

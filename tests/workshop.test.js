@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { setTables } from '../js/physics/propulsion.js';
-import { defaultBuild } from '../js/data/components.js';
+import { newPart } from '../js/geometry/printed.js';
+import { PRESETS, defaultBuild } from '../js/data/components.js';
 import { fullAnalysis, metricsOf } from '../js/pipeline.js';
 import { buildDroneModel } from '../js/geometry/droneModel.js';
 import { designKey, shortages, wiringRounds } from '../js/workshop.js';
@@ -70,6 +71,34 @@ class Element {
 }
 const body = new Element('body'), home = new Element('div'), canvas = new Element('canvas');
 globalThis.document = {body,createElement:t=>new Element(t),createTextNode:s=>s,querySelector:s=>body.querySelector(s)};
+// Every frame uses the same mounts for the workbench and mass calculations.
+for (const key of [...Object.keys(PRESETS),'custom']) {
+  const design=defaultBuild(key==='custom'?'small':key);
+  if(key==='custom') design.frameId='custom';
+  design.payload.mass_g=300;
+  const {a}=fullAnalysis(design);
+  const drone=buildDroneModel(a);
+  const battery=a.items.find(i=>i.group==='battery');
+  const load=a.items.find(i=>i.group==='payload');
+  assert.ok(battery.pos[1]-a.r.batteryBox[1]/2>=a.r.mounts.deck,key);
+  assert.ok(load.pos[1]<0 && load.pos[1]>drone.footY,key);
+  assert.equal(drone.anchors.battery[1],battery.pos[1]);
+  assert.deepEqual(drone.anchors.payload,load.pos);
+  assert.equal(new Set(drone.escs.map(e=>e.position.toArray().join())).size,a.rotors.length,key);
+  for(const [i,e] of drone.escs.entries()){
+    assert.deepEqual(e.position.toArray(),a.items.find(v=>v.name==='ESC '+a.rotors[i].n).pos);
+    assert.ok(Math.hypot(e.position.x,e.position.z)<a.r.frame.hubDia/2000);
+  }
+  drone.setExplode(.6);
+  const height=slot=>drone.anchorObjs[slot].getWorldPosition(new Vector3()).y;
+  assert.ok(height('battery')>height('cube') && height('payload')<load.pos[1]);
+}
+const printedBuild=defaultBuild('hex');
+printedBuild.printed=['batteryTray','payloadPlate'].map(k=>newPart(k));
+const printedStack=fullAnalysis(printedBuild);
+assert.ok(printedStack.printed.meshes[0].position.y>0);
+assert.ok(printedStack.printed.meshes[1].position.y<0);
+
 const model = buildDroneModel(res.a,res.printed.meshes);
 const marker = () => model.anchorObjs.prop.getWorldPosition(new Vector3());
 const startPosition = marker();

@@ -837,7 +837,7 @@ function calloutSlots() {
   if (basicsActive()) return basicsCallouts();
   if (state.mode === 'assemble') return assembleSlots(ctx);
   if (state.mode === 'learn') { const L = currentLesson(); return L.callouts === 'all' ? ['prop', 'motor', 'esc', 'frame', 'battery', 'cube', 'here4', 'rx', 'gear', 'pdb'] : (L.slots || []); }
-  return state.toggles.labels ? ['prop', 'motor', 'esc', 'frame', 'battery', 'cube', 'here4', 'gear'] : [];
+  return state.toggles.labels ? ['prop', 'motor', 'esc', 'frame', 'battery', 'cube', 'here4', model.anchors.payload ? 'payload' : 'gear'] : [];
 }
 let calloutKey = '';
 function updateCallouts() {

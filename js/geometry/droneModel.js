@@ -96,12 +96,16 @@ function boxPart(size, mat, info, rounded = 0.003) {
   return tag(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(rounded, w / 3, h / 3, d / 3)), mat), info);
 }
 
-function avionicsMesh(id, info) {
+function avionicsMesh(id, info, kore) {
   const M = mats(); const a = AVIONICS[id];
   const g = new THREE.Group();
   const [w, h, d] = a.size.map((v) => v * MM);
   switch (id) {
     case 'cube': {
+      if (kore) {
+        g.add(new THREE.Mesh(new RoundedBoxGeometry(.038,.024,.038,3,.004),M.orange));
+        break;
+      }
       const carrier = new THREE.Mesh(new RoundedBoxGeometry(w, 0.017, d, 2, 0.003), M.blackPlastic); carrier.position.y = -h / 2 + 0.0085; g.add(carrier);
       const cube = new THREE.Mesh(new RoundedBoxGeometry(0.03825, 0.0223, 0.03825, 3, 0.004), M.orange); cube.position.y = -h / 2 + 0.017 + 0.011; g.add(cube);
       for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.008), M.greyPlastic); c.position.set(-w / 2 + 0.006 + i * 0.0115, -h / 2 + 0.02, d / 2 - 0.004); g.add(c); }
@@ -158,7 +162,8 @@ function hubPlate(frame, sides, info) {
   // lightening holes
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2 + Math.PI / sides, h = new THREE.Path();
-    h.absellipse(Math.cos(a) * R * 0.58, Math.sin(a) * R * 0.58, R * 0.13, R * 0.08, 0, Math.PI * 2, false, a);
+    const lid = info.slot === 'battery';
+    h.absellipse(Math.cos(a) * R * 0.58, Math.sin(a) * R * 0.58, R * (lid ? .255 : .13), R * (lid ? .065 : .08), 0, Math.PI * 2, false, a);
     sh.holes.push(h);
   }
   const ctr = new THREE.Path(); ctr.absarc(0, 0, R * 0.12, 0, Math.PI * 2, true); sh.holes.push(ctr);
@@ -181,7 +186,7 @@ export function buildDroneModel(a, printedMeshes = []) {
   const finfo = { slot: 'frame', title: frame.name, mass: frame.mass_g, conf: frame.conf, src: frame.src, notes: frame.notes };
   const sides = Math.max(6, r.layout.arms * 2);
   const hubH = 0.04;
-  const top = hubPlate(frame, sides, finfo); top.position.y = hubH / 2 - frame.plateThk * MM; addPart(top, new THREE.Vector3(0, 0.25, 0));
+  const top = hubPlate(frame, sides, finfo); top.position.y = hubH / 2 - frame.plateThk * MM; addPart(top, new THREE.Vector3(0, 0.02, 0));
   const bot = hubPlate(frame, sides, finfo); bot.position.y = -hubH / 2; addPart(bot, new THREE.Vector3(0, -0.05, 0));
   for (let i = 0; i < sides; i++) {
     const a2 = (i / sides) * Math.PI * 2; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, hubH, 8), M.aluDark);
@@ -211,10 +216,10 @@ export function buildDroneModel(a, printedMeshes = []) {
     const gear = new THREE.Group();
     const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, gl, 20), M.carbonTube); skid.rotation.x = Math.PI / 2; skid.position.set(s * gs, -gh, 0); gear.add(skid);
     for (const zz of [-1, 1]) {
-      const p0 = new THREE.Vector3(s * hubR * 0.45, -hubH / 2, zz * hubR * 0.35), p1 = new THREE.Vector3(s * gs, -gh, zz * gl * 0.32);
-      const len = p0.distanceTo(p1); const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, len, 16), M.carbonTube);
+      const p0 = new THREE.Vector3(s * hubR * 0.87, -hubH / 2, zz * hubR * 0.35), p1 = new THREE.Vector3(s * gs, -gh, zz * gl * 0.32);
+      const len = p0.distanceTo(p1); const leg = new THREE.Mesh(new THREE.CylinderGeometry(ar*.81, ar*.78, len, 16), M.carbonTube);
       leg.position.copy(p0).add(p1).multiplyScalar(0.5); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize()); gear.add(leg);
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.03, 16), M.rubber); foot.rotation.x = Math.PI / 2; foot.position.set(s * gs, -gh, zz * gl * 0.49); gear.add(foot);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.03, 16), zz < 0 ? M.red : M.rubber); foot.rotation.x = Math.PI / 2; foot.position.set(s * gs, -gh, zz * gl * 0.49); gear.add(foot);
     }
     tag(gear, { slot: 'gear', title: 'Landing gear', conf: frame.conf, src: frame.src });
     addPart(gear, new THREE.Vector3(s * 0.08, -0.15, 0));
@@ -232,35 +237,93 @@ export function buildDroneModel(a, printedMeshes = []) {
     p.userData.spinDir = (q.spin === 'CW' ? -1 : 1) * (q.lower ? -1 : 1);
     addPart(p, dir.clone().multiplyScalar(0.12).add(new THREE.Vector3(0, q.lower ? -0.25 : 0.25, 0)));
     rotorObjs.push({ q, mesh: p });
-    const f = q.lower ? 0.52 : 0.62;
-    const e = escMesh({ slot: 'esc', title: `ESC ${q.n} · ${esc.id}`, mass: esc.mass_g, conf: esc.conf, src: esc.src }); e.position.set(q.x * f, -(q.armR + 0.01), q.z * f); e.rotation.y = -Math.atan2(q.z, q.x) + Math.PI / 2;
-    addPart(e, dir.clone().multiplyScalar(0.06).add(new THREE.Vector3(0, -0.08, 0))); escObjs.push(e);
+    const e = escMesh({ slot: 'esc', title: `ESC ${q.n} · ${esc.id}`, mass: esc.mass_g, conf: esc.conf, src: esc.src }); e.position.fromArray(q.escPos);
+    e.rotation.y = Math.PI / 2 - q.angleESC;
+    // Short paired leads on the inboard face, kept with the ESC in exploded view.
+    const length = Math.max(.01, Math.hypot(q.escPos[0],q.escPos[2]) - .069);
+    for (const side of [-1,1]) {
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,length,8),side<0 ? M.red : M.rubber);
+      lead.rotation.z = Math.PI/2;
+      lead.position.set(-.015-length/2,0,side*.004);
+      e.add(tag(lead,e.children[0].userData.info));
+    }
+    addPart(e, new THREE.Vector3(...q.escPos).normalize().multiplyScalar(0.16)); escObjs.push(e);
   }
 
   // battery with label
   const [bw, bh, bl] = r.batteryBox;
-  const batY = -(hubH / 2 + 0.03 + bh / 2);
+  const {mounts} = r, batY = mounts.battery[1];
   const lbl = labelTexture([`${pack.S}S${pack.P > 1 ? pack.P + 'P' : ''} ${Math.round(pack.capAh / pack.P * 1000)} mAh`, `${pack.chem.name} · ${pack.cRating}C · ${pack.Wh.toFixed(0)} Wh`, `${(pack.mass_g / 1000).toFixed(2)} kg (est.)`]);
   const bmat = [M.shrink, M.shrink, new THREE.MeshStandardMaterial({ map: lbl, roughness: 0.6 }), M.shrink, M.shrink, M.shrink];
   const bat = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bl, 3, Math.min(0.006, bh / 4)), bmat);
   bat.position.y = batY; tag(bat, { slot: 'battery', title: `Battery ${pack.S}S ${Math.round(pack.capAh * 1000)} mAh`, mass: Math.round(pack.mass_g), conf: 'L', notes: 'Mass estimated from the pack energy (Wh). Enter the real pack mass.' });
-  addPart(bat, new THREE.Vector3(0, -0.2, 0));
-  const strap = new THREE.Mesh(new THREE.BoxGeometry(bw * 1.04, bh * 1.04, 0.02), new THREE.MeshStandardMaterial({ color: 0xd33, roughness: 0.8 }));
-  strap.position.y = batY; tag(strap, { slot: 'battery', title: 'Battery strap' }); addPart(strap, new THREE.Vector3(0, -0.2, 0));
+  const packInfo = bat.userData.info;
+  function detail(parent, size, xyz, material, info) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size),material);
+    mesh.position.fromArray(xyz);
+    parent.add(tag(mesh,info));
+    return mesh;
+  }
+  // Two dark retaining bands, a red pack end and a vented carbon lid.
+  for(const side of [-1,1]) {
+    detail(bat,[bw+.004,bh+.003,.014],[0,0,side*bl*.32],M.rubber,packInfo);
+  }
+  detail(bat,[bw*.83,bh*.78,.003],[0,0,bl/2],M.red,packInfo);
+  addPart(bat,new THREE.Vector3(0,.40,0));
+  const lidInfo = {slot:'battery',title:'Upper battery deck'};
+  const lid = hubPlate(frame,sides,lidInfo);
+  lid.position.y = mounts.deck - frame.plateThk*MM;
+  for(const deg of armAngles){
+    const angle=deg*Math.PI/180, x=Math.sin(angle), z=-Math.cos(angle);
+    const latch=detail(lid,[.014,.009,.029],[x*hubR*.85,.006,z*hubR*.85],M.red,lidInfo);
+    latch.rotation.y=-angle;
+    const postH=lid.position.y-hubH/2;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,postH,8),M.aluDark);
+    post.position.set(x*hubR*.935,-postH/2,z*hubR*.935);
+    lid.add(tag(post,lidInfo));
+  }
+  if (!build.printed?.some(p=>p.enabled && p.template==='batteryTray')) detail(lid,[bw+.006,.003,bl+.006],[0,frame.plateThk*MM+.0015,0],M.rubber,lidInfo);
+  addPart(lid,new THREE.Vector3(0,.30,0));
+
+  // Lower mounting points stay visible even with no payload selected.
+  const rack=new THREE.Group();
+  const rackX=build.avionics?.rail ? .070 : Math.min(hubR*.55,.070);
+  for(const side of [-1,1]){
+    for(const end of [-1,1])
+      detail(rack,[.008,.046,.008],[side*rackX,-.043,end*.048],M.aluDark,finfo);
+    if(!build.avionics?.rail)
+      detail(rack,[.009,.008,.142],[side*rackX,-.063,0],M.carbon,finfo);
+  }
+  if (!build.printed?.some(p=>p.enabled && p.template==='payloadPlate')) detail(rack,[rackX*2+.020,.004,.112],[0,-.068,0],M.carbon,finfo);
+  addPart(rack,new THREE.Vector3(0,-.16,0));
 
   // avionics
   for (const [id, on] of Object.entries(build.avionics || {})) {
     if (!on) continue; const av = avionicsFor(build,id); if (!av) continue;
-    const o = avionicsMesh(id, { slot: id, title: av.name, mass: av.mass_g, conf: av.conf, src: av.src, notes: av.notes });
-    o.position.set(av.pos[0] * MM, hubH / 2 + av.pos[1] * MM, av.pos[2] * MM);
-    addPart(o, new THREE.Vector3(av.pos[0], 200, av.pos[2]).normalize().multiplyScalar(0.2));
+    const o = avionicsMesh(id, { slot: id, title: av.name, mass: av.mass_g, conf: av.conf, src: av.src, notes: av.notes }, build.pdb==='kore');
+    o.position.fromArray(mounts.avionics[id]);
+    const lift = {gpsmast:.38, here4:.46, cube:.18, rail:-.18}[id];
+    addPart(o, lift ? new THREE.Vector3(0,lift,0) : o.position.clone().normalize().multiplyScalar(.19));
   }
   if (r.pdb) {
-    const o = boxPart([70, 12, 50], M.pcbGreen, { slot: 'pdb', title: r.pdb.name, mass: r.pdb.mass_g, conf: r.pdb.conf, src: r.pdb.src, notes: r.pdb.notes });
-    o.position.set(0, hubH / 2 + 0.006, 0.07); addPart(o, new THREE.Vector3(0, 0.12, 0.1));
+    const kore = build.pdb==='kore';
+    const o = boxPart(kore?[88,12,100]:[70,12,50], kore?M.blackPlastic:M.pcbGreen, { slot: 'pdb', title: r.pdb.name, mass: r.pdb.mass_g, conf: r.pdb.conf, src: r.pdb.src, notes: r.pdb.notes });
+    if (kore) {
+      for (let row=0;row<2;row++) for(let i=0;i<4;i++){
+        const port = new THREE.Mesh(new THREE.BoxGeometry(.012,.006,.008),M.socket);
+        port.position.set((i-1.5)*.017,.009,-.042+row*.013);
+        o.add(tag(port,o.userData.info));
+      }
+    }
+    o.position.fromArray(mounts.pdb); addPart(o, new THREE.Vector3(0,kore ? .10 : -.10,0));
   }
   if (build.payload?.mass_g > 0) {
     const p = build.payload; const o = boxPart(p.size, M.payload, { slot: 'payload', title: `Payload ${p.mass_g} g`, mass: p.mass_g });
+    const [w,h,d] = p.size.map(v=>v*MM);
+    for (const side of [-1,1]) {
+      detail(o,[w+.002,.005,d+.002],[0,side*h*.40,0],M.blackPlastic,o.userData.info);
+      detail(o,[w*.085,.012,.004],[w*.32*side,h*.32,d/2],M.aluDark,o.userData.info);
+    }
     o.position.set(...p.offset.map((v) => v * MM)); addPart(o, new THREE.Vector3(0, -0.3, 0));
   }
   for (const pm of printedMeshes) addPart(pm, pm.userData.explodeDir || new THREE.Vector3(0, 0.15, 0));
@@ -286,10 +349,10 @@ export function buildDroneModel(a, printedMeshes = []) {
   // anchor points (model space) for 3D callout labels in learn mode
   const q0 = rotors[0], anchors = {
     frame: [R * 0.5 * Math.sin(armAngles[0] * Math.PI / 180), 0.0, -R * 0.5 * Math.cos(armAngles[0] * Math.PI / 180)],
-    motor: [q0.x, q0.motorY, q0.z], prop: [q0.x, q0.discY + 0.01, q0.z], esc: [q0.x * 0.62, -(q0.armR + 0.01), q0.z * 0.62],
-    battery: [0, batY, bl / 2], gear: [gs, -gh * 0.6, gl * 0.2], pdb: [0, hubH / 2 + 0.006, 0.07],
+    motor: [q0.x, q0.motorY, q0.z], prop: [q0.x, q0.discY + 0.01, q0.z], esc: q0.escPos,
+    battery: [0, batY, bl / 2], gear: [gs, -gh * 0.6, gl * 0.2], pdb: mounts.pdb,
   };
-  for (const [id, on] of Object.entries(build.avionics || {})) if (on && AVIONICS[id]) anchors[id] = [AVIONICS[id].pos[0] * MM, hubH / 2 + AVIONICS[id].pos[1] * MM + 0.01, AVIONICS[id].pos[2] * MM];
+  for (const [id, on] of Object.entries(build.avionics || {})) if (on && AVIONICS[id]) anchors[id] = mounts.avionics[id];
   if (build.payload?.mass_g > 0) anchors.payload = build.payload.offset.map((v) => v * MM);
   // Keep the prop label on the shaft axis so blade rotation never moves it.
   // anchor objects parented to the exploding parts so callouts follow the exploded view

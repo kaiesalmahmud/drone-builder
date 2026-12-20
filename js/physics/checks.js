@@ -89,6 +89,14 @@ export function runChecks(a, printedReport = []) {
   const gap = limit - Dmm;
   add({ id: 'clear', cat: 'Geometry', level: gap >= 0.08 * Dmm ? 'pass' : gap >= 0.02 * Dmm ? 'warn' : 'fail', title: 'Prop tip clearance', value: `${gap.toFixed(0)} mm`,
     detail: `Max prop ≈ sin(180°/${nArms})·${wb} mm = ${limit.toFixed(0)} mm; prop ${Dmm.toFixed(0)} mm. Aim for 5–10% of D. Measure the real wheelbase.`, src: ECALC });
+  if (build.payload?.mass_g > 0) {
+    const {offset,size} = build.payload;
+    const ground = frame.gearHeight - size[1]/2 + offset[1];
+    if (ground <= 0 || offset[1]+size[1]/2 > -70) add({
+      id:'payloadfit', cat:'Geometry', level:'warn', title:'Payload position',
+      value: ground <= 0 ? 'At or below skids' : 'Above lower mount',
+      detail:'Check the load from the side. In Avionics, adjust Offset Y to keep the payload below the mount and above the ground.' });
+  }
   const hubGap = (wb / 2 - frame.hubDia / 2) - Dmm / 2;
   if (hubGap < 10) add({ id: 'hubclear', cat: 'Geometry', level: hubGap < 0 ? 'fail' : 'warn', title: 'Prop to hub clearance', value: `${hubGap.toFixed(0)} mm`, detail: 'Prop disc reaches the centre plate/avionics.', src: '' });
   const tm = max.tipMach;

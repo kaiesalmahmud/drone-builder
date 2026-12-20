@@ -31,10 +31,12 @@ let cache = null;
 export function mats() {
   if (cache) return cache;
   const carbonMap = carbonTexture();
-  const carbon = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: carbonMap, roughness: 0.32, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.18 });
+  const carbon = new THREE.MeshPhysicalMaterial({ color: 0xc1c8d5, map: carbonMap, roughness: 0.44, metalness: 0.15, clearcoat: 0.35, clearcoatRoughness: 0.18 });
   const carbonTube = carbon.clone(); carbonTube.map = carbonMap.clone(); carbonTube.map.repeat.set(1, 14); carbonTube.map.needsUpdate = true;
   cache = {
     carbon, carbonTube,
+    red: new THREE.MeshStandardMaterial({color:0xd83127, roughness:.52}),
+    socket: new THREE.MeshStandardMaterial({color:0xf7ecd0, roughness:.6}),
     propBlade: new THREE.MeshPhysicalMaterial({ color: 0x15171a, roughness: 0.38, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.3, side: THREE.DoubleSide }),
     propTip: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 }),
     aluDark: new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.35, metalness: 0.85 }),
@@ -50,7 +52,7 @@ export function mats() {
     pcbGreen: new THREE.MeshStandardMaterial({ color: 0x1d6b3a, roughness: 0.5 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.95 }),
     shrink: new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.7 }),
-    payload: new THREE.MeshPhysicalMaterial({ color: 0xffb020, roughness: 0.4, transparent: true, opacity: 0.55, transmission: 0.2 }),
+    payload: new THREE.MeshStandardMaterial({ color: 0x384658, roughness: 0.55 }),
     led: new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x22ff88, emissiveIntensity: 2 }),
     ledRed: new THREE.MeshStandardMaterial({ color: 0xff2244, emissive: 0xff2244, emissiveIntensity: 2 }),
     ghost: new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }),

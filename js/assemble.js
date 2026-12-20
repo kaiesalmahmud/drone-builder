@@ -75,7 +75,7 @@ const CHECK_STEP = {
   xt60: 'power-connector', 'w-battconn': 'power-connector', pdb: 'power-solder', 'w-polarity': 'power-solder', 'w-escgauge': 'power-solder',
   'w-dclead': 'power-escs', 'w-escbec': 'power-ubec', 'w-ubec': 'power-ubec', ubecout: 'power-ubec', ubec: 'power-ubec',
   'w-outputs': 'fc-signal', 'w-rcin': 'fc-radio', rx: 'fc-radio', 'w-can': 'fc-gps', here4: 'fc-gps', 'w-nav': 'fc-tidy',
-  cg: 'fc-battery', crate: 'prep-kit', 'w-spin': 'bench-motors', adapter: 'motor-adapters', propsize: 'motor-adapters',
+  payloadfit: 'fc-battery', cg: 'fc-battery', crate: 'prep-kit', 'w-spin': 'bench-motors', adapter: 'motor-adapters', propsize: 'motor-adapters',
   motorI: 'sw-params', escI: 'sw-params', pair: 'flight-first', mach: 'flight-first', coaxmount: 'motor-mount', clear: 'frame-build', hubclear: 'frame-build',
 };
 // checks that ask for a physical change when you build (flagged in the design panel too)
@@ -209,7 +209,7 @@ export function buildGuide(a, checks = [], printed = null) {
       'Even with the new connector, avoid long bursts of full throttle: the lead keeps its 30 A rating unless you replace it with thicker wire.',
     ], src: [SRC.pm07], why: 'An undersized connector or lead heats up at full throttle and can melt or start a fire.' }) : null,
     step({ id: 'power-escs', title: `Mount the ${n} speed controllers (${esc(r.esc.id)})`, slots: ['esc'], do: [
-      'Mount one on each arm, in the airflow under the propeller. KDE rates these ESCs with at least 5 mph of air over the heatsink.',
+      'The model shows one ESC per motor around the central board. Check actual space, cable reach and cooling against the ESC manual before choosing a mounting point.',
       `Keep each ESC's battery-side power leads to <b>305 mm (12 in) or less</b>. Longer leads need an extra capacitor (KDE).`,
       'Hold them on with cable ties. They must not touch the propeller\'s path.',
     ], src: [SRC.kdeEsc], why: 'ESCs get hot when they carry big currents; moving air keeps them within their rating.' }),
@@ -258,8 +258,8 @@ export function buildGuide(a, checks = [], printed = null) {
       ...once(linkRows((l) => l.slot === 'cubeid' || l.slot === 'ruko')),
       'Register its serial number where your rules require it (see "Check the rules where you will fly").',
     ] }) : null,
-    step({ id: 'fc-battery', title: 'Fit the battery mount and check the balance', slots: ['battery'], do: [
-      `Strap the ${S}S battery on with a non-slip strap so it cannot slide in flight.`,
+    step({ id: 'fc-battery', title: 'Fit the battery mount and check the balance', slots: ['battery', 'payload'], do: [
+      `Strap the ${S}S battery to the top deck. The payload mount sits below the frame. Check clearance and balance with both in place.`,
       'Balance check: with the battery fitted, lift the drone by its centre. It should hang level. If it tips, move the battery towards the high side until it does not.',
     ], why: 'If the balance point is off-centre, the motors on the heavy side work harder and reach their limit first.' }),
     step({ id: 'fc-tidy', title: 'Tidy and secure every wire', slots: ['frame'], do: [

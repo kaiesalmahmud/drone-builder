@@ -89,7 +89,7 @@ export const GUIDE = {
     choose: [
       'Continuous rating ≥ 1.2× the motor\'s full-throttle current (eCalc warns above 85%).',
       'Voltage range must cover a fully charged pack.',
-      'Mount ESCs in the prop wash. KDE ratings assume ≥5 mph airflow.',
+      'Find the speed controllers around the center board. Check cooling before copying this layout on real hardware.',
       'Protocol: KDE UAS ESCs take PWM (no DShot/RPM telemetry), which affects how vibration filtering is set up.',
     ],
     tradeoffs: [['Bigger ESC', 'Headroom and reliability.', 'Mass and cost.'], ['ESC on the arm', 'Cooling and short motor wires.', 'Longer battery leads.']],
@@ -97,7 +97,7 @@ export const GUIDE = {
   },
   battery: {
     name: 'Battery', icon: '▮', need: 'essential', tab: 'power',
-    role: 'The energy store. Its cell count (S) sets the voltage and its capacity sets flight time.',
+    role: 'The pack on the top deck stores energy. Its cell count (S) sets the voltage and its capacity sets flight time.',
     why: `The battery is usually the heaviest part (30–45% of ${T('auw', 'AUW')}). Adding capacity gives diminishing returns: every extra gram must be lifted, which raises hover power. The Battery lesson plots this curve for your drone. ${T('cell', 'Cell count')} fixes the voltage, and more voltage means less current for the same power.`,
     choose: [
       'Cell count (S): inside every component\'s range (motor, ESC, power module, BEC).',
@@ -217,6 +217,7 @@ export const GLOSS_MATCH = [
 // ------------------------------------------------------------------ check help: why it matters / how to fix / auto-fix key / related slot
 export const CHECK_HELP = {
   controller: { slot:'cube', why:'The flight controller coordinates the motors.', fix:['Select Flight controller in Avionics.'] },
+  payloadfit: { slot:'payload', why:'The load needs room between the lower mount and the ground.', fix:['In Avionics, adjust Offset Y and inspect the drone from the side.'] },
   tw: { slot: 'prop', why: 'Spare thrust lets the drone climb, brake, fight gusts and keep attitude control. Low T/W means motors saturate in manoeuvres.', fix: ['Use larger props (if the frame allows) or more powerful motors.', 'Raise the voltage within component limits.', 'Cut mass: smaller battery, fewer accessories.'] },
   hover: { slot: 'prop', why: 'Control works by speeding some motors up and slowing others. If hover already needs most of the throttle, there is no room left to correct, and the drone can flip in wind.', fix: ['Increase thrust (props, motors, voltage) or reduce weight.', 'Very low hover throttle (<30%) means the propulsion is oversized for this weight.'] },
   eff: { slot: 'prop', why: 'g/W converts battery energy into flight time. A small change here is a big change in minutes.', fix: ['Use bigger, slower props with lower-Kv motors.', 'Reduce weight.'] },
