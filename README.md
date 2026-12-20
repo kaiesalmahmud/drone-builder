@@ -33,18 +33,23 @@ Open **✦ Practice → Wire** with the small quadcopter selected. Start with th
 
 ### Recognize the carrier boards
 
-Choose **Explore board**. The carrier board is the base that the orange Cube flight controller sits on. Switch between **ADS-B** and **Kore** to see where the connectors move.
+Choose **Explore board** to see the base that holds the orange Cube flight controller. Find the board marked **yours**. Use **↑ Front** and **Rear ↓** to orient yourself, then choose **Zoom +** for a closer look or **Fit** to see the whole board.
 
 | ADS-B carrier | Kore carrier |
 | --- | --- |
 | ![ADS-B carrier with the receiver input highlighted at the left end of the rear connector strip](assets/board-adsb.png) | ![Kore carrier with the PPM receiver input highlighted near the lower right corner](assets/board-kore.png) |
 | Find **RCIN** on the rear strip below the two power sockets. | Find **PPM** below **SBUS** on the right. Look for the gold battery pads along the bottom. |
 
-**Try a cable with the labels hidden**
+Switch boards to compare the same connector on both layouts. The other board is a preview. Choose **Return to my board** to practice with your own cables.
 
-1. Select the board marked **yours**, then choose **Try a cable**. Look at the plug shape and count its contacts.
-2. Choose **Hide labels** and tap the socket you think matches. If you miss, choose **Show the port** for a hint.
-3. Follow the cable to the highlighted socket. Open **Why this port?** to check your reasoning or **Next cable** to keep going.
+### Can you find the socket without labels?
+
+1. Choose **Try a cable**. Look at the plug shape and count its contacts.
+2. Choose **Hide labels**. Drag the plug to a socket or tap your guess.
+3. Missed it? Choose **Show the port**. The right socket stays outlined in yellow as you scroll or zoom. Tap it to connect the cable.
+4. Follow the cable on the board. Open **Why this port?** to learn what the connection does, then choose **Next cable**.
+
+The counter shows how many cables you’ve matched. Reopen **Explore board** in the same browser with the same design to pick up where you left off. After the last match, choose **Finish practice** to return to wiring. You can reopen the board and choose **Play again** to reset the cable count.
 
 Choose **Compare with hardware** to see the reference for each drawing. The app enlarges spacing for touch and uses illustrative wire colors. Verify the board revision and pin order in the manufacturer’s manual before connecting hardware.
 
@@ -57,7 +62,9 @@ Open **✦ Practice → Setup**. Both exercises run in the browser, and a check 
 | Exercise | What to try |
 | --- | --- |
 | **Virtual radio** | Move both sticks through their full range, watch the channel bars and assign flight modes to a switch. |
-| **Device checks** | Compare the displayed voltage with a simulated meter. Watch the highlighted parts change as you check sensors and motor assignments. |
+| **Device checks** | Compare the displayed voltage with a simulated meter. If your design includes a Here4 GPS, find its port in your wiring plan and watch for **Here4 found**. |
+
+The final **Motor mapping** question uses an example where the output number and motor number differ. Pick the motor you think will spin, then look for the highlighted motor on the simulated screen. Your wiring plan stays the same.
 
 Use the numbered menu to jump between the nine setup steps. Open **Real hardware instructions** within a step for the full procedure and manufacturer references.
 
@@ -81,9 +88,9 @@ Open **Explore independently → Examples** to preview a drone in 3D. Choose **E
 | I want to… | Where to go |
 | --- | --- |
 | Compare batteries | In **Practice → Experiment**, choose **Battery size**, pick a pack and predict the hover time. The new pack uses estimated weight. **Keep this change** clears any measured battery weight. |
-| Find a part to swap | In **Practice → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the before-and-after bars, then keep or discard the preview. |
+| Find a part to swap | In **Practice → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the bars before keeping a change. If no single swap improves the result and passes all checks, try another goal. |
 | Find out which parts I still need | Enter quantities in **Practice → My parts**, then choose **Find builds for my shelf** to compare designs against your inventory. |
-| Balance a camera | In **Design → Avionics**, add payload mass and move the load. The yellow dot marks the center of gravity. **Center payload** resets the horizontal position. |
+| Balance a camera | In **Design → Avionics**, add payload mass and slide the camera sideways. Watch the yellow center of gravity dot move. **Center payload** becomes available as soon as the load is off-center and brings it back without changing its height. |
 | Repair a practice drone | **Practice → Challenges** lets you fix a missing controller, an overloaded drone or blades that are too close together. |
 | Fly my design | In **Simulator**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
 | Prepare for a real build | **Build Guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
