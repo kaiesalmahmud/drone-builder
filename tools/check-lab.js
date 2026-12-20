@@ -36,7 +36,28 @@
  check(q('.ws-pane h1').textContent.includes('found them'),'parts game');
  await wait();
  tab('Wire');await wait();
+ const harness=()=>window.__ldb.ctx.getModel().group.getObjectByName('Practice wiring');
+ const exerciseRoutes=async count=>{
+   const scene=harness();
+   check(scene?.getObjectByName('batt').visible,'no battery cable');
+   const path=scene.getObjectByName('ph1');
+   check(!path.visible,'not isolated');
+   for(const b of all('.wire-camera button')){
+     const r=b.getBoundingClientRect(),v=q('.ws-view').getBoundingClientRect();
+     check(r.left>=v.left && r.right<=v.right && r.height>=32,'clipped wiring tools');
+   }
+   tap('.wire-bundle');await wait(60);
+   check(path.visible && scene.children.filter(o=>/^ph\d+$/.test(o.name)).length===count,'missing motor cables');
+   tap('.wire-lid');await wait(60);
+   check(q('.wire-lid').textContent==='See inside','top plate control');
+   tap('.wire-zoom');await wait(60);
+   check(q('.wire-zoom').textContent==='Zoom in','whole drone');
+   tap('.wire-lid');tap('.wire-zoom');tap('.wire-bundle');
+   tap('.ws-path button:last-child');check(q('.ws-notice').textContent.includes('Ground'),'ground return');
+ };
+ await exerciseRoutes(4);
  tap('.open-board');await wait();
+ check(!harness()&&!q('.wire-camera'),'harness leaked into board practice');
  const named=t=>tap(all('.ws-pane button').find(b=>b.textContent===t));
  function checkCarrier(){
    const rect=b=>b.getBoundingClientRect();
@@ -134,7 +155,7 @@
  check(original===window.__ldb.ctx.snapshotBuild(),'modified design');
  tap('.workshop header>button');await wait();
  const preset=q('#preset');preset.value='hex';preset.onchange();await wait();
- tap('#btnWorkshop');tab('Wire');tap('.open-board');
+ tap('#btnWorkshop');tab('Wire');await exerciseRoutes(6);tap('.open-board');
  const receiver=q('[aria-label="Practice a cable on this board"]');
  receiver.value='rx';receiver.onchange();
  named('SBUS');check(q('.port-detail').textContent.includes('output'),'output mistaken for input');

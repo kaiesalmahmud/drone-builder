@@ -18,6 +18,10 @@
 .workshop :focus-visible { outline: 3px solid #ffd16a; outline-offset: -3px; }
 .ws-view { position: relative; min-height: 0; min-width: 0; overflow: hidden; background: #0e1116; }
 .ws-view canvas { position: absolute; inset: 0; touch-action: none; }
+.wire-camera {position:absolute;bottom:5px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+.workshop .wire-camera button {background:#132437ee;border-color:#577698;min-height:38px;font-size:13px;padding:6px 12px;box-shadow:0 2px 8px #0006}
+.workshop .wire-camera button:hover {background:#163c38}
+@media(max-height:500px){.workshop .wire-camera button {min-height:32px;padding:4px 8px}}
 .ws-stage {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;background:#0e1116}
 .ws-controls {padding:6px 10px}
 .ws-controls button { min-height: 34px; font-size: 12px; padding: 6px 12px; background: #17202dcc; }
@@ -72,11 +76,6 @@
 }
 @media(min-width:701px) { .wl-simple .wl-more { grid-template-columns: repeat(4,1fr); } }
 
-.ws-lead { position:absolute; height:5px; background:repeating-linear-gradient(90deg,#8fcaff 0 11px,transparent 11px 18px); transform-origin:left center; pointer-events:none; filter:drop-shadow(0 0 4px #399bff); }
-.ws-lead.power { background: repeating-linear-gradient(90deg,#ffd27b 0 14px,transparent 14px 18px); filter:drop-shadow(0 0 4px #ffad39); }
-.ws-lead::before,.ws-lead::after { content:''; position:absolute; top:-5px; width:11px; height:11px; border-radius:50%; background:#182333; border:2px solid white; }
-.ws-lead::after { right:0; }
-@media(prefers-reduced-motion:no-preference) { .ws-lead { animation: ws-current .65s linear infinite; } @keyframes ws-current { to { background-position:36px 0; } } }
 
 .ws-glyph { display:inline-flex; width:48px; vertical-align:middle; margin-right:12px; color:var(--mint); }
 .ws-glyph svg { width:100%; }

@@ -69,8 +69,6 @@
 }
 .journey .ws-pane h1.j-award {display:block}
 .j-caption {position:absolute;top:8px;left:8px;color:var(--mint);background:#102824ed;padding:6px 11px;border-radius:10px;pointer-events:none}
-.ws-lead.data {background:repeating-linear-gradient(90deg,#ca9aff 0 8px,transparent 8px 15px)}
-.ws-lead.ground {background:repeating-linear-gradient(90deg,#c1cee1 0 8px,transparent 8px 18px);animation-direction:reverse;filter:drop-shadow(0 0 4px #101725)}
 .ws-path .ws-pills {margin-top:8px}
 .j-tool {color:#93caff;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:650}
 .j-tool div {width:55%;line-height:0}

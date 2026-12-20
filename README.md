@@ -45,6 +45,10 @@ Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the
 
 Open **✦ Practice → Wire** with the small quadcopter selected. Start with the battery. Drag the cable to a socket or tap the socket, then choose **Test connection**. If a label is unfamiliar, open **What do these labels mean?**
 
+**Follow a cable in 3D.** The top plate starts off so you can see inside. Trace the wire from the gold dot to the mint dot. A pale blue section shows where it passes behind another part. Try **+ Supply** and **− Ground** to follow both sides of the power connection.
+
+Choose **All cables** to see the harness between the plates. Drag to rotate, then choose **Fit top plate** to see where the cables emerge. **Whole drone** shows how the three motor wires run along each arm. The routes and colors illustrate the wiring plan. Check the actual cable lengths, clearances and pin assignments on your hardware.
+
 ### Recognize the carrier boards
 
 Choose **Explore board** to see the base that holds the orange Cube flight controller. Find the board marked **yours**. Use **↑ Front** and **Rear ↓** to orient yourself, then choose **Zoom +** for a closer look or **Fit** to see the whole board.
