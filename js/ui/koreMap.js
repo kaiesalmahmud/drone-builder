@@ -20,42 +20,55 @@ const ports={
 
 export function koreTarget(link){
   const id=link.id;
-  if(/^escP\d+$/.test(id))return {key:'ESC',action:'Tap any pair of corner power pads',hint:'One power pair feeds each speed controller. This step groups all ESC power leads.'};
-  if(/^ph\d+$/.test(id))return {action:'ESC → motor',hint:'Off board · Three leads go directly from each speed controller to its motor.'};
-  if(id==='ruko')return {action:'Standalone beacon',hint:'Off board · This beacon has its own battery.'};
-  if(id==='ubecout' && link.to.startsWith('Payload'))return {action:'Regulator → payload',hint:'Off board · The payload connects directly to the regulator.'};
-  if(id==='ubec')return {key:'PWR',action:'Tap MAIN PWR',hint:'The regulator takes battery power from the same supply as the ESCs.'};
+  if(/^escP\d+$/.test(id))return {key:'ESC',name:'Speed controllers (ESCs)',action:'Tap any gold ESC pad pair',hint:'Each ESC needs power. One tap connects the whole set in this exercise.'};
+  if(/^ph\d+$/.test(id))return {name:'Motor leads',action:'Off the board · Choose Connect',hint:'Three wires run directly from each speed controller to its motor.'};
+  if(id==='ruko')return {name:'Remote ID beacon',action:'No cable needed · Choose Confirm',hint:'This beacon runs on its own battery.'};
+  if(id==='ubecout' && link.to.startsWith('Payload'))return {name:'Payload power',action:'Off the board · Choose Connect',hint:'The payload connects directly to the voltage regulator.'};
+  if(id==='ubec')return {key:'PWR',name:'Voltage regulator (UBEC)',action:'Tap MAIN PWR again',hint:'The regulator shares the battery supply and lowers the voltage for accessories.'};
   const key=link.toPort;
   if(key?.startsWith('MAIN')){
     const output=Number(key.slice(4));
     const corner=koreCorners.find(c=>c.outputs.includes(output));
-    if(corner)return {key,action:'Tap MAIN '+output+' for '+link.from.replace(' signal',''),
-      hint:corner.name+' · '+(corner.outputs[0]===output?'Top':'Middle')+' row on the side header. The bottom row powers lights.'};
+    if(corner)return {key,corner,output,name:'Speed controller '+link.motor.n,
+      action:'Tap MAIN '+output+' · '+corner.name,
+      hint:'Side view · '+(corner.outputs[0]===output?'Top':'Middle')+' row for the speed signal.'};
   }
   const hint={
-    PWR:'Battery input · Look for two large flat pads below the orange Cube.',
-    CAN1:'Four-pin socket · Left of the USB port, just above the Cube.',
-    CAN2:'Four-pin socket · Second row, left side.',
-    TELEM1:'Six-pin socket · Right end of the front row.',
-    RCIN:'Receiver input · Below SBUS on the right. SBUS is an output here.',
-    AUX:'Accessory rail · Right of the Cube, above SBUS.',
-    J19:'Payload power · Five-pin socket above the Cube, on the right.'
+    PWR:'Find the two flat metal pads below the orange Cube.',
+    CAN1:'Look just above the Cube, left of the USB port.',
+    CAN2:'Find the left socket in the second row from the top.',
+    TELEM1:'Look at the right end of the top row.',
+    RCIN:'Look below SBUS on the right. PPM receives stick commands.',
+    AUX:'Look above SBUS, to the right of the Cube.',
+    J19:'Find the five-pin socket above the Cube on the right.'
   }[key];
-  if(hint)return {key,action:'Tap '+ports[key][0]+' for '+({
-    batt:'the battery',rx:'the receiver',here4:'Here4',cubeid:'CubeID',sik:'the radio',ubecout:'accessories',payload:'the payload'
-  }[id]||link.from),hint};
-  return {action:link.to,hint:'Use the diagram to check this connection.'};
+  const name=({batt:link.from,rx:'Radio receiver',here4:'GPS & compass (Here4)',cubeid:'Remote ID (CubeID)',
+    sik:'Telemetry radio',ubecout:'Accessory power',payload:'Payload power'})[id]||link.from;
+  if(hint)return {key,action:'Tap '+ports[key][0],name,hint};
+  return {name,action:link.to,hint:'Use the diagram to check this connection.'};
+}
+
+// The board is seen from above, but the three rows are visible from the side.
+export function koreGuide(target,glyph,slot){
+  const {corner,output}=target;
+  const illustration=corner?h('div',{class:'header-side','aria-label':'Side view of the corner pins'},
+    ...[...corner.outputs,null].map(n=>h('div',{class:n===output?'selected-row':''},
+      h('i',{'aria-hidden':'true'}),n?'MAIN '+n:'Lights'))):glyph(slot);
+  return h('div',{class:'location-tip'},illustration,
+    h('div',{},h('strong',{},target.name),h('span',{},target.hint)));
 }
 
 export function koreMap({link,completed,onConnect}){
   const target=link && koreTarget(link);
   const attached=new Map();
+  function device(l){
+    const k=koreTarget(l).key;
+    return l.motor?l.to+' → '+l.from.replace(' signal',''):
+      k==='ESC'?'ESC power leads':l.id==='ubec'?'Regulator':l.id==='payload'||l.id==='ubecout'?l.to:l.from;
+  }
   for(const l of completed){
     const k=koreTarget(l).key;
-    if(!k)continue;
-    const name=l.motor?l.to+' → '+l.from.replace(' signal',''):
-      k==='ESC'?'ESC power leads':l.id==='ubec'?'Regulator':l.id==='payload'||l.id==='ubecout'?l.to:l.from;
-    attached.set(k,[...(attached.get(k)||[]),name]);
+    if(k)attached.set(k,[...(attached.get(k)||[]),device(l)]);
   }
   const face=h('div',{class:'pcb kore-map'});
   const art=drawCarrier(face,true);
@@ -66,12 +79,18 @@ export function koreMap({link,completed,onConnect}){
     const active=keys.includes(target?.key);
     const numbers=keys.length>1?keys.map(k=>h('span',{},k.slice(4))):null;
     const b=h('button',{class:'port','data-location':keys.join(' '),'aria-label':label+' · '+job,
-      onclick:()=>{
+      onclick:event=>{
+        const other=numbers?.findIndex(n=>event?.target===n);
+        if(active && !matched && other>=0 && keys[other]!==target.key){
+          message.replaceChildren(h('span',{},'Same corner, different row.'),h('strong',{},target.action));
+          return;
+        }
         if(active && !matched){onConnect();return;}
         const devices=keys.flatMap(key=>attached.get(key)||[]);
+        if(active && matched)devices.push(device(link));
         const detail=devices.length?(numbers?'':label+' · ')+devices.join(' · '):label+' · '+job;
-        message.textContent=detail+(target && !matched?' · '+target.action:'');
-      }},numbers?[numbers[0],' / ',numbers[1]]:label);
+        message.replaceChildren(h('span',{},detail),target && !matched? h('strong',{},target.action):'');
+      }},numbers?h('span',{class:'output-pair'},...numbers):label);
     art.place(b,keys[0],point);
     buttons.push({b,keys,active,numbers});
   }
@@ -97,7 +116,7 @@ export function koreMap({link,completed,onConnect}){
     }
     const result=link && (/^escP/.test(link.id)?'All ESC power leads':/^ph/.test(link.id)?'All motor phase leads':
       link.motor?link.to+' → '+link.from:link.from+' → '+link.to);
-    message.textContent=!target?'Connected ports · Tap a label to inspect it':ok?'✓ '+result:target.action;
+    message.textContent=!target?'Tap any port to see what’s connected':ok?'✓ '+result:target.action;
   }
   root.append(message);
   return {root,update,target};

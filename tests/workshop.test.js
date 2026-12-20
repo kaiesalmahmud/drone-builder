@@ -144,7 +144,9 @@ for (const key of ['small','octo','hex','heavy','quad','heavyBad']) {
   const corners=['Upper right','Lower left','Upper left','Lower right','Upper left','Upper right','Lower right','Lower left'];
   for(const l of signals){
     const n=Number(l.toPort.slice(4));
-    assert.ok(koreTarget(l).hint.startsWith(corners[n-1]),l.to);
+    assert.equal(koreTarget(l).corner.name,corners[n-1],l.to);
+    assert.ok(koreTarget(l).action.includes(corners[n-1]),l.to);
+    assert.equal(koreTarget(l).output,n);
     assert.equal(koreTarget(l).hint.includes('Top row'),n<=4);
   }
   const pane=h('div'), cells=build.battery.cells;
@@ -213,8 +215,10 @@ for(const [index,{link,choices}] of rounds.entries()) {
   if (!index) {
     click(choices.find(t=>t!==link.to));
     assert.match(body.textContent,/No connection/);
-    click('Show me');
-    click('Change answer');
+    click('Show on board');
+    assert.ok(body.all().some(e=>e['aria-current']==='step'));
+    click(link.to);
+    click('Undo');
     click(link.to);
   } else click(link.to);
   assert.match(body.textContent,/Matched/);

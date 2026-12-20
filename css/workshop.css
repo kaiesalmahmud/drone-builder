@@ -291,8 +291,8 @@
 .workshop .connection-question .ws-sockets button {display:flex;align-items:center;gap:9px;margin:0 0 7px;min-height:55px;padding:8px 10px;line-height:1.3;font-weight:600;border-radius:8px;white-space:normal}
 .connection-question .ws-meaning {font-size:13px;font-weight:400;margin-top:3px;color:#b6c7dc}
 .connection-question :is(.plug,.ws-glyph) {flex:0 0 51px;margin:0;line-height:0}
-.connection-question .on > span:last-child::before {content:'✓  '}
-.connection-question .wrong > span:last-child::before {content:'×  '}
+.connection-question .on > span:nth-child(2)::before {content:'✓  '}
+.connection-question .wrong > span:nth-child(2)::before {content:'×  '}
 .connection-question + .ws-result .primary {margin:6px 0}
 @container (max-height:420px) {
   .connection-view {padding:6px 12px}
@@ -318,44 +318,77 @@
 .connection-view:has(.map-area:not([hidden])) {padding:8px 12px 4px}
 .map-area:not([hidden]) {display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;min-height:0;flex:1;justify-items:center;align-items:center;container-type:size}
 .kore-map {width:min(100%,calc((100cqh - 46px)*.8867),550px)}
-.kore-map button.port {color:#e7efff;background:#0a101a22;border-color:#8ba5cb55;padding:0;display:block;font-size:clamp(10px,3.38cqw,16px);line-height:1;text-shadow:0 1px 2px #000}
+.kore-map button.port {color:#d2def0;background:transparent;border-color:transparent;padding:0;display:block;font-size:clamp(10px,3.38cqw,16px);line-height:1;text-shadow:0 1px 2px #000}
 .kore-map button.port.mapped {border-color:#66d6ad;color:#a3ffe0;background:#0c423e88}
 .kore-map button.mapped:not(.wanted)::after {content:'✓';position:absolute;top:-3px;right:-3px;border-radius:50%;background:#82efd0;color:#0b2a26;text-shadow:none;font-size:.95em;padding:.12em}
 .kore-map button.port.wanted {outline:2px solid #ffce63;outline-offset:1px;background:#69440055;box-shadow:0 0 16px #ffcb5344;color:#ffe29c;z-index:2}
+.kore-map button.port:not(.wanted):is(:focus-visible,:hover) {color:white;background:#87bded26;border-color:#b1d9ff}
 .kore-map button.port:focus-visible {outline:3px solid white;z-index:3}
-.map-message {align-self:end;max-width:100%;font-size:clamp(13px,3.6cqw,16px);line-height:1.25;text-align:center;font-weight:650;padding:8px;color:#ffe19f;text-wrap:balance}
+.map-message {align-self:end;max-width:100%;font-size:clamp(14px,3.6cqw,17px);line-height:1.2;text-align:center;font-weight:650;padding:2px 4px;color:#ffe19f;text-wrap:balance}
 .map-area:not(:has(.wanted)) .map-message {color:var(--mint)}
-.ws-pane .location-tip {font-size:14px;line-height:1.35}
+.map-message > span {display:block;color:#b9d3ea;font-size:13px;font-weight:500}
+.location-tip,.connect-label,.map-group {display:none}
+.workshop:has(.map-area:not([hidden])) .location-tip {display:flex;align-items:center;gap:12px;color:#c5d1e3;font-size:14px;line-height:1.38;margin:14px 0}
+.location-tip strong {display:block;color:white;font-size:17px;margin-bottom:3px}
+.location-tip .ws-glyph {flex:0 0 44px;margin:0;color:#9ecaff}
+.header-side {flex:none;border-radius:8px;border:1px solid #40516a;background:#0d1724;padding:4px}
+.header-side > div {display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;font-size:11px;color:#b6c5d9;font-weight:600}
+.header-side i {width:30px;height:10px;background:radial-gradient(circle,#b49b62 2px,#040911 3px,transparent 4px) 0 center/10px 10px}
+.header-side div:last-child i {width:20px;margin-left:10px}
+.header-side .selected-row {background:#ffce63;color:#1c2028}
+.header-side .selected-row i {background-image:radial-gradient(circle,#ffce63 2px,#040911 3px)}
+.wire-heading progress {flex:1;height:8px;accent-color:var(--mint)}
+.wire-actions {display:flex;align-items:center;gap:7px;margin-top:6px}
+.workshop .wire-actions button {min-height:44px;margin:0}
+.workshop .wire-actions .primary {flex:1}
+.workshop .ws-pane:has(.wire-reference:not([hidden])) > :not(.wire-reference) {display:none}
+.workshop:has(.map-area:not([hidden])) .quiz-alternative {display:none}
+.workshop:has(.map-area:not([hidden])) .wire-details {margin:6px 0;background:#132132;border:1px solid #293b50}
+.workshop:has(.map-area:not([hidden])) .wire-details summary {font-size:14px;color:#bacde4}
+
 .workshop:has(.map-area:not([hidden])) .ws-pane {display:flex;flex-direction:column}
 .workshop:has(.map-area:not([hidden])) .ws-pane>* {flex-shrink:0}
 .workshop:has(.map-area:not([hidden])) .wire-tools {order:1;margin-top:8px}
-.workshop:has(.map-area:not([hidden])) .connection-question.connected {display:none}
+.workshop:has(.map-area:not([hidden])) .wire-tools button {background:transparent;color:#bccee3;border-color:#36495f}
+.workshop:has(.map-area:not([hidden])) .connection-question.connected,
+.workshop:has(.map-area:not([hidden])) .ws-result:has(.show-location) {display:none}
 .workshop:has(.map-area:not([hidden])) .ws-result:not(:empty) {margin-top:10px}
 @media(max-width:850px) and (min-height:541px),(max-width:600px) {
-  .workshop[open]:has(.map-area:not([hidden])) {grid-template-rows:auto minmax(0,55%) minmax(0,1fr)}
-  .workshop.journey[open]:has(.map-area:not([hidden])) {grid-template-rows:auto 4px minmax(0,51%) minmax(0,1fr) auto}
+  .workshop[open]:has(.map-area:not([hidden])) {grid-template-rows:auto minmax(0,55%) minmax(min(202px,40dvh),1fr)}
+  .workshop.journey[open]:has(.map-area:not([hidden])) {grid-template-rows:auto 4px minmax(0,51%) minmax(min(204px,40dvh),1fr) auto}
   .workshop:has(.map-area:not([hidden])) .ws-pane {padding:9px 14px 18px}
   .workshop:has(.map-area:not([hidden])) .ws-pane h3 {margin:8px 0 5px}
-  .workshop:has(.map-area:not([hidden])) .location-tip {font-size:13px;margin:0 0 8px}
+  .workshop:has(.map-area:not([hidden])) .location-tip {font-size:13px;margin:7px 0 10px}
+  .location-tip strong {font-size:15px}
+  .header-side > div {padding:2px 4px}
 }
 @container(max-width:400px) {
   .connection-bar span {font-size:10px;letter-spacing:.06em}
   .workshop :is(.connection-toggle,.map-toggle) {padding:5px 8px}
 }
 
-.kore-map button.port::before {content:'';display:block;height:62%}
+.kore-map button.port::before {content:'';display:block;height:60%}
 .kore-map button.partial {border-color:var(--mint)}
-.kore-map .used-output {color:var(--mint);text-decoration:underline}
-.kore-map .next-output {background:#ffce63;color:#132131;text-shadow:none;border-radius:3px;padding:0 2px}
-.connect-label,.map-group {display:none}
+.kore-map .output-pair {display:inline-flex;gap:3px;transform:translateY(-1px)}
+.output-pair > span {display:block;border-radius:3px;padding:1px 3px;background:#101a29}
+.kore-map .used-output {background:var(--mint);color:#102c29;text-shadow:none}
+.kore-map .next-output {background:#ffce63;color:#132131;text-shadow:none}
 .workshop:has(.map-area:not([hidden])) .map-answer:has(.map-group) > span:nth-child(2) {display:none}
 .workshop:has(.map-area:not([hidden])) .map-group {display:block}
 .workshop:has(.map-area:not([hidden])) .connection-question :is(h3,button:not(.map-answer)) {display:none}
 .workshop:has(.map-area:not([hidden])) .connection-question .map-answer {border-color:#44756d;background:#142e33}
 .workshop:has(.map-area:not([hidden])) .connect-label {display:block;max-width:32%;margin-left:auto;text-align:right;color:var(--mint);font-size:13px}
-.workshop:has(.map-area:not([hidden])) .ws-pane .location-tip {margin:9px 0 12px}
 @container (max-height:330px) {
   .connection-view:has(.map-area:not([hidden])) {padding:2px 8px}
-  .map-message {padding:5px 0}
+  .map-message {padding:0;font-size:13px}
+  .map-message > span {font-size:12px}
   .kore-map {width:min(100%,calc((100cqh - 32px)*.8867))}
+}
+
+@media(max-height:660px) and (max-width:600px) {
+  .workshop:has(.map-area:not([hidden])) .ws-pane {padding:6px 12px 10px}
+  .workshop:has(.map-area:not([hidden])) .location-tip {margin:5px 0;gap:8px}
+  .workshop:has(.map-area:not([hidden])) .location-tip strong {font-size:14px}
+  .workshop:has(.map-area:not([hidden])) .header-side > div {padding:1px 4px}
+  .workshop:has(.map-area:not([hidden])) .ws-pane[data-step=wire]>small:first-child {display:none}
 }

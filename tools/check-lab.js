@@ -25,17 +25,35 @@
  tap('[data-location="CAN1"]');
  check(!q('.connection-question.connected') && q('.map-message').textContent.includes('CAN1'),'inspection advanced question');
  tap('.map-toggle');check(q('.map-area').hidden,'diagram toggle');
- tap('.map-toggle');
+ tap('[data-choice="MAIN 1"]');
+ tap('.show-location');
+ check(q('.wanted') && !q('.ws-result').offsetHeight,'hint should leave the connection to the learner');
  tap('.connection-toggle');
  check(q('.connection-node .plug.pads'),'missing reference pads');
+ const reference=q('.connection-view select');
+ reference.selectedIndex=[...reference.options].findIndex(o=>o.textContent.includes('Here4'));
+ reference.onchange();
+ check(q('.wire-reference').textContent.includes('Navigation data') && !q('.connection-question').offsetHeight,'mixed reference and exercise');
  tap('.connection-toggle');
  for(let i=0;i<13;i++){
    const target=q('.kore-map .wanted')||q('.map-answer');
    check(target && !q('.map-area').hidden,'missing target '+i);
+   const bounds=q('.map-answer').getBoundingClientRect();
+   check(bounds.bottom<=q('.ws-pane').getBoundingClientRect().bottom+1,'connect below fold '+i);
+   if(i>=2 && i<=5)check(q('.selected-row').textContent==='MAIN '+(i-1),'side view mismatch');
+   if(i===2){
+     tap('.wanted .output-pair span:not(.next-output)');
+     check(q('.wanted')&&!q('.connection-question.connected'),'wrong row advanced the exercise');
+   }
    tap(target);
    check(q('.connection-question.connected')&&!q('.wanted'),'port tap failed '+i);
    if(i===0){
-     tap(all('.ws-result button').find(b=>b.textContent==='Change answer'));
+     tap('[data-location="PWR"]');
+     check(q('.map-message').textContent.includes('Battery 4S'),'current match missing on inspection');
+     tap('.workshop header>button');await wait();tap('#btnWorkshop');tab('Wire');
+     check(q('.connection-question.connected') && q('.wire-heading progress').value===1,'lost match after closing');
+     tap(all('.ws-result button').find(b=>b.textContent==='Undo'));
+     tab('Setup');tab('Wire');
      check(q('.wanted') && !q('.mapped'),'stale port after undo');
      tap('.wanted');
    }
@@ -156,7 +174,8 @@
    const sheet=q('.connection-view');
    check(sheet.scrollWidth<=sheet.clientWidth+1 && sheet.scrollHeight<=sheet.clientHeight+2,'diagram clipped at '+i);
    check(q('.wire-heading').textContent.includes('Wire '+(i+1)+' of'),'wire number');
-   for(const socket of all('.ws-sockets button')){
+   if(i===0)check(q('.connection-question.connected'),'lost match after fault practice');
+   else for(const socket of all('.ws-sockets button')){
      tap(socket);
      if(socket.disabled)break;
    }
@@ -193,7 +212,18 @@
  check(original===window.__ldb.ctx.snapshotBuild(),'modified design');
  tap('.workshop header>button');await wait();
  const preset=q('#preset');preset.value='hex';preset.onchange();await wait();
- tap('#btnWorkshop');tab('Wire');await exerciseReference(6);tap('.open-board');
+ tap('#btnWorkshop');tab('Wire');await exerciseReference(6);
+ for(let i=0;q('.map-answer')&&i<24;i++){
+   if(i>=2 && i<8)check(q('.selected-row').textContent==='MAIN '+(i-1),'hex output missing '+i);
+   tap(q('.wanted')||q('.map-answer'));
+   if(i===7){
+     tap('[data-location~="MAIN6"]');
+     check(q('.map-message').textContent.includes('ESC 6') && q('.map-message').textContent.includes('ESC 1'),'lost shared output');
+   }
+   tap('.ws-result .primary');
+ }
+ check(!q('.map-answer'),'hex wiring incomplete');
+ tap('.open-board');
  tap('[data-port=MAIN1]');
  check(q('.port-detail').textContent.includes('MAIN 6 → ESC 6 signal'),'paired output missing');
  const receiver=q('[aria-label="Practice a cable on this board"]');

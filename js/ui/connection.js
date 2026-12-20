@@ -63,15 +63,17 @@ export function connectionView({plan,link,glyph,completed=[],onConnect,preferDia
     ...connections.map(({left,arrow,right},i)=>h('option',{value:i},
       right?left.terminal+' '+arrow+' '+right.terminal:left.terminal+' · standalone')));
   const toolbar=h('div',{class:'connection-bar'});
+  const referenceInfo=h('section',{class:'wire-reference'});
   const exercise=link && describeConnection(link,plan);
   const map=plan.carrier.id==='kore' && koreMap({link,completed,onConnect});
   let matched=false, reference=!map&&!exercise, board=!!map && (!exercise || !preferDiagram);
-  const switchView=h('button',{class:'map-toggle',onclick:()=>{
+  function switchMode(){
     board=!board;
     if(exercise){preferDiagram=!board;onView?.(preferDiagram);}
     reference=!board && !exercise;
     render();
-  }});
+  }
+  const switchView=h('button',{class:'map-toggle',onclick:switchMode});
   function render(){
     const entry=reference||!exercise?connections[Number(picker.value)||0]:exercise;
     const {left,right,channel,title,description,kind,arrow}=entry;
@@ -103,11 +105,24 @@ export function connectionView({plan,link,glyph,completed=[],onConnect,preferDia
       map.update(matched);
     }
     picker.hidden=!reference;
-    toggle.textContent=reference?'Back to question':'Reference';
+    referenceInfo.hidden=!reference;
+    if(reference && exercise){
+      const selected=plan.links[Number(picker.value)||0];
+      referenceInfo.replaceChildren(h('small',{},'REFERENCE · PROGRESS UNCHANGED'),
+        h('h3',{},title),h('p',{},selected.conn),h('p',{},selected.detail),
+        h('button',{class:'primary',onclick:toggleReference},'Resume wiring →'));
+    }
+    toggle.textContent=reference?'Back to wiring':'Reference';
     heading.textContent=board?'Kore · ↑ Front':reference?'Connection reference':known?'Matched':'Connection diagram';
   }
   const heading=h('span',{});
-  const toggle=h('button',{class:'connection-toggle',onclick:()=>{reference=!reference;board=!!map&&!reference&&!preferDiagram;render();}});
+  function toggleReference(){
+    reference=!reference;
+    board=!!map&&!reference&&!preferDiagram;
+    render();
+    onView?.(preferDiagram);
+  }
+  const toggle=h('button',{class:'connection-toggle',onclick:toggleReference});
   picker.onchange=render;
   if(link)picker.value=String(plan.links.indexOf(link));
   toolbar.append(heading);
@@ -116,5 +131,5 @@ export function connectionView({plan,link,glyph,completed=[],onConnect,preferDia
   root.append(toolbar,picker,figure);
   if(map)root.append(map.root);
   render();
-  return {root,onBoard:()=>board,title:exercise?.title,question:exercise?.question,target:map?.target,update(ok){matched=ok;if(reference)board=!!map&&!preferDiagram;reference=false;render();}};
+  return {root,referenceInfo,onBoard:()=>board,showBoard(){if(map&&!board)switchMode();},question:exercise?.question,target:map?.target,update(ok){matched=ok;if(reference)board=!!map&&!preferDiagram;reference=false;render();}};
 }

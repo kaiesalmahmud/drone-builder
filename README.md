@@ -50,10 +50,10 @@ New builds use **Kore**. This board holds the Cube flight controller and distrib
 Open **✦ Practice → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
 
 1. Tap the gold outline or use **Connect**. The first connection is the battery, on the two flat **MAIN PWR** pads.
-2. Choose **Next connection** to continue on the same board. Each corner has two numbered motor outputs. Follow the highlighted number and row hint for each speed controller. The exercise groups repeated power leads and motor phase leads. The three phase leads go directly from each speed controller to its motor.
-3. Tap a green location to see what’s connected. You can also inspect unused ports without changing your progress.
+2. Choose **Next connection**. At each corner, the side view highlights the row for the current speed controller. The exercise groups repeated power leads and motor phase leads.
+3. Tap a green port to see what’s connected. Each match saves immediately in this browser. Use **Undo** before advancing to retry the current connection.
 
-Choose **Diagram** to practice matching connector types and see power, motor commands and two-way data. Choose **Board** to return. **Reference** lists each connection in your design. The ADS-B carrier uses the diagram and the separate board explorer.
+**Diagram** lets you practice matching connectors. If you miss one, **Show on board** highlights the location. Open **Reference** to inspect any connection, then choose **Resume wiring** to return to your step. The ADS-B carrier uses the diagram and the separate board explorer.
 
 These are teaching diagrams. Check the board revision, labels, output assignments and pin order against the hardware manual before using real equipment.
 
