@@ -1,0 +1,96 @@
+import { h } from './panels.js';
+
+// A functional diagram, not a connector pinout. The exercise starts with the
+// loose end of a cable, which isn't necessarily the sender of the signal.
+export function describeConnection(link,plan) {
+  const {id,kind,from,to}=link;
+  const board=plan.carrier.id==='kore'?'Kore':'PM07';
+  const motor=id.match(/^(escP|sig|ph)(\d+)$/);
+  const family=motor?.[1] || id, n=motor?.[2];
+  const controller=['board','Flight controller'];
+  const esc=['esc','Speed controller'];
+  const power=['board',board];
+  const rows={
+    batt:[['battery','Battery'],power,'Battery input','The power board distributes battery power to the speed controllers.'],
+    pm07fmu:[power,controller,'Controller supply','The PM07 powers the controller and sends battery voltage and current readings through the same cable.'],
+    escP:[power,esc,'Motor supply','This pair supplies DC power. A separate signal tells the speed controller how fast to run the motor.'],
+    sig:[esc,controller,'Motor command','The flight controller sends a speed command to the ESC. The signal lead does not power the motor.'],
+    ph:[esc,['motor','Brushless motor'],'Motor drive','The ESC switches current through three motor phases to make the rotor turn.'],
+    here4:[['here4','Navigation'],controller,'Navigation data','The controller receives position and compass data over DroneCAN. The GPS name alone does not identify the port.'],
+    cubeid:[['board','Remote ID'],controller,'Remote ID data','CubeID exchanges messages with the flight controller on the assigned CAN bus.'],
+    sik:[['rx','Data radio'],controller,'Telemetry','The radio carries flight data to the ground station and commands back to the controller.'],
+    rx:[['rx','Receiver'],controller,'Pilot commands','The receiver sends stick and switch positions to an input on the flight controller.'],
+    ubec:[power,['board','Regulator'],'Regulator input','The UBEC converts battery voltage to a lower voltage for accessories.'],
+    ubecout:[['board','Regulator'],['board',to.startsWith('Payload')?'Payload':'Accessories'],'Regulated supply','The load takes power from the UBEC output. Check the required voltage before connecting hardware.'],
+    payload:[power,['board','Payload'],'Payload supply','The carrier supplies the payload through a dedicated output. Check the load against the output rating.'],
+    ruko:[['rx','Remote ID'],null,'Standalone device','This beacon has its own battery and broadcasts independently.']
+  };
+  const [part,other,title,description]=rows[family];
+  const plug={icon:part[0],name:part[1],terminal:from};
+  const socket=other && {icon:other[0],name:other[1],terminal:to,answer:true};
+  const reverse=family==='sig';
+  const left=reverse?socket:plug, right=reverse?plug:socket;
+  const channel={power:'DC power',signal:reverse?'PWM':'SBUS',phase:'3 phases',can:'DroneCAN',serial:'Serial',none:'No cable'}[kind];
+  const arrow=kind==='none'?'':kind==='serial'||kind==='can'?'↔':kind==='phase'?'—':'→';
+  const question={
+    batt:'Which input takes battery power?',
+    pm07fmu:'Where does the PM07 power cable connect?',
+    escP:'Which device takes power from these ESC pads?',
+    sig:'Which output controls ESC '+n+'?',
+    ph:'Which motor does ESC '+n+' drive?',
+    here4:'Which port connects to Here4?',
+    cubeid:'Which port does this plan assign to CubeID?',
+    sik:'Which port connects to the telemetry radio?',
+    rx:'Which input receives the pilot’s commands?',
+    ubec:'What connects to the battery power pads?',
+    ubecout:'What does the regulator power in this build?',
+    payload:'What uses the dedicated carrier output?',
+    ruko:'How does this beacon operate?'
+  }[family];
+  return {left,right,channel,title,description,kind,arrow,question};
+}
+
+export function connectionView({plan,link,glyph}) {
+  const root=h('div',{class:'connection-view'});
+  const figure=h('div',{class:'connection-figure'});
+  const connections=plan.links.map(l=>describeConnection(l,plan));
+  const picker=h('select',{'aria-label':'Inspect a connection'},
+    ...connections.map(({left,arrow,right},i)=>h('option',{value:i},
+      right?left.terminal+' '+arrow+' '+right.terminal:left.terminal+' · standalone')));
+  const toolbar=h('div',{class:'connection-bar'});
+  const exercise=link && describeConnection(link,plan);
+  let matched=false, reference=!exercise;
+  function render(){
+    const entry=reference?connections[Number(picker.value)||0]:exercise;
+    const {left,right,channel,title,description,kind,arrow}=entry;
+    const known=reference||matched;
+    const node=part=>{
+      const pending=part.answer&&!known;
+      return h('div',{class:'connection-node'+(pending?' pending':'')},glyph(part.icon),
+        h('strong',{},part.name),h('span',{class:'terminal'},pending?'?':part.terminal.replace(/^Battery /,'')));
+    };
+    const line=(label,dir)=>h('div',{class:'flow-line '+dir},h('span',{},label));
+    const bridge=h('div',{class:'connection-bridge','aria-hidden':'true'},
+      ...(kind==='power'?[line('+ Supply','forward'),line('Return','reverse')]:
+        kind==='phase'?[line(channel,'phase')]:[line(channel,arrow==='↔'?'both':'forward')]));
+    const label=p=>p.answer&&!known?p.name:p.terminal;
+    figure.className='connection-figure '+kind;
+    figure.replaceChildren(h('h2',{},title),
+      h('div',{class:'connection-circuit'+(known?' resolved':''),role:'img',
+        'aria-label':right?label(left)+' '+arrow+' '+label(right)+' · '+channel:label(left)+' · no cable'},
+        node(left),...(right?[bridge,node(right)]:[])),
+      h('p',{},description));
+    picker.hidden=!reference;
+    toggle.textContent=reference?'Back to question':'Reference';
+    heading.textContent=reference?'Connection reference':known?'Matched':'Connection diagram';
+  }
+  const heading=h('span',{});
+  const toggle=h('button',{class:'connection-toggle',onclick:()=>{reference=!reference;render();}});
+  picker.onchange=render;
+  if(link)picker.value=String(plan.links.indexOf(link));
+  toolbar.append(heading);
+  if(link)toolbar.append(toggle);
+  root.append(toolbar,picker,figure);
+  render();
+  return {root,question:exercise?.question,update(ok){matched=ok;reference=false;render();}};
+}

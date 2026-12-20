@@ -1,7 +1,7 @@
-import { exploreBoard, plug, manual } from './board.js';
+import { exploreBoard, manual } from './board.js';
 import { faultBoard } from './faults.js';
 import { motionLab } from './motion.js';
-import { showHarness } from '../geometry/harness.js';
+import { connectionView } from './connection.js';
 import { path, loadJourney, resumeStep } from '../learn/journey.js';
 import { startJourney } from './journey.js';
 import { defaultBuild } from '../data/components.js';
@@ -40,6 +40,8 @@ const alias = s => s === 'gear' ? 'frame' : s;
 const name = s => PARTS.find(x => x[0] === s)?.[1] || GUIDE[s]?.name || s;
 // Small part silhouettes for the tray and the component cards.
 const shapes = {
+  here4: '<ellipse cx="40" cy="20" rx="24" ry="10"/><path d="M16 20v9a24 10 0 0 0 48 0v-9M40 40v10m-8 0h16"/>',
+  rx: '<rect x="16" y="25" width="48" height="22" rx="4"/><path d="M24 25L14 6m42 19L66 6M24 36h6m8 0h4m8 0h4"/>',
   motor: '<ellipse cx="40" cy="21" rx="23" ry="9"/><path d="M17 21v18a23 9 0 0 0 46 0V21M40 19V7M24 31v10m8-8v10m16-10v10m8-12v10"/>',
   frame: '<path d="M20 9l40 38M20 47L60 9"/><rect x="30" y="18" width="20" height="20" rx="5"/><circle cx="20" cy="9" r="6"/><circle cx="20" cy="47" r="6"/><circle cx="60" cy="9" r="6"/><circle cx="60" cy="47" r="6"/>',
   prop: '<circle cx="40" cy="28" r="5"/><path d="M35 28Q4 42 4 24Q4 15 35 28M45 28Q76 14 76 32Q76 41 45 28"/>',
@@ -101,8 +103,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   view.append(canvas);
   stage.setBottomInset(0);
   const cameraHome=stage.camera.position.clone().sub(stage.controls.target);
-  let demo, removeTrial, route, focusTag, focusAnchor, closeup;
-  const frame = () => stage.frameObject(route?.focus || removeTrial?.group || closeup || model.group, route ? 1.04 : closeup ? 1.25 : 0.87);
+  let demo, removeTrial, diagram, focusTag, focusAnchor, closeup;
+  const frame = () => stage.frameObject(removeTrial?.group || closeup || model.group, closeup ? 1.25 : 0.87);
   const resize = () => { stage.resize(); frame(); };
   const observer = new ResizeObserver(resize);
   observer.observe(view);
@@ -122,10 +124,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     closeup = null;
     if (removeTrial) preview();
     focusTag?.remove(); focusTag = focusAnchor = null;
-    if (route) {
-      route.tools.remove(); route.destroy(); route=null;
-      stage.camera.position.copy(stage.controls.target).add(cameraHome);
-    }
+    diagram?.root.remove(); diagram=null;
     target?.remove(); target = place = null;
     for (const part of model.parts) part.visible = true;
     if (!guided) ctx.highlight(null);
@@ -297,7 +296,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       focusTag.style.left = Math.max(edge,Math.min(view.clientWidth-edge,x))+'px';
       focusTag.style.top = Math.min(view.clientHeight-8,Math.max(44,y))+'px';
     }
-    route?.tick(performance.now());
     if (!target || !place) return;
     const p = place.getWorldPosition(place.position.clone()).project(stage.camera);
     const edge = target.offsetWidth/2+4;
@@ -399,35 +397,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     if (!guided && i>min) pane.append(button('Start over', () => advance(min)));
   }
 
-  function inspectWiring(link) {
-    route=showHarness({model,a:(practiceCtx||ctx).analysis,links:guide.plan.links,link,stage,reduced});
-    let open=true, all=!link, wide=false;
-    const lid=button('',()=>{open=!open;update();},'wire-lid');
-    const bundle=button('',()=>{all=!all;update(true);},'wire-bundle');
-    const zoom=button('',()=>{wide=!wide;update();},'wire-zoom');
-    route.tools=h('div',{class:'wire-camera'},lid,...(link?[bundle]:[]),zoom);
-    view.append(route.tools);
-    function update(keepCamera=false){
-      lid.textContent=open?'Fit top plate':'See inside';
-      bundle.textContent=all?'One cable':'All cables';
-      zoom.textContent=wide?'Zoom in':'Whole drone';
-      route.display(open,all,wide);
-      if(keepCamera)return;
-      const side=!open || link?.id==='here4';
-      const direction=cameraHome.clone();
-      if(!wide && link?.id==='batt')direction.set(1.05,.69,.62);
-      else if(!wide && link?.kind==='phase'){
-        const motor=model.rotors.find(({q})=>'ph'+q.n===link.id).q;
-        // Look across the arm, just below the tube, to see the three phase leads.
-        direction.set(Math.cos(motor.angle),-.22,Math.sin(motor.angle));
-      }
-      else if(!wide && (link?.id==='payload'||link?.id==='ubecout'&&groups.has('payload')))direction.set(.8,-.35,1);
-      else direction.set(.22,side ? .52 : 2.1,1);
-      stage.camera.position.copy(stage.controls.target).add(direction);
-      resize();
-    }
-    update();
-  }
   function wire(finish,continueWith) {
     const i = progress.wired, round = rounds[i];
     const count=meter(i,rounds.length);
@@ -442,25 +411,19 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       model.setExplode(.38);resize();
       faultBoard({carrier:guide.plan.carrier.id,links:guide.plan.links,cells:ctx.state.build.battery.cells,button,pane,say,highlight:ctx.highlight,back:()=>show('Wire'),reward});
     },'open-faults')));
-    if(round?.link.kind!=='none') inspectWiring(round?.link);
+    diagram=connectionView({plan:guide.plan,link:round?.link,glyph});
+    view.append(diagram.root);
     if (!round && guided) { pane.append(note('✓ All connections matched. Next, tell the controller which drone it’s on.')); finish(); return; }
     if (!round) {
-      say('Complete wiring · drag to look around');
-      pane.append(note('You matched each cable type. Follow the repeated sets out to every motor.'), next('Set up Mission Planner','Setup'), next('Try an experiment','Experiment'),
+      say('Select a connection to inspect its function');
+      pane.append(note('You matched each connection type. The reference lists every motor and its assigned output.'), next('Set up Mission Planner','Setup'), next('Try an experiment','Experiment'),
         button('Play again', () => { progress.wired = 0; save(); show(active); }),
         button('Open real build guide', () => close(() => ctx.goAssemble())));
       return;
     }
     const { link, choices } = round;
-    const power = ['power','phase'].includes(link.kind);
-    const data = ['can','serial'].includes(link.kind);
-    if(link.kind==='none' && !guided)ctx.highlight([link.slot]);
-    const strip = h('div', { class: 'ws-path '+(power ? 'power' : '') }, link.kind === 'none' ? 'Standalone device · no cable' : power ? '⚡ Energy   ·   Battery → Board → ESC → Motor' : '〰 Signals   ·   Sensors and radio ↔ Controller → ESC');
-    if(data) strip.textContent='↔ Data · '+(link.kind==='can'?'CAN bus':'Serial link')+' · messages to and from the controller';
-    else if(link.kind==='signal') strip.textContent=link.slot==='esc'?'→ Commands · Controller → Speed controller':'→ Commands · Receiver → Controller';
-    else if(power && link.kind!=='phase') strip.textContent='⚡ Power · follow each wire';
-    if(link.kind==='phase') strip.textContent='〰 Motor drive · three phase leads';
     const response = h('div', { role: 'status', class:'ws-result' });
+    const reveal=()=>response.scrollIntoView({block:'nearest'});
     const brief=label=>({
       'PM07 XT60 input':'Battery input','Kore MAIN PWR pads':'Battery input',
       'GPS1':'Serial GPS','TELEM1':'Data radio','TELEM2':'Second serial link',
@@ -478,49 +441,20 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       'KDE UBEC input':'Takes battery power to lower the voltage','KDE UBEC output':'Supplies lower voltage',
       'AUX rail / accessories':'Power for extra equipment'
     })[label] || (/^Battery /.test(label)?'Power source':describePort(label));
-    const shape=link.id==='batt' && link.toPort==='PWR'?'pads':link.kind;
-    const standalone=link.kind==='none';
-    const reveal = () => response.scrollIntoView({block:'nearest'});
-    const start = button(link.from, () => say('Tap the matching choice on the right'), 'ws-part');
-    start.setAttribute('aria-label',link.from+' — '+describePort(link.from));
-    if(!standalone)start.append(plug(link.from,shape,true));
-    start.append(h('span', {class:'ws-meaning'}, brief(link.from)));
-    const sockets = h('div', { class: 'ws-sockets' });
-    const options = new Map();
-    const cable=h('div',{class:'patch-cable','aria-hidden':'true'});
-    const board=h('div',{class:'patch-board '+(power?'energy':data?'data':'')},start,cable,sockets);
-    const source=h('i');
-    start.prepend(source);
-    let pending=null;
-    function connect(t){
-      pending=t;
-      for (const [label,b] of options){
-        b.classList.toggle('selected',label===t);
-        b.classList.remove('wrong');
-        b.setAttribute('aria-pressed',String(label===t));
-      }
-      board.classList.remove('ready');
-      const pos=choices.indexOf(t);
-      const end=(pos+.5)*100/choices.length;
-      const path='M0 50 C64 50 36 '+end+' 100 '+end;
-      const stroke=(color,width)=>'<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" vector-effect="non-scaling-stroke"/>';
-      cable.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+stroke('#07111b',9)+stroke('currentColor',5)+stroke('#ffffff70',1)+'</svg>';
-      board.classList.remove('broken','connected');
-      board.classList.add('patched');
-      if(guided || link.kind==='none')return choose(t);
-      response.replaceChildren(button('▶ Test connection',()=>choose(pending),'primary test-wire'),button('Undo wire',undoWire));
-      say('Wire placed · test the connection');
-      reveal();
-    }
+    const sockets=h('div',{class:'ws-sockets'});
+    const board=h('div',{class:'connection-question'},h('h3',{},diagram.question),sockets);
+    const options=new Map();
     function undoWire(){
-      pending=null;board.classList.remove('broken','connected','patched');
-      start.disabled=false;
-      for(const b of options.values()){b.disabled=false;b.classList.remove('selected','wrong','on');b.setAttribute('aria-pressed','false');}
-      response.replaceChildren();board.scrollIntoView({block:'nearest'});say('Drag the lead or tap a socket');
+      diagram.update(false);
+      board.classList.remove('connected');
+      for(const b of options.values()){b.disabled=false;b.classList.remove('wrong','on');}
+      response.replaceChildren();
+      board.scrollIntoView({block:'nearest'});
+      say('Choose a connection');
     }
     function choose(t) {
       if (t !== link.to) {
-        board.classList.add('broken');
+        diagram.update(false);
         const alternate=(link.kind==='can' && /^CAN/.test(t)) || (link.id==='sik' && t==='TELEM2') || (link.id==='pm07fmu' && t==='Cube POWER2') || (link.motor && /^MAIN /.test(t));
         const why=alternate?'Same connector family, different assignment. This plan uses '+link.to+'.':
           t==='SBUS OUT'?'Two outputs cannot receive stick commands. Find the Kore input labelled PPM.':
@@ -529,64 +463,44 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
           describePort(t)+' '+describePort(link.from);
         say(alternate?'Different assignment · check the plan':'No connection · try another socket');
         options.get(t).classList.add('wrong');
-        response.replaceChildren(note(why), button('Show me', () => {connect(link.to);if(!guided)choose(link.to);}),button('Undo wire',undoWire));
+        response.replaceChildren(note(why),button('Show me',()=>choose(link.to)));
         reveal();
         return;
       }
-      board.classList.add('connected');start.disabled=true;
-      say('✓ '+link.from+' → '+link.to);
+      board.classList.add('connected');diagram.update(true);
+      say('Connection matched');
       for (const b of options.values()) b.disabled = true;
+      options.get(link.to).classList.remove('wrong');
       options.get(link.to).classList.add('on');
       const label=progress.wired+1===rounds.length?'Finish wiring ✓':guided?'Next wire →':'Next connection →';
       const run=()=>{
         progress.wired++; save(); show(active); if (progress.wired === rounds.length) reward('Wiring wizard');
       };
       if(guided){
-        response.replaceChildren(h('b',{},'✓ '+link.from+' → '+link.to),h('details',{},h('summary',{},'Connection details'),note(link.detail)));
+        response.replaceChildren(h('b',{},'✓ Matched · '+link.to),h('details',{},h('summary',{},'Connection details'),note(link.detail)));
         if(progress.wired+1===rounds.length){
           progress.wired++;
           save();
           finish('All wires matched');
         } else continueWith(label,run);
-      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.to),h('div',{},button(label,run,'primary'),button('Undo wire',undoWire)),
+      } else response.replaceChildren(h('b', {}, '✓ Matched · '+link.to),h('div',{},button(label,run,'primary'),button('Change answer',undoWire)),
         h('details',{},h('summary',{},'Connection details'),note(link.conn),note(link.detail)));
       reveal();
     }
-    for (const t of choices) {
-      const b = button(t, () => connect(t));
-      b.prepend(h('i'));
-      if(t!=='(standalone)')b.append(plug(t,/^Motor /.test(t)?'phase':null));
-      b.append(h('span', {class:'ws-meaning'}, brief(t)));
+    for(const t of choices){
+      const b=button(t,()=>choose(t));
+      b.setAttribute('data-choice',t);
+      b.append(h('span',{class:'ws-meaning'},brief(t)));
       options.set(t,b);
       sockets.append(b);
     }
-    start.addEventListener('click',()=>{board.classList.add('ready');sockets.querySelector('button:not(:disabled)')?.focus({preventScroll:true});});
-    draggable(start, () => [...sockets.children]);
-    if(power && link.kind!=='phase' && route){
-      const wires=h('div',{class:'ws-pills'});
-      for(const [label,ground] of [['+ Supply',false],['− Ground',true]]){
-        wires.append(button(label,e=>{
-          route.selectReturn(ground);
-          for(const b of wires.children)b.classList.toggle('on',b===e.currentTarget);
-          say(ground?'Ground returns current to the source':'Supply carries current to the load');
-        },ground?'':'on'));
-      }
-      strip.append(wires);
-    }
-    if(guided){
-      say('Tap the matching socket or drag the lead');
-      pane.append(board,response,h('details',{},h('summary',{},'Explain the ports'),
-        strip,...[link.from,...choices].map(t=>note(t+' · '+describePort(t))),note(link.conn+' · '+link.wire)));
-      return;
-    }
-    say(standalone?'Choose how this device works':'Trace the cable · tap a socket or drag the plug');
-    pane.append(board,response,strip,
-      ...(standalone?[]:[h('details',{},h('summary',{},'How to read the 3D view'),
-        note('The gold dot marks the start. Follow the wire to the mint dot. Pale blue shows a hidden section.'),
-        note('Drag to rotate. Try All cables, then Fit top plate to see how the harness fits inside. The preview follows your wiring plan, even before you choose a socket.'))]),
-      h('details', {}, h('summary', {}, 'What do these labels mean?'), ...[link.from,...choices].map(t=>note(t+' · '+describePort(t))),note(link.conn+' · '+link.wire)),
-      note('3D routes and colors are examples. Check connector pins in the manual.'),
-      ...(link.src?[manual('Device reference',link.src)]:[]));
+    say('Select the matching connection');
+    pane.append(board,response,
+      h('details',{},h('summary',{},'Port and cable details'),
+        ...[link.from,...choices].map(t=>note(t+' · '+describePort(t))),
+        note(link.conn+(link.wire && link.wire!=='—'?' · '+link.wire:'')),
+        note('Arrows show how the connection works. Check the hardware manual for pin order.'),
+        ...(link.src?[manual('Device reference',link.src)]:[])));
   }
   let resumeJourney;
   if (guided) {

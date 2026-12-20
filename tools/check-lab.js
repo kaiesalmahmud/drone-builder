@@ -36,28 +36,21 @@
  check(q('.ws-pane h1').textContent.includes('found them'),'parts game');
  await wait();
  tab('Wire');await wait();
- const harness=()=>window.__ldb.ctx.getModel().group.getObjectByName('Practice wiring');
- const exerciseRoutes=async count=>{
-   const scene=harness();
-   check(scene?.getObjectByName('batt').visible,'no battery cable');
-   const path=scene.getObjectByName('ph1');
-   check(!path.visible,'not isolated');
-   for(const b of all('.wire-camera button')){
-     const r=b.getBoundingClientRect(),v=q('.ws-view').getBoundingClientRect();
-     check(r.left>=v.left && r.right<=v.right && r.height>=32,'clipped wiring tools');
-   }
-   tap('.wire-bundle');await wait(60);
-   check(path.visible && scene.children.filter(o=>/^ph\d+$/.test(o.name)).length===count,'missing motor cables');
-   tap('.wire-lid');await wait(60);
-   check(q('.wire-lid').textContent==='See inside','top plate control');
-   tap('.wire-zoom');await wait(60);
-   check(q('.wire-zoom').textContent==='Zoom in','whole drone');
-   tap('.wire-lid');tap('.wire-zoom');tap('.wire-bundle');
-   tap('.ws-path button:last-child');check(q('.ws-notice').textContent.includes('Ground'),'ground return');
+ const exerciseReference=async count=>{
+   const sheet=q('.connection-view');
+   check(sheet && q('.connection-node.pending'),'missing functional diagram');
+   tap('.connection-toggle');await wait(60);
+   const select=q('.connection-view select');
+   check(!select.hidden && [...select.options].filter(o=>/^MAIN \d+ → ESC/.test(o.textContent)).length===count,'missing motor command');
+   select.selectedIndex=[...select.options].findIndex(o=>o.textContent.startsWith('MAIN 1 → ESC'));
+   select.onchange();
+   check(q('.connection-node .terminal').textContent==='MAIN 1' && q('.flow-line').textContent==='PWM','reversed command');
+   tap('.connection-toggle');
+   check(q('.connection-node.pending') && sheet.scrollWidth<=sheet.clientWidth+1,'reference changed exercise');
  };
- await exerciseRoutes(4);
+ await exerciseReference(4);
  tap('.open-board');await wait();
- check(!harness()&&!q('.wire-camera'),'harness leaked into board practice');
+ check(!q('.connection-view'),'reference leaked into board practice');
  const named=t=>tap(all('.ws-pane button').find(b=>b.textContent===t));
  function checkCarrier(){
    const rect=b=>b.getBoundingClientRect();
@@ -100,9 +93,9 @@
  check(q('.board-picker select').value && q('.board-picker select').value!=='here4','repeated matched cable');
  named('← Back to wiring');await wait();
  for(const b of all('.ws-sockets button')){
-   tap(b);tap('.test-wire');if(b.disabled)break;
+   tap(b);if(b.disabled)break;
  }
- check(q('.patch-board.connected'),'wire test');
+ check(q('.connection-question.connected'),'wire test');
  tap('.open-faults');await wait();
  for(let i=0;i<8;i++){
    check(!q('.diagnostic.ok'),'fault starts solved');
@@ -117,12 +110,14 @@
  }
  named('Back to wiring');
  for(let i=0;i<11;i++){
+   const sheet=q('.connection-view');
+   check(sheet.scrollWidth<=sheet.clientWidth+1 && sheet.scrollHeight<=sheet.clientHeight+2,'diagram clipped at '+i);
    check(q('.wire-heading').textContent.includes('Wire '+(i+1)+' of'),'wire number');
    for(const socket of all('.ws-sockets button')){
-     tap(socket);tap('.test-wire');
+     tap(socket);
      if(socket.disabled)break;
    }
-   check(q('.patch-board.connected'),'unmatched wire '+i);
+   check(q('.connection-question.connected'),'unmatched wire '+i);
    named(i===10?'Finish wiring ✓':'Next connection →');
  }
  named('Set up Mission Planner →');tap('.device-launch');
@@ -155,7 +150,7 @@
  check(original===window.__ldb.ctx.snapshotBuild(),'modified design');
  tap('.workshop header>button');await wait();
  const preset=q('#preset');preset.value='hex';preset.onchange();await wait();
- tap('#btnWorkshop');tab('Wire');await exerciseRoutes(6);tap('.open-board');
+ tap('#btnWorkshop');tab('Wire');await exerciseReference(6);tap('.open-board');
  const receiver=q('[aria-label="Practice a cable on this board"]');
  receiver.value='rx';receiver.onchange();
  named('SBUS');check(q('.port-detail').textContent.includes('output'),'output mistaken for input');

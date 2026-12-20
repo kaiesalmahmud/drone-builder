@@ -241,7 +241,6 @@ export function buildDroneModel(a, printedMeshes = []) {
     for (const side of [-1,1]) {
       const lead = new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,length,8),side<0 ? M.red : M.rubber);
       lead.rotation.z = Math.PI/2;
-      lead.name='ESC stub';
       lead.position.set(-.015-length/2,0,side*.004);
       e.add(tag(lead,e.children[0].userData.info));
     }

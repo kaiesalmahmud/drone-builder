@@ -43,11 +43,11 @@ Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the
 
 ## Practice wiring and setup
 
-Open **✦ Practice → Wire** with the small quadcopter selected. Start with the battery. Drag the cable to a socket or tap the socket, then choose **Test connection**. If a label is unfamiliar, open **What do these labels mean?**
+Open **✦ Practice → Wire** and start with the battery. The diagram shows the two devices and marks the missing connection with **?**. Select an answer to check it immediately. Open **Port and cable details** for connector names and device references.
 
-**Follow a cable in 3D.** The top plate starts off so you can see inside. Trace the wire from the gold dot to the mint dot. A pale blue section shows where it passes behind another part. Try **+ Supply** and **− Ground** to follow both sides of the power connection.
+**Read the diagram.** Power has separate supply and return paths. A single arrow shows a command, such as **MAIN 1 → ESC 1**. A double arrow shows two-way data. Three parallel lines represent the three motor phases.
 
-Choose **All cables** to see the harness between the plates. Drag to rotate, then choose **Fit top plate** to see where the cables emerge. **Whole drone** shows how the three motor wires run along each arm. The routes and colors illustrate the wiring plan. Check the actual cable lengths, clearances and pin assignments on your hardware.
+Choose **Reference** to inspect every connection in the selected build, including each motor output. **Back to question** returns to your exercise without changing the answer. The diagrams explain electrical functions. Check the hardware manuals for connector pin order and physical routing.
 
 ### Recognize the carrier boards
 

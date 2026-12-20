@@ -7,7 +7,7 @@ import { newPart } from '../js/geometry/printed.js';
 import { PRESETS, defaultBuild } from '../js/data/components.js';
 import { fullAnalysis, metricsOf } from '../js/pipeline.js';
 import { buildDroneModel } from '../js/geometry/droneModel.js';
-import { cablePath, showHarness } from '../js/geometry/harness.js';
+import { describeConnection } from '../js/ui/connection.js';
 import { designKey, shortages, wiringRounds } from '../js/workshop.js';
 import { describePort } from '../js/ui/setup.js';
 import { openWorkshop } from '../js/ui/workshop.js';
@@ -85,29 +85,17 @@ for (const key of [...Object.keys(PRESETS),'custom']) {
   const [base,lid]=plates;
   const floor=base.position.y+a.r.frame.plateThk/1000;
   for(const link of wiring.links){
-    const points=cablePath(a,link);
-    if(link.kind==='none'){assert.equal(points,undefined);continue;}
-    assert.ok(points?.length>=3 && points.every(p=>p.toArray().every(Number.isFinite)),key+' '+link.id);
-    if(/^(escP|sig)/.test(link.id))assert.ok(points.every(p=>p.y>floor && p.y<lid.position.y),link.id);
-    if(link.kind==='phase'){
-      const motor=a.rotors.find(q=>q.n===Number(link.id.slice(2)));
-      const distance=points.at(-1).distanceTo(new Vector3(motor.x,motor.motorY,motor.z));
-      assert.ok(Math.abs(distance-a.r.motor.dia/2000)<1e-6);
-    }
+    const d=describeConnection(link,wiring);
+    assert.match(d.question,/\?$/);
+    if(link.id==='ubecout') assert.equal(d.right.name,'Payload');
+    const reverse=link.id.startsWith('sig');
+    assert.equal(d.left.terminal,reverse?link.to:link.from);
+    if(link.kind==='none'){assert.equal(d.right,null);continue;}
+    assert.equal(d.right.terminal,reverse?link.from:link.to);
+    if(link.kind==='can'||link.kind==='serial')assert.equal(d.arrow,'↔');
+    if(reverse)assert.equal(d.channel,'PWM');
+    assert.ok(d.description && d.title && d.channel);
   }
-  const before=drone.group.children.length;
-  const harness=showHarness({model:drone,a,links:wiring.links,link:wiring.links[0],stage:{invalidate(){}},reduced:()=>true});
-  harness.display(true,true,false);
-  assert.ok(!lid.visible && base.visible);
-  const cables=drone.group.getObjectByName('Practice wiring');
-  cables.traverse(o=>{
-    if(o.isMesh)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),key);
-  });
-  assert.equal(cables.getObjectByName('ph1').children.length,3);
-  harness.display(false,true,true);
-  assert.ok(lid.visible);
-  harness.destroy();
-  assert.equal(drone.group.children.length,before);
   assert.equal(base.position.y,a.r.mounts.base);
   assert.ok(Math.abs(lid.position.y+a.r.frame.plateThk/1000-a.r.mounts.deck)<1e-8);
   for(const part of [...drone.escs,drone.anchorObjs.cube.parent,drone.anchorObjs.pdb.parent]){
@@ -173,9 +161,9 @@ const stage = { renderer:{domElement:canvas}, container:home, camera:new Perspec
 let trial;
 const ctx = { previewModel:r=>{ trial = buildDroneModel(r.a,r.printed.meshes); return ()=>{ trial = null; }; }, stage, getModel:()=>model, state:{build:b, explode:0,toggles:{}}, metrics:metricsOf(res), analysis:res.a, checks:res.checks, printed:res.printed, highlight(){},rerenderLeft(){} };
 const click = label => {
-  const el = body.all().find(e=>e.tag === 'button' && (e.textContent === label || (label.startsWith('◎') && e.children[1] === label.slice(3))));
+  const el = body.all().find(e=>e.tag === 'button' && (e.textContent === label || e['data-choice'] === label));
   assert.ok(el,'Missing button '+label);
-  assert.equal(el.disabled,undefined);
+  assert.ok(!el.disabled,'Disabled button '+label);
   el.onclick();
 };
 openWorkshop(ctx);
@@ -196,11 +184,12 @@ const rounds = wiringRounds(res.wiring.links);
 for(const [index,{link,choices}] of rounds.entries()) {
   assert.ok(choices.includes(link.to));
   if (!index) {
-    click('◎  '+choices.find(t=>t!==link.to));
-    click('▶ Test connection');
+    click(choices.find(t=>t!==link.to));
     assert.match(body.textContent,/No connection/);
     click('Show me');
-  } else { click('◎  '+link.to); if(link.kind!=='none')click('▶ Test connection'); }
+    click('Change answer');
+    click(link.to);
+  } else click(link.to);
   assert.match(body.textContent,/Matched/);
   click(index === rounds.length - 1 ? 'Finish wiring ✓' : 'Next connection →');
 }

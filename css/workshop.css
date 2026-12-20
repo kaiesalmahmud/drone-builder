@@ -18,10 +18,6 @@
 .workshop :focus-visible { outline: 3px solid #ffd16a; outline-offset: -3px; }
 .ws-view { position: relative; min-height: 0; min-width: 0; overflow: hidden; background: #0e1116; }
 .ws-view canvas { position: absolute; inset: 0; touch-action: none; }
-.wire-camera {position:absolute;bottom:5px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
-.workshop .wire-camera button {background:#132437ee;border-color:#577698;min-height:38px;font-size:13px;padding:6px 12px;box-shadow:0 2px 8px #0006}
-.workshop .wire-camera button:hover {background:#163c38}
-@media(max-height:500px){.workshop .wire-camera button {min-height:32px;padding:4px 8px}}
 .ws-stage {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;background:#0e1116}
 .ws-controls {padding:6px 10px}
 .ws-controls button { min-height: 34px; font-size: 12px; padding: 6px 12px; background: #17202dcc; }
@@ -138,28 +134,13 @@
 .motion-options input {min-width:0;flex:1}
 .ws-pane>input[type=range] {width:100%;height:32px;accent-color:var(--mint)}
 .motion-result:not(:empty) {display:block;color:var(--mint);margin:8px 0}
-.patch-board {display:grid;grid-template-columns:minmax(0,1fr) 12% minmax(0,1.2fr);align-items:center;--lead:#77beff;min-width:0}
-.patch-board.energy {--lead:#ffc765}
-.patch-board.data {--lead:#cd9cff}
-.patch-board.broken {--lead:#ff8990}
-.patch-board.connected {--lead:#6af5c2}
-.patch-board .ws-sockets {display:grid;grid-auto-rows:1fr;gap:6px}
-.workshop .patch-board :is(.ws-part,.ws-sockets button) {position:relative;padding:8px;margin:0;line-height:1.3;overflow-wrap:anywhere;font-size:13px;white-space:normal;text-align:center;min-height:50px}
-.patch-board button i {position:absolute;top:50%;transform:translateY(-50%);border:3px solid var(--lead);background:#0d1722;width:14px;height:14px;border-radius:50%;right:-8px}
-.patch-board .ws-sockets i {right:auto;left:-8px}
-.patch-board.ready .ws-sockets button,.patch-board .ws-sockets .selected {border-color:var(--lead)}
-.patch-board .selected i,.patch-board.connected i:first-child {background:var(--lead)}
-.patch-board .ws-part:disabled {opacity:1}
-.patch-cable {visibility:hidden;position:relative;align-self:stretch;pointer-events:none}
-.patched .patch-cable {visibility:visible}
-.patch-cable svg {position:absolute;inset:0;width:100%;height:100%;color:var(--lead)}
 .diagnostic {padding:14px;background:#321d2a;border:1px solid #804156;border-radius:12px;margin:10px 0;color:#ffafbc}
 .diagnostic.ok {background:#153334;color:var(--mint);border-color:#468780}
 .diagnostic b,.diagnostic progress {display:block;width:100%;margin-top:12px;font-size:12px}
 .test-motors {display:flex;gap:10px;padding:8px}
 .test-motors span {border:1px dashed;border-radius:24px;padding:10px;opacity:.4}
 .test-motors .spinning {opacity:1;border-style:solid;background:#ffffff13}
-@media(max-width:420px){.ws-controls button {padding-inline:6px}.patch-board .ws-meaning {font-size:11px}}
+@media(max-width:420px){.ws-controls button {padding-inline:6px}}
 
 
 @media(max-width:600px){
@@ -186,7 +167,6 @@
 .plug.harness {width:58px}
 .plug svg,.carrier-art svg {display:block;width:100%;height:auto}
 .pcb-lead .harness {width:76px}
-.ws-sockets .drop-here {outline:3px solid var(--lead);background:#263957}
 .pcb-scroll {overflow:auto;border-radius:14px;background:radial-gradient(ellipse,#364259,#101826 77%);border:1px solid #3a475b}
 .pcb {position:relative;width:100%;container-type:inline-size}
 .pcb.zoom {min-width:525px}
@@ -235,16 +215,11 @@
 .workshop :is(.wire-tools,.setup-tools) button {margin:0;flex:1;min-width:0;padding:7px 3px;font-size:13px;white-space:normal}
 .workshop .setup-tools {margin:10px 0}
 .setup-guide[open] summary {margin-bottom:12px}
-.ws-pane:has(.open-board) .patch-board {margin:10px 0}
-.patch-board + .ws-result>div {display:flex;flex-wrap:wrap}
-.patch-board + .ws-result>details {padding:8px;margin:4px 0}
 .mp-sim h3 {margin:8px 0}
 .mp-sim .ws-pills button {flex:1}
 .ws-pane .mp-sim {padding:10px;margin:6px 0}
 .ws-pane .mp-sim .primary {width:100%}
 @media(max-width:720px){
-  .workshop .patch-board .ws-sockets button {padding:6px 8px;min-height:52px}
-  .patch-board .plug {margin:2px auto}
   .ws-pane:has(.setup-tools) h1 {font-size:20px}
   .ws-pane:has(.setup-tools) select {margin:0}
 }
@@ -274,3 +249,62 @@
 .pcb .port .plug {pointer-events:none}
 .pcb.blind .carrier-art text {visibility:hidden}
 .pcb.blind .carrier-art .routed text {visibility:visible}
+
+/* The functional diagram takes the place of the 3D viewport during Wire. */
+.ws-stage:has(.connection-view) :is(.ws-controls,.ws-notice,canvas) {visibility:hidden;position:absolute;pointer-events:none}
+.workshop .ws-stage:has(.connection-view) .ws-view {grid-row:1/-1;container-type:size}
+.connection-view {
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  background-color:#0c141f;background-image:radial-gradient(#202e40 .85px,transparent 1px);
+  background-size:20px 20px;padding:clamp(10px,3cqw,28px);overflow:auto;
+}
+.connection-bar {display:flex;justify-content:space-between;align-items:center;width:100%;min-height:34px}
+.connection-bar span {color:#a8bbd3;text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:650}
+.workshop .connection-toggle {font-size:13px;padding:6px 12px;min-height:36px;background:#122338;color:#bcdfff}
+.workshop .connection-view select {width:100%;max-width:540px;font-size:14px;margin-top:6px;min-height:38px;padding:6px}
+.connection-view select[hidden] {display:none}
+.connection-figure {--ink:#7dcaff;width:100%;max-width:680px;margin:auto;text-align:center;padding:12px 0}
+.connection-figure:is(.power,.phase) {--ink:#ffca75}
+.connection-figure:is(.can,.serial) {--ink:#c5a6ff}
+.connection-figure h2 {margin:0;font-size:clamp(18px,4cqw,27px);letter-spacing:-.025em}
+.connection-figure p {color:#bfcee1;max-width:51ch;margin:0 auto;font-size:clamp(13px,2.45cqw,17px);line-height:1.5;text-wrap:balance}
+.connection-circuit {display:flex;align-items:center;justify-content:center;margin:clamp(12px,5cqh,40px) 0}
+.connection-node {width:35%;display:grid;align-content:center;justify-items:center;background:#142235;border:1px solid #475d76;border-radius:8px;min-height:clamp(94px,28cqw,176px);padding:10px 4px;gap:6px}
+.connection-node .ws-glyph {margin:0;width:clamp(42px,11cqw,78px);color:var(--ink);line-height:0}
+.connection-node .ws-glyph svg {width:100%;height:auto}
+.connection-node strong {font-size:clamp(13px,3cqw,19px);line-height:1.17}
+.connection-node .terminal {font:600 clamp(11px,2.4cqw,14px)/1.35 ui-monospace,monospace;color:var(--ink);overflow-wrap:anywhere;max-width:100%}
+.connection-node.pending {border-style:dashed;border-color:var(--ink)}
+.connection-node.pending .terminal {font-size:18px;line-height:1}
+.connection-bridge {width:30%;display:grid;gap:clamp(28px,7cqw,48px);color:var(--ink)}
+.flow-line {height:2px;background:currentColor;position:relative}
+.flow-line span {position:absolute;bottom:6px;left:0;right:0;font-size:clamp(11px,2.35cqw,14px);font-weight:600}
+.flow-line.reverse {color:#b7c8db}
+.flow-line.reverse span {bottom:auto;top:6px}
+.flow-line:is(.forward,.both)::after,.flow-line:is(.reverse,.both)::before {content:'';position:absolute;right:0;top:-4px;border:5px solid transparent;border-left:9px solid currentColor;border-right:0}
+.flow-line:is(.reverse,.both)::before {right:auto;left:0;transform:rotate(180deg)}
+.flow-line.phase {box-shadow:0 -6px,0 6px}
+.flow-line.phase span {bottom:12px}
+.connection-question h3 {line-height:1.35}
+.workshop .connection-question .ws-sockets button {margin:0 0 7px;min-height:55px;padding:9px 13px;line-height:1.3;font-weight:600;border-radius:8px;white-space:normal}
+.connection-question .ws-meaning {font-size:13px;font-weight:400;margin-top:3px;color:#b6c7dc}
+.connection-question .on::before {content:'✓  '}
+.connection-question .wrong::before {content:'×  '}
+.connection-question + .ws-result .primary {margin:6px 0}
+@container (max-height:420px) {
+  .connection-view {padding:6px 12px}
+  .connection-figure {padding:5px 0}
+  .connection-figure h2 {font-size:17px}
+  .connection-circuit {margin:8px 0}
+  .connection-node {min-height:84px;padding:6px 3px;gap:3px}
+  .connection-node .ws-glyph {width:37px}
+  .connection-figure p {font-size:13px;line-height:1.32}
+  .connection-view:has(select:not([hidden])) .connection-figure h2 {display:none}
+}
+@container (max-height:245px) {
+  .connection-node .ws-glyph,.connection-view:has(select:not([hidden])) .connection-bar span {display:none}
+  .connection-node {min-height:59px}
+  .connection-figure h2 {font-size:15px}
+  .connection-figure p {font-size:12px}
+  .connection-view:has(select:not([hidden])) .connection-bar {min-height:0;justify-content:flex-end}
+}
