@@ -67,7 +67,7 @@ export const TEMPLATES = {
       const g = new THREE.ExtrudeGeometry(s, { depth: p.t, bevelEnabled: false, curveSegments: 16 });
       g.rotateX(-Math.PI / 2); g.scale(MM, MM, MM); return g;
     },
-    place(a, p) { return [new THREE.Matrix4().makeTranslation(0, -0.02 - p.drop * MM, 0)]; },
+    place(a, p) { return [new THREE.Matrix4().makeTranslation(0, a.r.mounts.base - p.drop * MM, 0)]; },
     carries: (a, b) => b.payload?.mass_g || 0,
     span: (p) => p.d,
   },

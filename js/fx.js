@@ -149,7 +149,8 @@ export function attachHeat(model) {
     const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
     s.scale.setScalar(Math.max(0.05, Math.max(size.x, size.y, size.z) * scale)); s.visible = false; s.renderOrder = 4; obj.add(s); return s;
   };
-  return { motors: (model.motors || []).map((m) => mk(m, 2.6)), escs: (model.escs || []).map((e) => mk(e, 2.2)) };
+  // The ESCs share one compact bay. Keep each glow local to its heatsink.
+  return { motors: (model.motors || []).map((m) => mk(m, 2.6)), escs: (model.escs || []).map((e) => mk(e, 1.1)) };
 }
 // level: 0 none, 1 warm (near the limit), 2 hot (over it); t: seconds for the pulse
 export function setHeat(sprites, levels, t = 0) {

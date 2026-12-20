@@ -1,7 +1,7 @@
 // Exercise the actual activity handlers with the bundled Three model and a minimal DOM.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { setTables } from '../js/physics/propulsion.js';
 import { newPart } from '../js/geometry/printed.js';
 import { PRESETS, defaultBuild } from '../js/data/components.js';
@@ -78,6 +78,17 @@ for (const key of [...Object.keys(PRESETS),'custom']) {
   design.payload.mass_g=300;
   const {a}=fullAnalysis(design);
   const drone=buildDroneModel(a);
+  // The battery deck doubles as the upper frame plate. No intermediate shelf.
+  const plates=drone.parts.filter(p=>p.geometry?.type==='ExtrudeGeometry').sort((p,q)=>p.position.y-q.position.y);
+  assert.equal(plates.length,2,key);
+  const [base,lid]=plates;
+  const floor=base.position.y+a.r.frame.plateThk/1000;
+  assert.equal(base.position.y,a.r.mounts.base);
+  assert.ok(Math.abs(lid.position.y+a.r.frame.plateThk/1000-a.r.mounts.deck)<1e-8);
+  for(const part of [...drone.escs,drone.anchorObjs.cube.parent,drone.anchorObjs.pdb.parent]){
+    const box=new Box3().setFromObject(part);
+    assert.ok(box.min.y>=floor-1e-6 && box.max.y<=lid.position.y, key+' electronics must fit between plates');
+  }
   const battery=a.items.find(i=>i.group==='battery');
   const load=a.items.find(i=>i.group==='payload');
   assert.ok(battery.pos[1]-a.r.batteryBox[1]/2>=a.r.mounts.deck,key);

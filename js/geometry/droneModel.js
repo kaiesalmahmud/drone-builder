@@ -185,13 +185,10 @@ export function buildDroneModel(a, printedMeshes = []) {
 
   const finfo = { slot: 'frame', title: frame.name, mass: frame.mass_g, conf: frame.conf, src: frame.src, notes: frame.notes };
   const sides = Math.max(6, r.layout.arms * 2);
-  const hubH = 0.04;
-  const top = hubPlate(frame, sides, finfo); top.position.y = hubH / 2 - frame.plateThk * MM; addPart(top, new THREE.Vector3(0, 0.02, 0));
-  const bot = hubPlate(frame, sides, finfo); bot.position.y = -hubH / 2; addPart(bot, new THREE.Vector3(0, -0.05, 0));
-  for (let i = 0; i < sides; i++) {
-    const a2 = (i / sides) * Math.PI * 2; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, hubH, 8), M.aluDark);
-    s.position.set(Math.cos(a2) * frame.hubDia / 2 * MM * 0.8, 0, Math.sin(a2) * frame.hubDia / 2 * MM * 0.8); tag(s, finfo); addPart(s, new THREE.Vector3(0, 0.1, 0));
-  }
+  const {mounts} = r;
+  const bot = hubPlate(frame, sides, finfo);
+  bot.position.y = mounts.base;
+  addPart(bot, new THREE.Vector3(0, -0.05, 0));
 
   // arms
   const R = frame.wheelbase / 2 * MM, hubR = frame.hubDia / 2 * MM, ar = frame.armTube / 2 * MM;
@@ -216,7 +213,7 @@ export function buildDroneModel(a, printedMeshes = []) {
     const gear = new THREE.Group();
     const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, gl, 20), M.carbonTube); skid.rotation.x = Math.PI / 2; skid.position.set(s * gs, -gh, 0); gear.add(skid);
     for (const zz of [-1, 1]) {
-      const p0 = new THREE.Vector3(s * hubR * 0.87, -hubH / 2, zz * hubR * 0.35), p1 = new THREE.Vector3(s * gs, -gh, zz * gl * 0.32);
+      const p0 = new THREE.Vector3(s * hubR * 0.87, mounts.base, zz * hubR * 0.35), p1 = new THREE.Vector3(s * gs, -gh, zz * gl * 0.32);
       const len = p0.distanceTo(p1); const leg = new THREE.Mesh(new THREE.CylinderGeometry(ar*.81, ar*.78, len, 16), M.carbonTube);
       leg.position.copy(p0).add(p1).multiplyScalar(0.5); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize()); gear.add(leg);
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.03, 16), zz < 0 ? M.red : M.rubber); foot.rotation.x = Math.PI / 2; foot.position.set(s * gs, -gh, zz * gl * 0.49); gear.add(foot);
@@ -252,7 +249,7 @@ export function buildDroneModel(a, printedMeshes = []) {
 
   // battery with label
   const [bw, bh, bl] = r.batteryBox;
-  const {mounts} = r, batY = mounts.battery[1];
+  const batY = mounts.battery[1];
   const lbl = labelTexture([`${pack.S}S${pack.P > 1 ? pack.P + 'P' : ''} ${Math.round(pack.capAh / pack.P * 1000)} mAh`, `${pack.chem.name} · ${pack.cRating}C · ${pack.Wh.toFixed(0)} Wh`, `${(pack.mass_g / 1000).toFixed(2)} kg (est.)`]);
   const bmat = [M.shrink, M.shrink, new THREE.MeshStandardMaterial({ map: lbl, roughness: 0.6 }), M.shrink, M.shrink, M.shrink];
   const bat = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, bl, 3, Math.min(0.006, bh / 4)), bmat);
@@ -277,10 +274,11 @@ export function buildDroneModel(a, printedMeshes = []) {
     const angle=deg*Math.PI/180, x=Math.sin(angle), z=-Math.cos(angle);
     const latch=detail(lid,[.014,.009,.029],[x*hubR*.85,.006,z*hubR*.85],M.red,lidInfo);
     latch.rotation.y=-angle;
-    const postH=lid.position.y-hubH/2;
+    const postH=lid.position.y-(mounts.base+frame.plateThk*MM);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,postH,8),M.aluDark);
-    post.position.set(x*hubR*.935,-postH/2,z*hubR*.935);
-    lid.add(tag(post,lidInfo));
+    const supportAngle = angle + Math.PI / (2*armAngles.length);
+    post.position.set(Math.sin(supportAngle)*hubR*.91,frame.plateThk*MM+postH/2,-Math.cos(supportAngle)*hubR*.91);
+    bot.add(tag(post,finfo));
   }
   if (!build.printed?.some(p=>p.enabled && p.template==='batteryTray')) detail(lid,[bw+.006,.003,bl+.006],[0,frame.plateThk*MM+.0015,0],M.rubber,lidInfo);
   addPart(lid,new THREE.Vector3(0,.30,0));
@@ -294,7 +292,11 @@ export function buildDroneModel(a, printedMeshes = []) {
     if(!build.avionics?.rail)
       detail(rack,[.009,.008,.142],[side*rackX,-.063,0],M.carbon,finfo);
   }
-  if (!build.printed?.some(p=>p.enabled && p.template==='payloadPlate')) detail(rack,[rackX*2+.020,.004,.112],[0,-.068,0],M.carbon,finfo);
+  // Keep the underslung cradle open unless the builder adds a printed plate.
+  if (!build.printed?.some(p=>p.enabled && p.template==='payloadPlate')) {
+    for (const end of [-1,1])
+      detail(rack,[rackX*2+.020,.006,.014],[0,-.067,end*.048],M.carbon,finfo);
+  }
   addPart(rack,new THREE.Vector3(0,-.16,0));
 
   // avionics

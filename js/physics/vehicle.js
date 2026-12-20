@@ -18,19 +18,21 @@ export function resolve(build) {
   const motor = MOTORS[build.motorId], esc = ESCS[build.escId], prop = PROPS[build.propId];
   const adapter = ADAPTERS[build.adapterId], pdb = PDBS[build.pdb];
   const pack = new Pack({ ...build.battery, capacity: build.battery.capacity, mass_g: build.battery.mass_g_override || null });
-  // Illustrative mounting stack shared by the renderer, mass model and build tools.
-  // The top plate and lower mounting hardware are included in the frame allowance.
-  const deck = 0.070;
+  // Two frame plates enclose one electronics bay. Heights are illustrative.
+  // The ADS-B stack also needs space for the separate power module.
+  const kore = build.pdb === 'kore';
+  const base = -0.020, plate = frame.plateThk * MM, floor = base + plate;
+  const deck = floor + (kore ? 0.046 : 0.056) + plate;
   const tray = build.printed?.find(p=>p.enabled && p.template==='batteryTray');
   const mast = build.printed?.find(p=>p.enabled && p.template==='gpsMast');
   const mastZ = Math.min(0.195, frame.hubDia * MM * 0.445);
-  const mounts = { deck, packBase: deck + (tray?.params.t ?? 3)*MM, pdb: [0, build.pdb==='kore' ? 0.026 : -0.009, 0],
+  const mounts = { base, deck, packBase: deck + (tray?.params.t ?? 3)*MM, pdb: [0,floor+0.006,0],
     avionics: { gpsmast:[0,deck+0.080,mastZ], here4:[0,deck+0.168,mastZ],
-      rx:[-0.046,-0.009,-0.037], sik:[0.052,-0.009,-0.018], cubeid:[0.042,-0.009,0.031],
-      ruko:[-0.046,-0.009,0.03], ubec:[0,0.003,0.048] } };
+      cube:[0,floor+(kore ? 0.024 : 0.034),0], rail:[0,-0.050,0],
+      rx:[-0.048,floor+0.028,-0.040], sik:[0.064,floor+0.025,-0.018], cubeid:[0.044,floor+0.021,0.031],
+      ruko:[-0.052,floor+0.026,0.04], ubec:[0,floor+(kore ? 0.012 : 0.029),kore ? 0.073 : 0.048] } };
   if(mast && !build.avionics?.gpsmast)
     mounts.avionics.here4=[0,deck+mast.params.height*MM+.008,mast.params.offsetZ*MM];
-  if(build.pdb==='kore') mounts.avionics.cube=[0,0.044,0];
   return { frame, layoutKey, layout, motor, esc, prop, adapter, pdb, pack, mounts };
 }
 
@@ -53,10 +55,10 @@ export function rotorLayout(build, r) {
     const sgn = lower ? -1 : 1;
     const motorY = sgn * (armR + seat + h / 2);
     const discY = sgn * (armR + seat + h + gap);
-    // Space paired coaxial controllers on either side of their common arm.
-    const angleESC = a + (layout.motors.length > layout.arms ? (lower ? -1 : 1)*Math.PI/layout.motors.length : 0);
+    // Place controllers between arm roots, splitting coaxial pairs either side.
+    const angleESC = a + (lower ? -1 : 1) * Math.PI / layout.motors.length;
     const radiusESC = Math.max(0.074, frame.hubDia * MM * 0.39);
-    const escPos = [Math.sin(angleESC)*radiusESC, 0.030, -Math.cos(angleESC)*radiusESC];
+    const escPos = [Math.sin(angleESC)*radiusESC, r.mounts.base + frame.plateThk*MM + 0.006, -Math.cos(angleESC)*radiusESC];
     return { escPos, angleESC, n: m.n, idx: i, angleDeg: m.angle, angle: a, spin: spins[i], lower, x, z, motorY, discY, armR };
   });
 }
@@ -70,8 +72,8 @@ export function massItems(build, r, rotors, printedItems = []) {
   const add = (name, group, m, pos, J) => items.push({ name, group, m, pos, J: J || m3.zero() });
 
   // Frame split: hub plates 35 %, arms 40 %, landing gear 25 % (L: refine with weighed parts)
-  const hubH = 0.04;
-  add('Frame hub plates', 'frame', fm * 0.35, [0, 0, 0], shapes.box(fm * 0.35, frame.hubDia * MM, hubH, frame.hubDia * MM));
+  const {base,deck} = r.mounts;
+  add('Frame hub plates', 'frame', fm * 0.35, [0, (base+deck)/2, 0], shapes.box(fm * 0.35, frame.hubDia * MM, deck-base, frame.hubDia * MM));
   const armAngles = [...new Set(rotors.map((q) => q.angleDeg))];
   const armLen = R - hubR * 0.85;
   const mArm = fm * 0.40 / armAngles.length;
@@ -105,7 +107,7 @@ export function massItems(build, r, rotors, printedItems = []) {
     if (!on) continue;
     const a = avionicsFor(build,id); if (!a) continue;
     const m = a.mass_g / 1000 * on;
-    const pos = r.mounts.avionics[id] ??= [a.pos[0] * MM, hubH / 2 + a.pos[1] * MM, a.pos[2] * MM];
+    const pos = r.mounts.avionics[id] ??= [a.pos[0] * MM, deck + a.pos[1] * MM, a.pos[2] * MM];
     add(a.name, 'avionics', m, pos, shapes.box(m, a.size[0] * MM, a.size[1] * MM, a.size[2] * MM));
   }
   if (build.payload?.mass_g > 0) {
