@@ -1163,3 +1163,12 @@ body.simple .chk {min-height:44px}
 #payloadClearance .close strong {color:#ffcf76}
 #payloadClearance .overlap strong {color:#ff9999}
 #payloadClearance span {grid-column:1/-1;color:#ffd790}
+
+.payload-controls .field {grid-template-columns:88px minmax(0,1fr);margin-bottom:3px}
+.payload-controls .field input[type=range] {height:40px;margin:0}
+.payload-controls .field .rng output {min-width:52px}
+.payload-controls #payloadGrams {width:76px;min-height:40px;font-size:16px;text-align:right;padding:4px}
+.payload-controls .balance-help {grid-template-columns:1fr auto}
+.payload-controls .balance-help span,#samplePayload,#fitHeight {grid-column:1/-1}
+.payload-controls:has(#samplePayload) :is(#centerPayload,label.field) {display:none}
+#fitHeight {min-height:42px;color:#cbe3ff;border-color:#579adf}

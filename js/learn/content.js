@@ -217,7 +217,7 @@ export const GLOSS_MATCH = [
 // ------------------------------------------------------------------ check help: why it matters / how to fix / auto-fix key / related slot
 export const CHECK_HELP = {
   controller: { slot:'cube', why:'The flight controller coordinates the motors.', fix:['Select Flight controller in Avionics.'] },
-  payloadfit: { slot:'payload', why:'The load needs room between the lower mount and the ground.', fix:['In Avionics, adjust Offset Y and inspect the drone from the side.'] },
+  payloadfit: { slot:'payload', why:'The load needs room between the lower mount and the ground.', fix:['In Avionics, use Down ↔ Up (Offset Y) or the suggested height adjustment.'] },
   tw: { slot: 'prop', why: 'Spare thrust lets the drone climb, brake, fight gusts and keep attitude control. Low T/W means motors saturate in manoeuvres.', fix: ['Use larger props (if the frame allows) or more powerful motors.', 'Raise the voltage within component limits.', 'Cut mass: smaller battery, fewer accessories.'] },
   hover: { slot: 'prop', why: 'Control works by speeding some motors up and slowing others. If hover already needs most of the throttle, there is no room left to correct, and the drone can flip in wind.', fix: ['Increase thrust (props, motors, voltage) or reduce weight.', 'Very low hover throttle (<30%) means the propulsion is oversized for this weight.'] },
   eff: { slot: 'prop', why: 'g/W converts battery energy into flight time. A small change here is a big change in minutes.', fix: ['Use bigger, slower props with lower-Kv motors.', 'Reduce weight.'] },

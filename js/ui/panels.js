@@ -51,10 +51,7 @@ const fieldHelp={
   'Usable capacity':'Share of charge used before reserve.',
   'Packs in parallel':'More packs add capacity and weight at the same voltage.',
   'Measured mass g':'Total for all packs. Leave blank to estimate.',
-  'Wiring/fasteners':'Extra weight for wires, screws and connectors.',
-  'Offset X (right)':'Move left or right.',
-  'Offset Z (aft)':'Move forward or back.',
-  'Offset Y (up)':'Negative values place the load below the frame. Check the clearance above the ground.'
+  'Wiring/fasteners':'Extra weight for wires, screws and connectors.'
 };
 function field(label, control) {
   const hint=isSimple() && fieldHelp[label];
@@ -79,12 +76,14 @@ export const LEFT_TABS = [
 
 import { payloadClearance } from '../physics/checks.js';
 
-export function clearanceView(p,gearHeight) {
-  const {mount,ground,fix}=payloadClearance(p,gearHeight);
+export function clearanceView(p,gearHeight,set) {
+  const {mount,ground,fix,fitY}=payloadClearance(p,gearHeight);
   const gap=(label,n)=>h('div',{class:n<0?'overlap':n<10?'close':'clear'},label,
     h('strong',{},n<0?Math.abs(n)+' mm overlap':n===0?'0 mm · touching':n+' mm gap'));
   return h('div',{id:'payloadClearance',hidden:!p.mass_g},
-    gap('↑ Mount',mount),gap('↓ Ground',ground),fix && h('span',{},fix));
+    gap('↑ Mount',mount),gap('↓ Ground',ground),
+    fix && h('span',{role:'status'},fitY==null?fix:mount<0?'Too high · overlaps the mount':'Too low · touches the ground'),
+    fitY!=null && h('button',{id:'fitHeight',onclick:()=>set(B=>{B.payload.offset[1]=fitY;})},(fitY<p.offset[1]?'Lower':'Raise')+' by '+Math.abs(fitY-p.offset[1])+' mm to fit'));
 }
 
 export function canCenterPayload(p) {
@@ -92,8 +91,8 @@ export function canCenterPayload(p) {
 }
 
 export function balanceText(ctx) {
-  if (!ctx.state.build.payload.mass_g) return 'Add mass to hang a payload below the frame.';
-  return '● Yellow dot = center of gravity · ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm from center. Moving the load off center makes some motors work harder.';
+  if (!ctx.state.build.payload.mass_g) return 'Try a camera under the frame.';
+  return 'Yellow dot · Center of gravity is ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm off center.';
 }
 
 const roles = {cube:'Flight controller',here4:'GPS & compass',rx:'Radio receiver',ubec:'Accessory power',sik:'Telemetry radio',cubeid:'CubeID',ruko:'External beacon',gpsmast:'GPS mount',rail:'Payload rail'};
@@ -218,16 +217,28 @@ export function renderLeft(ctx, tab) {
       ...avionicsRows(ctx),
       h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));
     const p = b.payload;
-    el.push(h('div', { class: 'sec' }, head(ctx, 'Payload', 'payload'),
-      field('Mass g', range(p.mass_g, { min: 0, max: 20000, step: 50 }, (v) => set((B) => { B.payload.mass_g = v; }, { live: true }), () => set(() => {}))),
+    const grams=h('input',{id:'payloadGrams',type:'number',inputmode:'decimal',min:0,max:20000,step:'any',value:p.mass_g,
+      'aria-label':'Payload mass in grams',onchange:()=>{
+        if(!grams.value || !grams.validity.valid){grams.reportValidity();grams.value=p.mass_g;return;}
+        if(+grams.value!==p.mass_g)set(B=>{B.payload.mass_g=+grams.value;});
+      }});
+    const weight=range(p.mass_g,{min:0,max:20000,step:1},v=>{
+      grams.value=v;
+      set(B=>{B.payload.mass_g=v;},{live:true});
+    },()=>set(()=>{}));
+    weight.querySelector('output').replaceWith(grams);
+    weight.querySelector('input').setAttribute('aria-label','Slide to change payload mass in grams');
+    el.push(h('div', { class: 'sec payload-controls' }, head(ctx, 'Payload', 'payload'),
+      h('div',{class:'field'},h('label',{for:'payloadGrams'},'Mass (g)'),weight),
       h('div',{class:'balance-help'},
         h('span',{id:'balanceReadout'},balanceText(ctx)),
         ...(!p.mass_g ? [h('button',{id:'samplePayload',onclick:()=>set(B=>{ B.payload.mass_g=300; })},'＋ Try a 300 g payload')] : []),
+        p.mass_g>0 && h('button',{id:'removePayload',onclick:()=>set(B=>{B.payload.mass_g=0;})},'Remove'),
         h('button',{id:'centerPayload',disabled:!canCenterPayload(p),onclick:()=>set(B=>{ B.payload.offset[0]=B.payload.offset[2]=0; })},'Center payload')),
-      field('Offset X (right)', range(p.offset[0], { min: -300, max: 300, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
-      field('Offset Y (up)', range(p.offset[1], { min: -400, max: 100, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[1] = v; }, { live: true }), () => set(() => {}))),
-      clearanceView(p,ctx.analysis.r.frame.gearHeight),
-      field('Offset Z (aft)', range(p.offset[2], { min: -400, max: 400, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[2] = v; }, { live: true }), () => set(() => {}))),
+      field(isSimple()?'Left ↔ Right':'Offset X (right)', range(p.offset[0], { min: -300, max: 300, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
+      field(isSimple()?'Down ↔ Up':'Offset Y (up)', range(p.offset[1], { min: -400, max: 100, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[1] = v; }, { live: true }), () => set(() => {}))),
+      clearanceView(p,ctx.analysis.r.frame.gearHeight,set),
+      field(isSimple()?'Front ↔ Back':'Offset Z (aft)', range(p.offset[2], { min: -400, max: 400, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[2] = v; }, { live: true }), () => set(() => {}))),
       h('div', { class: 'note' }, 'Move the payload off-centre to see the CG shift, uneven motor loading and loss of control authority (ACAI) update live.')));
   }
 

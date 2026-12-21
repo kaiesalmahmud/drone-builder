@@ -14,7 +14,12 @@ export function payloadClearance(p, gearHeight) {
   const fix = down+up>0 ? 'Use a shorter payload or taller gear.' :
     mount<0 ? 'Lower the payload by '+down+' mm.' :
     ground<=0 ? 'Raise the payload by '+up+' mm.' : '';
-  return {mount,ground,fix};
+  // Leave a little adjustment room where the available travel permits it.
+  const y=p.offset[1];
+  const low=Math.max(-400,y+up), high=Math.min(100,y-down);
+  const fitY=!fix || low>high ? null :
+    mount<0 ? Math.max(low,high-10) : Math.min(high,low+5);
+  return {mount,ground,fix,fitY};
 }
 
 const ECALC = 'https://ecalc.ch/calcinclude/help/xcoptercalchelp.htm';
@@ -106,7 +111,7 @@ export function runChecks(a, printedReport = []) {
     if (fix) add({
       id:'payloadfit', cat:'Geometry', level:'warn', title:'Payload position',
       value: 'Mount '+mount+' mm · Ground '+ground+' mm',
-      detail:fix+' Adjust Offset Y in Avionics. Negative gaps indicate overlap.' });
+      detail:fix+' Use the height slider in Avionics. Negative gaps indicate overlap.' });
   }
   const hubGap = (wb / 2 - frame.hubDia / 2) - Dmm / 2;
   if (hubGap < 10) add({ id: 'hubclear', cat: 'Geometry', level: hubGap < 0 ? 'fail' : 'warn', title: 'Prop to hub clearance', value: `${hubGap.toFixed(0)} mm`, detail: 'Prop disc reaches the centre plate/avionics.', src: '' });

@@ -92,7 +92,7 @@ ctx.set = (fn, opts = {}) => {
   fn(state.build);
   if (opts.live) {
     const center = document.getElementById('centerPayload');
-    document.getElementById('payloadClearance')?.replaceWith(clearanceView(state.build.payload,ctx.analysis.r.frame.gearHeight));
+    document.getElementById('payloadClearance')?.replaceWith(clearanceView(state.build.payload,ctx.analysis.r.frame.gearHeight,ctx.set));
     if (center) center.disabled = !canCenterPayload(state.build.payload);
   }
   for (const p of state.build.printed) if (p._stlGeometry) stlStore.set(p.uid, p._stlGeometry);

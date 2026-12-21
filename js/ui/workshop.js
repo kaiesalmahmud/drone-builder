@@ -519,7 +519,9 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         const count=guide.plan.links.filter(l=>l.motor).length;
         const group=/^ph/.test(link.id)?[count+' motors','Three phase leads each']:/^escP/.test(link.id)?[count+' speed controllers','Two power leads each']:null;
         if(group)b.append(h('span',{class:'map-group'},group[0],h('span',{class:'ws-meaning'},group[1])));
-        b.append(h('span',{class:'connect-label'},target.key?'Show me where':link.kind==='none'?'Confirm':'Connect'));
+        b.append(h('span',{class:'connect-label'},target.key
+          ? [h('span',{class:'find-port'},'Show me where'),h('span',{class:'zoom-out'},'Full board')]
+          :link.kind==='none'?'Confirm':'Connect'));
       }
       options.set(t,b);
       sockets.append(b);

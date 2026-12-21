@@ -400,3 +400,10 @@
   .workshop:has(.map-area:not([hidden])) .header-side > div {padding:1px 4px}
   .workshop:has(.map-area:not([hidden])) .ws-pane[data-step=wire]>small:first-child {display:none}
 }
+
+.map-area.port-closeup {overflow:clip}
+.port-closeup .map-message {position:relative;background:#101b29;border-radius:6px;padding:5px 9px}
+.zoom-out, .workshop:has(.port-closeup) .find-port {display:none}
+.workshop:has(.port-closeup) .zoom-out {display:inline}
+.workshop:has(.motor-rows) .ws-sockets {display:none}
+.motor-rows button[data-output] {white-space:pre}

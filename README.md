@@ -56,13 +56,13 @@ The parts list counts the controller once. Prices are [SpektreWorks catalog esti
 
 The 3D view and inertia calculations share approximate power board dimensions. Weigh your own parts for an accurate build estimate.
 
-In **Design → Avionics**, try a 300 g payload and drag **Offset Y**. The two readouts show the gap above the payload and its clearance from the ground with the drone resting on its skids. New designs start with 10 mm below the mount. If the load overlaps the mount or touches the ground, follow the suggested adjustment. This check covers vertical clearance only.
+In **Design → Avionics**, try a 300 g payload or type its weight in grams. Drag **Down ↔ Up** (Offset Y in Advanced controls) to adjust height. The two readouts show the gap above the payload and its clearance from the ground with the drone resting on its skids. New designs start with 10 mm below the mount. If the load overlaps the mount or touches the ground, tap the suggested correction to change height while keeping the other two offsets. This check covers vertical clearance only.
 
 ### Connect the Kore board
 
 Open **✦ Practice → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
 
-1. Tap the outlined port. **Show me where** highlights it without making the connection. The first connection is the battery, on the two flat **MAIN PWR** pads.
+1. Tap the outlined port. **Show me where** zooms in without making the connection. Tap the enlarged port or choose **Full board** to zoom out. The first connection is the battery, on the two flat **MAIN PWR** pads.
 2. Choose **Next connection**. For motor signals, tap the corner connector and choose the numbered **MAIN** row in the enlarged side view. A wrong row gives a hint so you can retry.
 3. For connections away from the board, use **Connect** or **Confirm**. The exercise groups repeated power leads and motor phase leads.
 4. Tap a green port to see what’s connected. Each match saves immediately in this browser. Use **Undo** before advancing to retry the current connection.

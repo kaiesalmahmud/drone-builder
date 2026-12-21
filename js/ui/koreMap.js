@@ -30,7 +30,7 @@ export function koreTarget(link){
     const output=Number(key.slice(4));
     const corner=koreCorners.find(c=>c.outputs.includes(output));
     if(corner)return {key,corner,output,name:'Speed controller '+link.motor.n,
-      action:'Tap MAIN '+output+' · '+corner.name,
+      action:corner.name+' · Tap corner → MAIN '+output,
       hint:'Side view · '+(corner.outputs[0]===output?'Top':'Middle')+' row for the speed signal.'};
   }
   const hint={
@@ -75,7 +75,12 @@ export function koreMap({link,completed,onConnect}){
   const message=h('div',{class:'map-message',role:'status'});
   const buttons=[];
   let matched=false;
+  function fullBoard(){
+    face.style.transform='';
+    root.classList.remove('port-closeup');
+  }
   function showRows(port){
+    fullBoard();
     const hint=h('span',{role:'status'},'Choose MAIN '+target.output+' for '+target.name.toLowerCase());
     function back(){face.inert=false;picker.remove();port.focus({preventScroll:true});}
     const picker=h('div',{class:'motor-rows',role:'group','aria-label':'Select a motor signal row',
@@ -116,6 +121,7 @@ export function koreMap({link,completed,onConnect}){
   }
   const root=h('div',{class:'map-area'},face);
   function update(ok){
+    fullBoard();
     face.inert=false;
     root.querySelector('.motor-rows')?.remove();
     matched=ok;
@@ -136,10 +142,19 @@ export function koreMap({link,completed,onConnect}){
     message.textContent=!target?'Tap any port to see what’s connected':ok?'✓ '+result:target.action;
   }
   root.append(message);
+  // Keep the port centered as the board resizes. Restore the overview on Tab.
+  face.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))fullBoard();});
   function locate(){
+    if(root.classList.contains('port-closeup'))return fullBoard();
     const port=root.querySelector('[data-output=\"'+target.output+'\"]') || face.querySelector('.wanted');
     if(!port)return;
     port.focus({preventScroll:true});
+    if(port.classList.contains('wanted')){
+      const scale=Math.min(2.6,Math.max(1.4,48/port.getBoundingClientRect().height));
+      const shift=v=>(50-parseFloat(v))*scale+'%';
+      face.style.transform='translate('+shift(port.style.left)+','+shift(port.style.top)+') scale('+scale+')';
+      root.classList.add('port-closeup');
+    }
     port.animate?.([{backgroundColor:'#ffcc55',boxShadow:'0 0 0 6px #ffce6377'},{}],{duration:1100});
     message.textContent=target.action;
   }

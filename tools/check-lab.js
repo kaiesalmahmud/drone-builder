@@ -44,6 +44,12 @@
    if(q('.wanted')){
      tap('.map-answer');
      check(q('.wanted')&&!q('.connection-question.connected'),'hint bypassed board');
+     check(q('.port-closeup') && q('.wanted').getBoundingClientRect().height>=40,'port not enlarged');
+     if(i===0){
+       tap('.map-answer');
+       check(!q('.port-closeup'),'full board failed');
+       tap('.map-answer');
+     }
    }
    tap(target);
    if(i>=2 && i<=5){
