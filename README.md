@@ -45,13 +45,27 @@ Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the
 
 New builds use **Kore**. This board holds the Cube flight controller and distributes battery power. Under **Design → Power**, you can also choose **ADS-B + PM07**. In that setup the Cube sits on the ADS-B carrier, and a separate **PM07** board distributes power and measures battery voltage and current.
 
+### Check weight, price and clearance
+
+The parts list counts the controller once. Prices are [SpektreWorks catalog estimates in USD](https://spektreworks.com/product-category/autopilots/).
+
+| Power setup | Controller | Power board |
+| --- | --- | --- |
+| Kore | [Cube Orange+ module](https://www.airbot-systems.com/produit/cube-orange-imu-v8/?lang=en) · 33 g · $277.83 | [Kore without Cube](https://docs.spektreworks.com/carrier_board_v1_3_1/) · 79 g · $369.90 |
+| ADS-B + PM07 | Cube and ADS-B carrier set · estimated 75 g · $400 | PM07 · 40.3 g · estimated $44 |
+
+The 3D view and inertia calculations share approximate power board dimensions. Weigh your own parts for an accurate build estimate.
+
+In **Design → Avionics**, try a 300 g payload and drag **Offset Y**. The two readouts show the gap above the payload and its clearance from the ground with the drone resting on its skids. New designs start with 10 mm below the mount. If the load overlaps the mount or touches the ground, follow the suggested adjustment. This check covers vertical clearance only.
+
 ### Connect the Kore board
 
 Open **✦ Practice → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
 
-1. Tap the gold outline or use **Connect**. The first connection is the battery, on the two flat **MAIN PWR** pads.
-2. Choose **Next connection**. At each corner, the side view highlights the row for the current speed controller. The exercise groups repeated power leads and motor phase leads.
-3. Tap a green port to see what’s connected. Each match saves immediately in this browser. Use **Undo** before advancing to retry the current connection.
+1. Tap the outlined port. **Show me where** highlights it without making the connection. The first connection is the battery, on the two flat **MAIN PWR** pads.
+2. Choose **Next connection**. For motor signals, tap the corner connector and choose the numbered **MAIN** row in the enlarged side view. A wrong row gives a hint so you can retry.
+3. For connections away from the board, use **Connect** or **Confirm**. The exercise groups repeated power leads and motor phase leads.
+4. Tap a green port to see what’s connected. Each match saves immediately in this browser. Use **Undo** before advancing to retry the current connection.
 
 **Diagram** lets you practice matching connectors. If you miss one, **Show on board** highlights the location. Open **Reference** to inspect any connection, then choose **Resume wiring** to return to your step. The ADS-B carrier uses the diagram and the separate board explorer.
 

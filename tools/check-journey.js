@@ -85,6 +85,7 @@
     const answer=q('.map-answer');
     check(answer && answer.getBoundingClientRect().bottom<=q('.journey footer').getBoundingClientRect().top+1,'connection below fold');
     tap(q('.kore-map .wanted') || answer);
+    if(q('.motor-rows'))tap('[data-output="'+q('.next-output').textContent+'"]');
     check(q('.connection-question.connected'),'Kore guided connection '+i);
     if(!q('.journey footer .j-continue'))break;
     tap('.journey footer .j-continue');

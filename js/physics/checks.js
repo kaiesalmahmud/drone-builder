@@ -5,6 +5,18 @@ import { tablesFor, findTable } from './propulsion.js';
 import { AVIONICS } from '../data/components.js';
 import { targetsFor } from '../data/purposes.js';
 
+// Vertical gaps in mm. Offset Y moves in 5 mm increments.
+export function payloadClearance(p, gearHeight) {
+  const mount = -70 - p.offset[1] - p.size[1]/2;
+  const ground = gearHeight + p.offset[1] - p.size[1]/2;
+  const down = Math.ceil(-mount/5)*5;
+  const up = (Math.floor(-ground/5)+1)*5;
+  const fix = down+up>0 ? 'Use a shorter payload or taller gear.' :
+    mount<0 ? 'Lower the payload by '+down+' mm.' :
+    ground<=0 ? 'Raise the payload by '+up+' mm.' : '';
+  return {mount,ground,fix};
+}
+
 const ECALC = 'https://ecalc.ch/calcinclude/help/xcoptercalchelp.htm';
 const pct = (x) => `${(x * 100).toFixed(0)}%`;
 
@@ -90,12 +102,11 @@ export function runChecks(a, printedReport = []) {
   add({ id: 'clear', cat: 'Geometry', level: gap >= 0.08 * Dmm ? 'pass' : gap >= 0.02 * Dmm ? 'warn' : 'fail', title: 'Prop tip clearance', value: `${gap.toFixed(0)} mm`,
     detail: `Max prop ≈ sin(180°/${nArms})·${wb} mm = ${limit.toFixed(0)} mm; prop ${Dmm.toFixed(0)} mm. Aim for 5–10% of D. Measure the real wheelbase.`, src: ECALC });
   if (build.payload?.mass_g > 0) {
-    const {offset,size} = build.payload;
-    const ground = frame.gearHeight - size[1]/2 + offset[1];
-    if (ground <= 0 || offset[1]+size[1]/2 > -70) add({
+    const {mount,ground,fix} = payloadClearance(build.payload,frame.gearHeight);
+    if (fix) add({
       id:'payloadfit', cat:'Geometry', level:'warn', title:'Payload position',
-      value: ground <= 0 ? 'At or below skids' : 'Above lower mount',
-      detail:'Check the load from the side. In Avionics, adjust Offset Y to keep the payload below the mount and above the ground.' });
+      value: 'Mount '+mount+' mm · Ground '+ground+' mm',
+      detail:fix+' Adjust Offset Y in Avionics. Negative gaps indicate overlap.' });
   }
   const hubGap = (wb / 2 - frame.hubDia / 2) - Dmm / 2;
   if (hubGap < 10) add({ id: 'hubclear', cat: 'Geometry', level: hubGap < 0 ? 'fail' : 'warn', title: 'Prop to hub clearance', value: `${hubGap.toFixed(0)} mm`, detail: 'Prop disc reaches the centre plate/avionics.', src: '' });

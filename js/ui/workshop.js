@@ -506,7 +506,10 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     }
     for(const t of choices){
       const cue=portCue(t,guide.plan.carrier);
-      const b=button('',()=>choose(t));
+      const b=button('',()=> {
+        if(diagram.onBoard() && target?.key)return diagram.locate();
+        choose(t);
+      });
       b.setAttribute('data-choice',t);
       const inMap=target && t===link.to;
       if(inMap)b.classList.add('map-answer');
@@ -516,7 +519,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         const count=guide.plan.links.filter(l=>l.motor).length;
         const group=/^ph/.test(link.id)?[count+' motors','Three phase leads each']:/^escP/.test(link.id)?[count+' speed controllers','Two power leads each']:null;
         if(group)b.append(h('span',{class:'map-group'},group[0],h('span',{class:'ws-meaning'},group[1])));
-        b.append(h('span',{class:'connect-label'},link.kind==='none'?'Confirm':'Connect'));
+        b.append(h('span',{class:'connect-label'},target.key?'Show me where':link.kind==='none'?'Confirm':'Connect'));
       }
       options.set(t,b);
       sockets.append(b);

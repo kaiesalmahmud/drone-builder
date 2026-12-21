@@ -131,5 +131,5 @@ export function connectionView({plan,link,glyph,completed=[],onConnect,preferDia
   root.append(toolbar,picker,figure);
   if(map)root.append(map.root);
   render();
-  return {root,referenceInfo,onBoard:()=>board,showBoard(){if(map&&!board)switchMode();},question:exercise?.question,target:map?.target,update(ok){matched=ok;if(reference)board=!!map&&!preferDiagram;reference=false;render();}};
+  return {root,referenceInfo,locate:()=>map?.locate(),onBoard:()=>board,showBoard(){if(map&&!board)switchMode();},question:exercise?.question,target:map?.target,update(ok){matched=ok;if(reference)board=!!map&&!preferDiagram;reference=false;render();}};
 }

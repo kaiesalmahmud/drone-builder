@@ -41,11 +41,17 @@
    const bounds=q('.map-answer').getBoundingClientRect();
    check(bounds.bottom<=q('.ws-pane').getBoundingClientRect().bottom+1,'connect below fold '+i);
    if(i>=2 && i<=5)check(q('.selected-row').textContent==='MAIN '+(i-1),'side view mismatch');
-   if(i===2){
-     tap('.wanted .output-pair span:not(.next-output)');
-     check(q('.wanted')&&!q('.connection-question.connected'),'wrong row advanced the exercise');
+   if(q('.wanted')){
+     tap('.map-answer');
+     check(q('.wanted')&&!q('.connection-question.connected'),'hint bypassed board');
    }
    tap(target);
+   if(i>=2 && i<=5){
+     check(q('.wanted')&&q('.motor-rows'),'corner bypassed row selection');
+     tap('.motor-rows button:nth-of-type(2)');
+     check(q('.wanted')&&!q('.connection-question.connected'),'wrong row advanced the exercise');
+     tap('[data-output="'+(i-1)+'"]');
+   }
    check(q('.connection-question.connected')&&!q('.wanted'),'port tap failed '+i);
    if(i===0){
      tap('[data-location="PWR"]');
@@ -216,6 +222,7 @@
  for(let i=0;q('.map-answer')&&i<24;i++){
    if(i>=2 && i<8)check(q('.selected-row').textContent==='MAIN '+(i-1),'hex output missing '+i);
    tap(q('.wanted')||q('.map-answer'));
+   if(q('.motor-rows'))tap('[data-output="'+q('.next-output').textContent+'"]');
    if(i===7){
      tap('[data-location~="MAIN6"]');
      check(q('.map-message').textContent.includes('ESC 6') && q('.map-message').textContent.includes('ESC 1'),'lost shared output');

@@ -1156,3 +1156,10 @@ body.simple .chk {min-height:44px}
 .sample-balance i {position:relative;flex:1;height:10px;border-radius:6px;background:linear-gradient(to right,#364560 41.67%,#388675 41.67% 58.33%,#364560 58.33%)}
 .sample-balance i::after {content:'';position:absolute;top:50%;left:var(--marker);transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid #121a28;border-radius:50%;background:#ffc359}
 .sample-balance.balanced i::after {background:var(--mint)}
+
+#payloadClearance:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;font-size:13px}
+#payloadClearance div {background:#101b29;border-radius:6px;padding:7px;color:#ced9e8}
+#payloadClearance strong {display:block;margin-top:3px;color:#80e5bf}
+#payloadClearance .close strong {color:#ffcf76}
+#payloadClearance .overlap strong {color:#ff9999}
+#payloadClearance span {grid-column:1/-1;color:#ffd790}

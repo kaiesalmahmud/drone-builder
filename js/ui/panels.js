@@ -77,6 +77,16 @@ export const LEFT_TABS = [
   { id: 'avionics', label: 'Avionics', icon: '◎' }, { id: 'printed', label: 'Printed', icon: '⬡' }, { id: 'env', label: 'Air', icon: '☁' },
 ];
 
+import { payloadClearance } from '../physics/checks.js';
+
+export function clearanceView(p,gearHeight) {
+  const {mount,ground,fix}=payloadClearance(p,gearHeight);
+  const gap=(label,n)=>h('div',{class:n<0?'overlap':n<10?'close':'clear'},label,
+    h('strong',{},n<0?Math.abs(n)+' mm overlap':n===0?'0 mm · touching':n+' mm gap'));
+  return h('div',{id:'payloadClearance',hidden:!p.mass_g},
+    gap('↑ Mount',mount),gap('↓ Ground',ground),fix && h('span',{},fix));
+}
+
 export function canCenterPayload(p) {
   return !!p.mass_g && !!(p.offset[0] || p.offset[2]);
 }
@@ -216,6 +226,7 @@ export function renderLeft(ctx, tab) {
         h('button',{id:'centerPayload',disabled:!canCenterPayload(p),onclick:()=>set(B=>{ B.payload.offset[0]=B.payload.offset[2]=0; })},'Center payload')),
       field('Offset X (right)', range(p.offset[0], { min: -300, max: 300, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[0] = v; }, { live: true }), () => set(() => {}))),
       field('Offset Y (up)', range(p.offset[1], { min: -400, max: 100, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[1] = v; }, { live: true }), () => set(() => {}))),
+      clearanceView(p,ctx.analysis.r.frame.gearHeight),
       field('Offset Z (aft)', range(p.offset[2], { min: -400, max: 400, step: 5, fmt: (v) => `${v} mm` }, (v) => set((B) => { B.payload.offset[2] = v; }, { live: true }), () => set(() => {}))),
       h('div', { class: 'note' }, 'Move the payload off-centre to see the CG shift, uneven motor loading and loss of control authority (ACAI) update live.')));
   }

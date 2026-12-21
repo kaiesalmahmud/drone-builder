@@ -21,7 +21,7 @@ import { GUIDE, LESSONS, CHECK_HELP } from './learn/content.js';
 import { buildDroneModel } from './geometry/droneModel.js';
 import { mats } from './geometry/materials.js';
 import { Stage } from './scene.js';
-import { canCenterPayload, balanceText, renderLeft, LEFT_TABS, h, presetOptions, autoAdapter, select, field, range } from './ui/panels.js';
+import { clearanceView, canCenterPayload, balanceText, renderLeft, LEFT_TABS, h, presetOptions, autoAdapter, select, field, range } from './ui/panels.js';
 import { bomCSV, arduParams, buildJSON, reportHTML, download } from './export.js';
 import { FlightSim, quat } from './sim/flight.js';
 import { PilotInput } from './input.js';
@@ -92,6 +92,7 @@ ctx.set = (fn, opts = {}) => {
   fn(state.build);
   if (opts.live) {
     const center = document.getElementById('centerPayload');
+    document.getElementById('payloadClearance')?.replaceWith(clearanceView(state.build.payload,ctx.analysis.r.frame.gearHeight));
     if (center) center.disabled = !canCenterPayload(state.build.payload);
   }
   for (const p of state.build.printed) if (p._stlGeometry) stlStore.set(p.uid, p._stlGeometry);

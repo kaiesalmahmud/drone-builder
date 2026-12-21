@@ -316,6 +316,12 @@
 .connection-bar {gap:6px}
 .connection-bar span {margin-right:auto}
 .connection-view:has(.map-area:not([hidden])) {padding:8px 12px 4px}
+.map-area {position:relative}
+.motor-rows {position:absolute;inset:0;z-index:4;background:#080f19ee;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:5px;overflow:auto;font-size:14px;text-align:center}
+.motor-rows [role=status] {color:#ffda91}
+.motor-rows button {min-height:44px;width:min(92%,265px);font-size:15px}
+.motor-rows [data-output] {display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#1a3047;border-color:#557597}
+.motor-rows button:focus-visible {outline:2px solid white}
 .map-area:not([hidden]) {display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;min-height:0;flex:1;justify-items:center;align-items:center;container-type:size}
 .kore-map {width:min(100%,calc((100cqh - 46px)*.8867),550px)}
 .kore-map button.port {color:#d2def0;background:transparent;border-color:transparent;padding:0;display:block;font-size:clamp(10px,3.38cqw,16px);line-height:1;text-shadow:0 1px 2px #000}
@@ -385,7 +391,9 @@
   .kore-map {width:min(100%,calc((100cqh - 32px)*.8867))}
 }
 
-@media(max-height:660px) and (max-width:600px) {
+@media(max-height:740px) and (max-width:600px) {
+  .workshop:has(.map-area:not([hidden])) .wire-heading {margin-bottom:0}
+  .workshop:has(.map-area:not([hidden])) .ws-sockets .map-answer {padding:5px 8px;gap:6px}
   .workshop:has(.map-area:not([hidden])) .ws-pane {padding:6px 12px 10px}
   .workshop:has(.map-area:not([hidden])) .location-tip {margin:5px 0;gap:8px}
   .workshop:has(.map-area:not([hidden])) .location-tip strong {font-size:14px}

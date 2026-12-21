@@ -102,7 +102,7 @@ export function massItems(build, r, rotors, printedItems = []) {
   r.mounts.battery = [0,batY,0];
   add(`Battery ${pack.S}S ${Math.round(pack.capAh * 1000)} mAh`, 'battery', mBat, r.mounts.battery, shapes.box(mBat, bw, bh, bl));
 
-  if (pdb) add(pdb.name, 'avionics', pdb.mass_g / 1000, r.mounts.pdb, shapes.box(pdb.mass_g / 1000, 0.07, 0.012, 0.05));
+  if (pdb) add(pdb.name, 'avionics', pdb.mass_g / 1000, r.mounts.pdb, shapes.box(pdb.mass_g / 1000, ...pdb.size.map(mm=>mm*MM)));
   for (const [id, on] of Object.entries(build.avionics || {})) {
     if (!on) continue;
     const a = avionicsFor(build,id); if (!a) continue;

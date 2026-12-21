@@ -75,17 +75,32 @@ export function koreMap({link,completed,onConnect}){
   const message=h('div',{class:'map-message',role:'status'});
   const buttons=[];
   let matched=false;
+  function showRows(port){
+    const hint=h('span',{role:'status'},'Choose MAIN '+target.output+' for '+target.name.toLowerCase());
+    function back(){face.inert=false;picker.remove();port.focus({preventScroll:true});}
+    const picker=h('div',{class:'motor-rows',role:'group','aria-label':'Select a motor signal row',
+      onkeydown:e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();back();}}},
+      h('strong',{},target.corner.name+' · Side view'),hint,
+      ...target.corner.outputs.map((n,i)=>h('button',{'data-output':n,onclick:()=>{
+        if(n!==target.output){
+          hint.textContent='Try the '+(i?'top':'middle')+' row for MAIN '+target.output+'.';
+          return;
+        }
+        picker.remove();
+        onConnect();
+      }},h('span',{},i?'Middle':'Top'),'● ● ●   MAIN '+n)),
+      h('button',{onclick:back},'Back to board'));
+    face.inert=true;
+    root.append(picker);
+    picker.querySelector('button').focus({preventScroll:true});
+  }
   function add(keys,label,job,point){
     const active=keys.includes(target?.key);
     const numbers=keys.length>1?keys.map(k=>h('span',{},k.slice(4))):null;
     const b=h('button',{class:'port','data-location':keys.join(' '),'aria-label':label+' · '+job,
-      onclick:event=>{
-        const other=numbers?.findIndex(n=>event?.target===n);
-        if(active && !matched && other>=0 && keys[other]!==target.key){
-          message.replaceChildren(h('span',{},'Same corner, different row.'),h('strong',{},target.action));
-          return;
-        }
-        if(active && !matched){onConnect();return;}
+      onclick:()=>{
+        if(active && !matched && numbers && !root.querySelector('.motor-rows'))return showRows(b);
+        if(active && !matched && !numbers){onConnect();return;}
         const devices=keys.flatMap(key=>attached.get(key)||[]);
         if(active && matched)devices.push(device(link));
         const detail=devices.length?(numbers?'':label+' · ')+devices.join(' · '):label+' · '+job;
@@ -101,6 +116,8 @@ export function koreMap({link,completed,onConnect}){
   }
   const root=h('div',{class:'map-area'},face);
   function update(ok){
+    face.inert=false;
+    root.querySelector('.motor-rows')?.remove();
     matched=ok;
     for(const {b,keys,active,numbers} of buttons){
       const connected=k=>attached.has(k) || (k===target?.key && ok);
@@ -119,5 +136,12 @@ export function koreMap({link,completed,onConnect}){
     message.textContent=!target?'Tap any port to see what’s connected':ok?'✓ '+result:target.action;
   }
   root.append(message);
-  return {root,update,target};
+  function locate(){
+    const port=root.querySelector('[data-output=\"'+target.output+'\"]') || face.querySelector('.wanted');
+    if(!port)return;
+    port.focus({preventScroll:true});
+    port.animate?.([{backgroundColor:'#ffcc55',boxShadow:'0 0 0 6px #ffce6377'},{}],{duration:1100});
+    message.textContent=target.action;
+  }
+  return {root,update,target,locate};
 }

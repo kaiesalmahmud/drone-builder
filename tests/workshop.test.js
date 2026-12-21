@@ -213,10 +213,12 @@ const rounds = wiringRounds(res.wiring.links);
 for(const [index,{link,choices}] of rounds.entries()) {
   assert.ok(choices.includes(link.to));
   if (!index) {
+    click('Diagram');
     click(choices.find(t=>t!==link.to));
     assert.match(body.textContent,/No connection/);
     click('Show on board');
     assert.ok(body.all().some(e=>e['aria-current']==='step'));
+    click('Diagram');
     click(link.to);
     click('Undo');
     click(link.to);

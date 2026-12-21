@@ -73,16 +73,18 @@
     el.value=value;el.dispatchEvent(new Event('input'));
     const p=state.build.payload;
     check(q('#centerPayload').disabled===(!p.mass_g || (!p.offset[0] && !p.offset[2])),'stale center button during drag');
+    if(i===2)check(q('#payloadClearance').textContent.includes(value===-115?'Lower the payload by 5 mm':'10 mm gap'),'stale payload clearance');
     el.dispatchEvent(new Event('change'));
   };
   check(q('#centerPayload').disabled,'center without a payload');
   tap('#samplePayload');await wait();
   check(state.build.payload.mass_g===300 && ctx.getModel().anchors.payload[1]<0 && ctx.getModel().anchors.battery[1]>0,'payload or pack on wrong deck');
+  slide(2,-115);slide(2,-130);
   slide(0,0);slide(0,300); slide(1,150); slide(1,0); slide(1,150);await wait();
   check(ctx.getModel().cg.visible && state.build.payload.offset[0]===150,'missing balance');
   tap('#centerPayload');await wait();
   check(q('#centerPayload').disabled,'already centered');
-  check(state.build.payload.offset.join()==='0,-120,0','center changed height');
+  check(state.build.payload.offset.join()==='0,-130,0','center changed height');
   choose('small');
   tap('[data-mode=learn]');await wait();
   const lessons=q('.course-head select');lessons.value='1';lessons.dispatchEvent(new Event('change'));await wait();
@@ -91,7 +93,10 @@
   answer.focus();answer.scrollIntoView({block:'center',behavior:'instant'});
   const top=panel.scrollTop;
   tap(answer);await wait();
-  check(document.activeElement===q('.quiz-o button') && Math.abs(panel.scrollTop-top)<3,'lesson position lost '+top+' '+panel.scrollTop);
+  // The quiz scrolls just enough to reveal feedback, with 8 px of padding.
+  const bottom=q('.quiz-fb').getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom;
+  const moved=panel.scrollTop-top;
+  check(document.activeElement===answer && bottom<=1 && (Math.abs(moved)<3 || (moved>0 && bottom>=-9 && answer.getBoundingClientRect().top>=panel.getBoundingClientRect().top)),'lesson position lost '+top+' '+panel.scrollTop);
   tap('.assistant-link');await wait();
   tap('#guided .x');await wait();
   check(state.mode==='learn' && q('.assistant-link') && q('.quiz-o .wrong'),'lesson return');

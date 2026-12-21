@@ -96,14 +96,14 @@ function boxPart(size, mat, info, rounded = 0.003) {
   return tag(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(rounded, w / 3, h / 3, d / 3)), mat), info);
 }
 
-function avionicsMesh(id, info, kore) {
-  const M = mats(); const a = AVIONICS[id];
+function avionicsMesh(a, info, kore) {
+  const M = mats(), id = a.id;
   const g = new THREE.Group();
   const [w, h, d] = a.size.map((v) => v * MM);
   switch (id) {
     case 'cube': {
       if (kore) {
-        g.add(new THREE.Mesh(new RoundedBoxGeometry(.038,.024,.038,3,.004),M.orange));
+        g.add(new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,.004),M.orange));
         break;
       }
       const carrier = new THREE.Mesh(new RoundedBoxGeometry(w, 0.017, d, 2, 0.003), M.blackPlastic); carrier.position.y = -h / 2 + 0.0085; g.add(carrier);
@@ -302,14 +302,14 @@ export function buildDroneModel(a, printedMeshes = []) {
   // avionics
   for (const [id, on] of Object.entries(build.avionics || {})) {
     if (!on) continue; const av = avionicsFor(build,id); if (!av) continue;
-    const o = avionicsMesh(id, { slot: id, title: av.name, mass: av.mass_g, conf: av.conf, src: av.src, notes: av.notes }, build.pdb==='kore');
+    const o = avionicsMesh(av, { slot: id, title: av.name, mass: av.mass_g, conf: av.conf, src: av.src, notes: av.notes }, build.pdb==='kore');
     o.position.fromArray(mounts.avionics[id]);
     const lift = {gpsmast:.38, here4:.46, cube:.18, rail:-.18}[id];
     addPart(o, lift ? new THREE.Vector3(0,lift,0) : o.position.clone().normalize().multiplyScalar(.19));
   }
   if (r.pdb) {
     const kore = build.pdb==='kore';
-    const o = boxPart(kore?[88,12,100]:[70,12,50], kore?M.blackPlastic:M.pcbGreen, { slot: 'pdb', title: r.pdb.name, mass: r.pdb.mass_g, conf: r.pdb.conf, src: r.pdb.src, notes: r.pdb.notes });
+    const o = boxPart(r.pdb.size, kore?M.blackPlastic:M.pcbGreen, { slot: 'pdb', title: r.pdb.name, mass: r.pdb.mass_g, conf: r.pdb.conf, src: r.pdb.src, notes: r.pdb.notes });
     if (kore) {
       for (let row=0;row<2;row++) for(let i=0;i<4;i++){
         const port = new THREE.Mesh(new THREE.BoxGeometry(.012,.006,.008),M.socket);

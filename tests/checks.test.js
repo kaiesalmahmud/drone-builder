@@ -4,7 +4,7 @@
 // full-throttle currents through the Kore carrier.
 import fs from 'node:fs';
 import { setTables } from '../js/physics/propulsion.js';
-import { PRESETS, defaultBuild, PROPS, MOTORS } from '../js/data/components.js';
+import { avionicsFor, PRESETS, defaultBuild, PROPS, MOTORS } from '../js/data/components.js';
 import { fullAnalysis } from '../js/pipeline.js';
 setTables(JSON.parse(fs.readFileSync(new URL('../js/data/kde_tables.json', import.meta.url))));
 
@@ -55,6 +55,22 @@ const quad = () => defaultBuild('quad');
 // 6. monotonic physics: more payload → heavier, less flight time, higher hover throttle
 { const a0 = run(quad()).a, b = quad(); b.payload.mass_g = 1500; const a1 = run(b).a;
   ok(a1.mp.mass > a0.mp.mass && a1.endurance.time_s < a0.endurance.time_s && a1.hover.throttleMax > a0.hover.throttleMax, 'adding payload raises weight and hover throttle, lowers flight time'); }
+
+{
+  const b=defaultBuild('small');
+  b.payload.mass_g=300;
+  const fit=()=>run(b).checks.find(c=>c.id==='payloadfit');
+  ok(!fit() && b.payload.offset[1]===-130,'new payload leaves 10 mm below mount');
+  b.payload.offset[1]=-115;
+  ok(fit()?.detail.includes('Lower the payload by 5 mm'),'mount interference correction');
+  b.payload.offset[1]=-210;
+  ok(fit()?.detail.includes('Raise the payload by 5 mm'),'ground contact correction');
+  const board=run(b).a.r.pdb;
+  ok(board.mass_g===79 && board.size.join()==='88,12,100','Kore mechanical model');
+  const module=avionicsFor(b,'cube');
+  b.pdb='pm07';
+  ok(module.mass_g===33 && module.price===277.83 && avionicsFor(b,'cube').price===400,'module and bundle priced separately');
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
