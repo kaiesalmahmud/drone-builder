@@ -46,8 +46,14 @@ button { font: inherit; color: inherit; }
 .slider { display: grid; grid-template-columns: auto 1fr 4.2em; gap: 12px; align-items: center; font-weight: 600; } .slider input { width: 100%; height: 40px; accent-color: var(--power); margin: 0; touch-action: pan-y; } .slider output { text-align: right; font-variant-numeric: tabular-nums; }
 .clue { margin: 0; font: 600 1.35rem/1.3 var(--head); } .pad4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+/* a design opened in the workbench is standing in for the learner's own */
+.aside-bar { display: flex; align-items: center; gap: 8px 10px; padding: 5px 22px; background: var(--signal-bg); border-bottom: 1px solid var(--signal-line); font-size: .95rem; line-height: 1.35; } .aside-bar span { margin-right: auto; }
+.aside-bar button, .aside-bar a { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border: 1.5px solid var(--signal-line); border-radius: 6px; background: var(--paper); color: var(--ink); font-weight: 600; text-decoration: none; cursor: pointer; } .aside-bar button:hover, .aside-bar a:hover { border-color: var(--signal); }
+@media (min-width: 901px) { .aside-bar { height: 48px; } .aside-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #app:has(.aside-bar) { --bar: 48px; } }
+@media (max-width: 900px) { .aside-bar { flex-wrap: wrap; padding: 10px 16px; } .aside-bar span { flex-basis: 100%; } .aside-bar button, .aside-bar a { min-height: 44px; } }
+
 /* lesson: stage left, words right */
-.lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 34%); height: calc(100dvh - var(--top)); }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 34%); height: calc(100dvh - var(--top) - var(--bar, 0px)); }
 .stage { position: relative; background: var(--sky); overflow: hidden; min-width: 0; }
 .stage.flat { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; padding: 28px; overflow: auto; }
 .panel { overflow: auto; padding: 26px 28px 0; display: flex; flex-direction: column; gap: 15px; } .panel > * { flex: none; }

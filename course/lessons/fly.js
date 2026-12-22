@@ -88,9 +88,9 @@ function Balance() {
   const { finish, done } = useLesson();
   const [fc, setFc] = useState(false), [run, setRun] = useState('ready'), [best, setBest] = useState(0), [pokes, setPokes] = useState(0);
   const s = useRef({ th: 0, w: 0, u: 0, t: 0, gust: 0 }), [, draw] = useState(0), hold = useRef(0), log = useRef([]);
-  const start = () => { s.current = { th: 0.02, w: 0, u: 0, t: 0, gust: 0 }; log.current = []; setRun('go'); };
+  const start = () => { s.current = { th: 0.02, w: 0, u: 0, t: 0, gust: 0 }; log.current = []; hold.current = 0; setRun('go'); }; // the button held when it fell is gone from the page and never reports its release
   useEffect(() => {
-    const dn = (e) => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d && !e.target.matches('input')) { hold.current = d; e.preventDefault(); } };
+    const dn = (e) => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d && !e.target.matches('input')) { if (!e.repeat) hold.current = d; e.preventDefault(); } };
     const up = (e) => { if (e.key.startsWith('Arrow')) hold.current = 0; };
     addEventListener('keydown', dn); addEventListener('keyup', up); return () => { removeEventListener('keydown', dn); removeEventListener('keyup', up); };
   }, []);

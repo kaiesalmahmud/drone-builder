@@ -39,7 +39,7 @@ import { PropWash, MotorSound, attachHeat, setHeat, HeatModel } from './fx.js';
 import { buildCourse, styleCourse, drillBar, showDrillResult, closeDrillResult, drillMenu } from './ui/drills.js';
 import { openWorkshop } from './ui/workshop.js';
 import { loadTables } from './data/starter.js';
-import { courseProgress } from './ui/header.js';
+import { courseProgress, siteMenu } from './ui/header.js';
 
 const $ = (s) => document.querySelector(s);
 const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1013,7 +1013,9 @@ async function boot() {
   $('#actSimple').onclick = () => setSimple(!state.simple);
   recompute(); ctx.baseline = null;
   if (go0) followRoute(go0); else setMode('build');
-  courseProgress();
+  courseProgress(); siteMenu();
+  // lessons finished in another tab, or before coming back with the Back button
+  for (const ev of ['pageshow', 'storage']) window.addEventListener(ev, courseProgress);
   $('#loading').remove();
   if (sharedOpen) { toast(`Opened ${state.build.name || 'untitled'}`); saveLocal(); }
   sharedBanner();

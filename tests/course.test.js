@@ -1,6 +1,7 @@
 // The course: starter data, the checks behind each choice, wiring answers and lesson structure. Run: node tests/course.test.js
 import fs from 'node:fs';
-import { defaultBuild, PRESETS } from '../js/data/components.js';
+import { defaultBuild, PRESETS, FRAMES } from '../js/data/components.js';
+import { FIX_FOR_CHECK, LESSON_FOR_CHECK } from '../js/links.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -8,10 +9,10 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
 // the lesson modules expect a page around them
 globalThis.document ||= { createElement: () => ({ style: {} }) };
-const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 const { loadTables, SETS, BOARDS } = await import('../course/data.js');
 loadTables(JSON.parse(read('js/data/kde_tables.json')));
-const { evaluate, withFrame, withPart, hasRemoteId, options, JOBS, issues, batterySweep } = await import('../course/model.js');
+const { evaluate, withFrame, withPart, hasRemoteId, options, JOBS, issues, PLAIN, batterySweep } = await import('../course/model.js');
 const { wiring, whyNot } = await import('../course/wires.js');
 const { CHAPTERS, LESSONS } = await import('../course/chapters.js');
 const { WORDS } = await import('../course/words.js');
@@ -101,5 +102,37 @@ for (const f of Object.keys(SETS)) {
 store['ldb.build.v1'] = JSON.stringify(defaultBuild('octo'));
 saved.set({ build: SETS.zd550() });
 ok(JSON.parse(store['ldb.build.v1']).frameId === 'zd550' && JSON.parse(store['ldb.build.mine']).frameId === 'd130x8', 'changing the drone in a lesson updates the workbench and sets an untaught design aside');
+ok(!saved.aside(), 'a design the lessons set aside themselves raises no notice in the lessons');
+
+// an example or shared link opened in the workbench: the lessons say so and give the learner's own drone back
+{
+  const mine = { ...SETS.zd550(), name: 'Mine' }, visit = { ...SETS.tarotx4(), name: 'Visit' };
+  const open = async (own, shown) => { // what the workbench leaves in storage, read by a freshly loaded lessons page
+    store['ldb.build.mine'] = JSON.stringify(own); store['ldb.build.v1'] = JSON.stringify(shown);
+    store['ldb.course.v1'] = JSON.stringify({ done: ['lift'], job: 'learn', synced: true, build: SETS.x500() });
+    return (await import('../course/ui.js?' + Math.random())).store;
+  };
+  let s = await open(mine, visit);
+  ok(s.get().build.name === 'Visit' && s.aside()?.fits, 'lessons that show an opened design say so');
+  s.takeBack();
+  ok(s.get().build.name === 'Mine' && JSON.parse(store['ldb.build.v1']).name === 'Mine' && !store['ldb.build.mine'] && !s.aside() && s.get().done.includes('lift'), 'taking your own drone back restores it on both pages and keeps your progress');
+  s = await open(mine, visit); s.keepThis();
+  ok(s.get().build.name === 'Visit' && !s.aside() && !store['ldb.build.mine'], 'keeping the opened design makes it yours');
+  s = await open(defaultBuild('octo'), visit);
+  ok(s.aside() && !s.aside().fits, 'an own design the lessons cannot show is offered back in Design');
+  s.reset(); ok(!s.aside() && store['ldb.build.mine'], 'starting over ends the notice without deleting the design set aside');
+  s = await open(mine, defaultBuild('octo'));
+  ok(s.get().build.name === 'Mine' && !s.aside(), 'an opened design the lessons cannot show leaves them on your own drone');
+  s.set({ build: withPart(s.get().build, 'board', 'pm07') }); ok(JSON.parse(store['ldb.build.v1']).pdb === 'pm07' && !store['ldb.build.mine'], 'and a change there carries on with it');
+}
+// every problem the review page can name has a way to fix it
+ok(Object.keys(PLAIN).every((id) => FIX_FOR_CHECK[id]), `review: every problem links to its fix ${Object.keys(PLAIN).filter((id) => !FIX_FOR_CHECK[id])}`);
+ok(Object.keys(PLAIN).every((id) => LESSON_FOR_CHECK[id]), `workbench: every such check links to its lesson ${Object.keys(PLAIN).filter((id) => !LESSON_FOR_CHECK[id])}`);
+ok(Object.values(FIX_FOR_CHECK).every((to) => to === 'workbench.html#design/avionics' || LESSONS.some((l) => to === '#/' + l.id)), 'and every fix link exists');
+{ // the cell limit of the frame counts like that of the motor
+  const b = SETS.x500(); Object.assign(b, { motorId: 'KDE2814XF-515', escId: 'KDEXF-UAS35' }); b.battery.cells = 6;
+  const volt = evaluate(b).checks.find((c) => c.id === 'volt');
+  ok(FRAMES.x500.maxCells === 4 && volt.level === 'fail' && /Frame/.test(volt.detail) && !/Motor|ESC/.test(volt.detail), 'a battery over the frame’s own limit fails the voltage check');
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
