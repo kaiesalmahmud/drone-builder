@@ -1,21 +1,38 @@
 # Drone Builder
 
-**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [Your first build](#your-first-build) · [Inside the frame](#inside-the-frame) · [Wiring and setup](#practice-wiring-and-setup) · [Compare boards](#recognize-the-carrier-boards) · [13 interactive lessons](#13-interactive-lessons) · [Full guide](docs/guide.md)
+**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [The course](#the-course) · [Your build plan](#your-build-plan) · [The workbench](#the-workbench) · [How it is built](#how-it-is-built) · [Full guide](docs/guide.md)
 
-Build a drone in 3D, wire it up and try your first simulated flight. Drone Builder runs in a browser on your phone, tablet or computer. You can start without an account, installation or hardware.
+Learn to build and fly a drone, starting from zero. You choose the parts, wire them, test them and take off in a simulator. Then you print a plan for the real build. It runs in a browser on your phone, tablet or computer. There is no account and nothing to install.
 
-[![Tarot X6 hexacopter in Drone Builder with the battery strapped on top, electronics between two frame plates and a payload suspended between the skids.](assets/frame-x6.png)](https://kaiesalmahmud.github.io/drone-builder/)
+[![The course home page: a 3D drone next to a button that starts the first lesson.](assets/course-home.jpg)](https://kaiesalmahmud.github.io/drone-builder/)
 
-## Your first build
+## The course
 
-Open [Drone Builder](https://kaiesalmahmud.github.io/drone-builder/) and choose **Start with the basics**. You’ll follow the same practice quadcopter from its first parts to a simulated landing.
+Seven chapters follow the order you would work in. Every lesson asks you to do something, and wrong answers explain themselves. You can skip any lesson and come back.
 
-1. **Basics** — Rotate the drone, tap a part to learn its job and adjust the throttle until the drone hovers.
-2. **Practice** — Choose **Start building**. Drag each part to the glowing target or tap to fit it, then match the wires to their sockets.
-3. **Setup** — Move the virtual radio sticks and flip the switches. Watch the channel bars respond in the simulated Mission Planner, then practice sensor calibration and bench checks.
-4. **Fly** — Follow the on-screen prompts to take off, hover and land.
+| Chapter | What you do |
+| --- | --- |
+| 1. How drones fly | Find the hover point, steer by motor speed, and try to balance a drone by hand |
+| 2. Meet the parts | Take a drone apart and follow the power and the signals through it |
+| 3. Choose your parts | Design your own drone: job, frame, propeller, motor, battery, speed controllers, electronics |
+| 4. Put it together | Learn the safety tools, assemble in the right order, and spot bad work |
+| 5. Connect it | Match every power and signal cable to its socket, and number the motors |
+| 6. Test it | First power-up, sensor calibration, radio and failsafe, and a motor test with two hidden faults |
+| 7. Fly it | Go or no go, propellers on, then hover and fly your own design in the simulator |
 
-Return to the start screen in the same browser to pick up where you left off. Choose **Explore independently** to jump straight to a tool.
+![A wiring exercise with one cable connected and one wrong choice explained.](assets/course-wiring.jpg)
+
+The starter drone is the [Holybro X500 V2](https://holybro.com/products/x500-v2-kits), a 50 cm teaching kit, for about $1,025 in parts. The course predicts about 18 minutes of hover on a full battery, which matches Holybro's own figure. Three larger frames use the KDE Direct parts from the workbench.
+
+## Your build plan
+
+**My build plan** turns your design into a parts list with prices, a tool list, a wiring table, the motor order and a checklist from first screw to first flight. Your ticks are saved in the browser, and the page prints cleanly. Prices marked ~ are estimates.
+
+# The workbench
+
+The [workbench](https://kaiesalmahmud.github.io/drone-builder/workbench.html) is the full design tool, for people who already know the basics. It has the whole parts catalogue, sizing tools, wiring sheets, missions and the open flight simulator. Links to shared designs open here.
+
+[![Tarot X6 hexacopter in Drone Builder with the battery strapped on top, electronics between two frame plates and a payload suspended between the skids.](assets/frame-x6.png)](https://kaiesalmahmud.github.io/drone-builder/workbench.html)
 
 ## Inside the frame
 
@@ -144,6 +161,16 @@ For a backup that includes imported 3D models, use **File → Save build (.json)
 > [!IMPORTANT]
 > The workshop and flight simulator are for practice. The virtual radio cannot configure or calibrate real hardware. Flight times and suggested settings are estimates. Check the documentation for your exact parts and firmware, and remove the propellers before bench testing.
 
+## How it is built
+
+Two static pages share one engine, and there is no build step. GitHub Pages serves the repository as it is.
+
+- `index.html` and `course/` are the course, written with [Preact](https://preactjs.com) and [htm](https://github.com/developit/htm).
+- `workbench.html` and `js/` are the workbench, plus the physics, 3D models and flight simulator that both pages use.
+- `vendor/` holds the libraries and fonts, so the site loads nothing from other servers.
+
+Run `node tools/serve.mjs` to preview and `npm test` to run the tests. To add a lesson, add an entry to a file in `course/lessons/`. After adding a module, run `node tools/site.mjs`.
+
 ## Feedback and contributions
 
 [Report a problem or suggest an improvement](https://github.com/kaiesalmahmud/drone-builder/issues/new/choose). For a display or controls issue, include your device, browser and the step where it happened. To correct a part specification, include the manufacturer’s datasheet.
@@ -154,4 +181,4 @@ Developers can [run the app locally](docs/guide.md#run-locally), [run the tests]
 
 ## License
 
-[MIT](LICENSE) covers the code. [CC BY 4.0](LICENSE-DATA.md) covers the component data, missions, lessons, community files and documentation. Manufacturer specifications and KDE Direct test measurements are excluded from both licenses. The bundled three.js library is © its authors and distributed under MIT.
+[MIT](LICENSE) covers the code. [CC BY 4.0](LICENSE-DATA.md) covers the component data, missions, lessons, community files and documentation. Manufacturer specifications and KDE Direct test measurements are excluded from both licenses. The bundled three.js, Preact (MIT) and htm (Apache 2.0) libraries and the Barlow font (OFL 1.1) are © their authors, with their licenses in `vendor/`.

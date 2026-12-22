@@ -2,9 +2,11 @@
 
 [Open the app](https://kaiesalmahmud.github.io/drone-builder/) · [Back to the overview](../README.md) · [Run locally](#run-locally) · [Tests](#tests)
 
+New to drones? Take [the course](https://kaiesalmahmud.github.io/drone-builder/). This page covers the [workbench](https://kaiesalmahmud.github.io/drone-builder/workbench.html), the full design tool.
+
 ## Try the workshop
 
-Choose **Start with the basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore independently → Practice** or choose **Practice** above the 3D view.
+Under **Explore independently**, choose **Drone basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore independently → Practice** or choose **Practice** above the 3D view.
 
 **Motion** opens animated samples. Follow the numbered paths for power and control signals. In Airflow, blue dots show moving air and green arrows show lift. Try a turn, pause, step or drag the timeline. Use **Outline** for an engineering drawing and **Top**, **Side** or **3/4** to change the camera. These are teaching illustrations. Use the **Simulator** to practice flying your design.
 
@@ -122,7 +124,7 @@ cd drone-builder
 node tools/serve.mjs
 ```
 
-Open [Drone Builder](http://127.0.0.1:8766/) or [start with a small quadcopter](http://127.0.0.1:8766/#small). Keep the terminal open while using the app. You can also use any static server, such as `python3 -m http.server 8765`, and visit the port it serves.
+Open [Drone Builder](http://127.0.0.1:8766/) or [the workbench with a small quadcopter](http://127.0.0.1:8766/workbench.html#small). Keep the terminal open while using the app. You can also use any static server, such as `python3 -m http.server 8765`, and visit the port it serves.
 
 The [responsive preview](http://127.0.0.1:8766/tools/preview.html#phone) switches between two phone sizes, landscape, tablet and laptop without restarting your lesson. It shares progress with the main preview in the same browser. These presets resize the page only. Test touch gestures on a physical device.
 
@@ -156,6 +158,9 @@ To regenerate the KDE data from KDE Direct's published sweeps: `python3 tools/kd
 ## Layout
 
 ```
+index.html      the course: course/app.js (pages), course/lessons/ (one file per chapter), course/model.js (choices and checks),
+                course/data.js (starter drone), course/wires.js (which plug goes where), course/flight.js (practice flights)
+workbench.html  the workbench: js/main.js, and the engine below, which both pages share
 js/data/        components.js (spec database), kde_tables.json (48 KDE sweeps)
 js/physics/     propulsion, battery, massprops, vehicle, analysis, acai, checks, math
 js/geometry/    droneModel (procedural 3D), printed (templates, mass, checks, 3MF), materials
@@ -178,7 +183,7 @@ js/             main.js (app), scene.js (three.js stage), input.js, export.js
 ## Maintaining a deployment
 
 1. Serve the folder as static files; any subpath works (e.g. GitHub Pages project site → `yourdomain/drone-builder/`).
-2. In `index.html`, uncomment `og:image` and `og:url` and set them to absolute URLs on your site.
+2. In `workbench.html`, uncomment `og:image` and `og:url` and set them to absolute URLs on your site.
 3. `repo` in `js/config.js` is set to this repository's URL (change it if you fork). It turns on gallery submissions and "wrong?" links on part cards. Both go to prefilled issues using the forms in `.github/ISSUE_TEMPLATE/`.
 4. After adding or removing modules or editing the importmap, run `node tools/site.mjs`. It regenerates the modulepreload list and `_headers` (a strict CSP for Cloudflare Pages or Netlify; GitHub Pages ignores it). `node tools/serve.mjs` previews the site with those production headers on port 8766.
 5. Each month, add a challenge to `community/challenges.json` and run `node tools/mission_refs.mjs <its id>`. To add a gallery design, copy the share code from a submission issue into `community/gallery.json`.

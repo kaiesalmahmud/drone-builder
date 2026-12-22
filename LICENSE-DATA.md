@@ -12,4 +12,4 @@ You may share and adapt them for any purpose if you give credit, link to the lic
 
 **Third-party data.** Manufacturer specifications and the KDE Direct performance sweeps in `js/data/kde_tables.json` are facts published by their makers. They are included for reference with their sources; this licence does not claim them. Product and brand names belong to their owners, and nothing here implies endorsement.
 
-The code is under the MIT licence in `LICENSE`. three.js in `vendor/three/` keeps its own MIT licence.
+The code is under the MIT licence in `LICENSE`. The libraries and fonts in `vendor/` keep their own licences.

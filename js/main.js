@@ -909,6 +909,7 @@ function showWelcome() {
     else if (building) ctx.workshop('Journey',step);
     else ctx.openBasics();
   };
+  const learner = building || started || !step;
   const action = !step ? 'Design your own drone' : building ? 'Continue · '+stops.find(s=>s[0]===step)[1] : started ? 'Continue the basics' : 'Start with the basics';
   const more = [
     ['◎', 'Drone basics', 'replay the tour', () => ctx.openBasics({restart:true})],
@@ -926,12 +927,13 @@ function showWelcome() {
     h('div',{class:'wl-hero'},
       h('img',{class:'wl-drone',src:'assets/quad.svg',alt:''}),
       h('div',{class:'wl-kicker'},'Drone Builder'),
-      h('h1',{},!step?'Ready to design?':building||started?'Pick up where you left off':'Build a drone in 3D'),
-      h('p',{},!step?'You’ve landed the practice drone. Choose parts for your own design.':'Explore the parts and try a flight. No equipment needed.')),
-    h('ol',{class:'wl-path','aria-label':'Learning path'},...['Basics','Practice','Setup','Fly'].map((label,i)=>
+      h('h1',{},!step?'Ready to design?':learner?'Pick up where you left off':'The workbench'),
+      h('p',{},!step?'You’ve landed the practice drone. Choose parts for your own design.':learner?'Explore the parts and try a flight. No equipment needed.':'Every part, number and tool, for people who know their way around a drone. New here? Take the course first.')),
+    learner && h('ol',{class:'wl-path','aria-label':'Learning path'},...['Basics','Practice','Setup','Fly'].map((label,i)=>
       h('li',{class:i<stageIndex?'past':i===stageIndex?'now':'','aria-current':i===stageIndex?'step':null},h('b',{},i<stageIndex?'✓':i+1),label))),
-    h('button',{class:'wl-go',onclick:start},action+' →'),
-    h('details',{class:'wl-explore'},h('summary',{},'Explore independently'),
+    learner ? h('button',{class:'wl-go',onclick:start},action+' →') : h('a',{class:'wl-go',href:'./'},'Take the course →'),
+    learner ? h('a',{class:'linkbtn',href:'./'},'New: the seven-chapter course') : h('button',{class:'linkbtn',onclick:()=>{ close(); setMode('build'); }},'Go to the designer'),
+    h('details',{class:'wl-explore',open:!learner},h('summary',{},'Explore independently'),
       h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub))))),
     h('div', { class: 'wl-foot' }, h('button', { class: 'linkbtn', onclick: () => { close(); openAbout(ctx); } }, 'About · privacy · credits'), h('span', {}, 'Estimates only: verify on the bench before flying.')),
     h('button', { class: 'wl-close', onclick: close }, 'Close ✕')));
@@ -1025,7 +1027,7 @@ async function boot() {
   const firstVisit = !localStorage.getItem('ldb.seen');
   setMode(firstVisit ? 'build' : (localStorage.getItem('ldb.mode') === 'fly' ? 'build' : localStorage.getItem('ldb.mode') || 'build'));
   $('#loading').remove();
-  if (!location.hash && (firstVisit || localStorage.getItem('ldb.learning')==='1')) showWelcome();
+  if (!hash0 && !location.hash && (firstVisit || localStorage.getItem('ldb.learning')==='1')) showWelcome();
   if (sharedOpen) { toast(`Opened a shared design: ${state.build.name || 'untitled'}`); saveLocal(); }
   sharedBanner();
   if (!localStorage.getItem('ldb.navhint')) $('#navHint').classList.remove('hidden');

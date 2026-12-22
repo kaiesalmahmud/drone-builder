@@ -34,7 +34,7 @@ export function openAbout(ctx) {
       } }, 'Clear my data'), h('span', { class: 'ab-dim' }, `${keys.length} items stored`))),
     sec('Names and credits',
       h('p', {}, 'Product names (KDE Direct, CubePilot, Tarot, Foxtech, Holybro, FrSky and others) identify the parts in the catalog. This project is not affiliated with or endorsed by any of them.'),
-      h('p', {}, '3D rendering by ', h('a', { href: 'https://threejs.org', target: '_blank', rel: 'noopener' }, 'three.js'), ' (MIT licence, ', h('a', { href: 'vendor/three/LICENSE', target: '_blank' }, 'licence text'), '). Flight-control behaviour follows ArduPilot conventions; controllability analysis follows Du et al.\'s ACAI method.'),
+      h('p', {}, '3D rendering by ', h('a', { href: 'https://threejs.org', target: '_blank', rel: 'noopener' }, 'three.js'), ' (MIT licence, ', h('a', { href: 'vendor/three/LICENSE', target: '_blank' }, 'licence text'), '). The course uses Preact (MIT), htm (Apache 2.0) and the Barlow font (OFL). Flight-control behaviour follows ArduPilot conventions; controllability analysis follows Du et al.\'s ACAI method.'),
       SITE.repo ? h('p', {}, h('a', { href: SITE.repo, target: '_blank', rel: 'noopener' }, 'Source code and issue tracker →')) : null),
     sec('Keyboard',
       h('div', { class: 'ab-keys', html: '<kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> command palette · <kbd>Ctrl</kbd> <kbd>Z</kbd> undo · <kbd>Esc</kbd> close<br>Fly: <kbd>Space</kbd> arm · <kbd>W</kbd><kbd>S</kbd> climb · <kbd>A</kbd><kbd>D</kbd> yaw · arrows move · <kbd>R</kbd> reset · <kbd>C</kbd> camera · <kbd>M</kbd> sound' }))));
