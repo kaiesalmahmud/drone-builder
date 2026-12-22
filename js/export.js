@@ -1,6 +1,6 @@
 import { wiringPlan } from './wiring.js';
 // Exports: BOM CSV, ArduPilot .param suggestions, build JSON, engineering report (HTML), telemetry CSV.
-import { avionicsFor, MATERIALS } from './data/components.js';
+import { avionicsFor, MATERIALS, PROP_SET_PRICE } from './data/components.js';
 import { TEMPLATES } from './geometry/printed.js';
 import { bisect } from './physics/math.js';
 
@@ -18,8 +18,7 @@ export function bomRows(a, printed) {
   add(r.frame.name, 1, r.frame.price || null, r.frame.mass_g, r.frame.conf, r.frame.src, r.frame.notes);
   add(r.motor.id, n, r.motor.price, r.motor.mass_g, r.motor.conf, r.motor.src);
   add(r.esc.id, n, r.esc.price, r.esc.mass_g, r.esc.conf, r.esc.src);
-  const setPrice = { 'KDE-CF215-TP': 275, 'KDE-CF185-DP': 155, 'KDE-CF125-TP': 145, 'KDE-CF215-DP': 185, 'KDE-CF275-DP': 315 }[r.prop.id] ?? null;
-  add(`${r.prop.id} blade set (CW/CCW)`, Math.ceil(n / 2), setPrice, r.prop.bladeMass_g * r.prop.blades * 2, r.prop.conf, r.prop.src, 'List price per CW/CCW set where known');
+  add(`${r.prop.id} blade set (CW/CCW)`, Math.ceil(n / 2), PROP_SET_PRICE[r.prop.id] ?? null, r.prop.bladeMass_g * r.prop.blades * 2, r.prop.conf, r.prop.src, 'List price per CW/CCW set where known');
   if (r.adapter) add(r.adapter.id, n, r.adapter.price, r.adapter.mass_g, r.adapter.conf, r.adapter.src);
   add(`Battery ${r.pack.S}S ${build.battery.capacity} mAh ${r.pack.chem.name}`, r.pack.P, null, Math.round(r.pack.mass_g / r.pack.P), 'L', '', 'Generic pack: specify the real one');
   add(r.pdb.name, 1, r.pdb.price, r.pdb.mass_g, r.pdb.conf, r.pdb.src);
@@ -70,7 +69,7 @@ export function arduParams(a, values = {}) {
   const lim = Math.min(r.motor.iCont, r.esc.iCont);
   let spinMax = 0.95;
   if (a.max.opFull.current > lim) {
-    spinMax = Math.max(0.6, bisect((s) => a.unit.at(s, r.pack.vFull).current - lim, 0.3, 1, 30));
+    spinMax = Math.max(0.6, bisect((s) => a.unit.at(s, a.max.opFull.volts).current - lim, 0.3, 1, 30));
     P('MOT_SPIN_MAX', spinMax, `caps full-charge motor current at ${lim} A continuous (unlimited: ${a.max.opFull.current.toFixed(0)} A)`);
   } else P('MOT_SPIN_MAX', 0.95, 'default');
   P('MOT_BAT_VOLT_MAX', r.pack.chem.vFull * S, `${S}S × ${r.pack.chem.vFull} V`);

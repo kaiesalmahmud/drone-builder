@@ -12,7 +12,12 @@ import { metricsOf } from '../pipeline.js';
 const GUIDE_TERM = { esc: 'esc', cube: 'fc', here4: 'gnss', pdb: 'pdb', rx: 'rc', sik: 'telemetry', payload: 'payload', motor: 'brushless', battery: 'lipo' };
 const NEED = { essential: ['Essential', 'need-ess'], recommended: ['Recommended', 'need-rec'], optional: ['Optional', 'need-opt'], situational: ['Depends on mission', 'need-sit'] };
 const PROGRESS_KEY = 'ldb.learn.v1';
-export const progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"done":{},"quiz":{},"lesson":0}');
+const readProgress = () => {
+  let p; try { p = JSON.parse(localStorage.getItem(PROGRESS_KEY)); } catch { /* damaged: start again */ }
+  const map = (v) => (v && typeof v === 'object' ? v : {});
+  return { ...map(p), done: map(p?.done), quiz: map(p?.quiz), lesson: LESSONS[p?.lesson] ? p.lesson : 0 };
+};
+export const progress = readProgress();
 const saveProgress = () => localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
 
 // --------------------------------------------------------------- compare table
@@ -20,7 +25,7 @@ const COLS = [
   { k: 'endurance', label: 'Flight', unit: 'min', fmt: (v) => v.toFixed(1), better: 1, tip: 'Hover endurance' },
   { k: 'tw', label: 'T/W', unit: '', fmt: (v) => v.toFixed(2), better: 1, tip: 'Thrust-to-weight' },
   { k: 'hover', label: 'Hover', unit: '%', fmt: (v) => (v * 100).toFixed(0), better: -1, tip: 'Hover throttle (busiest motor)' },
-  { k: 'cost', label: 'Cost', unit: '$', fmt: (v) => `${(v / 1000).toFixed(1)}k`, better: -1, tip: 'Estimated hardware cost' },
+  { k: 'cost', label: 'Cost', unit: '$', fmt: (v) => Math.round(v).toLocaleString('en-US'), better: -1, tip: 'Estimated hardware cost' },
 ];
 const cache = new Map();
 export function compareTable(ctx, slot, { onApply } = {}) {

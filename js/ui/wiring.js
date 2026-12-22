@@ -152,7 +152,7 @@ export function openWiringSheet(ctx) {
         <li><b>CAN</b> is a shared, error-checked bus: two data wires carry messages. Check power and termination for each bus.</li>
         <li><b>Serial (MAVLink)</b> is point-to-point: one radio per TELEM port. TELEM1 has flow control, ideal for the telemetry radio.</li>
         <li><b>SBUS</b> sends every RC channel on one wire; F.Port adds telemetry back to the transmitter.</li>
-        <li><b>Power</b> runs on the thickest, shortest path: battery → distribution → ESCs. Signals never carry power here (KDE ESCs have no BEC).</li>
+        <li><b>Power</b> runs on the thickest, shortest path: battery → distribution → ESCs. Signal leads never carry power here.</li>
         <li><b>Motor order</b> is fixed by ArduPilot's frame definition: MAIN n drives motor n, whatever its position on the frame.</li>
       </ul></div>
     <div><h3>Wiring checks</h3>${checks}

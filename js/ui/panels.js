@@ -41,7 +41,7 @@ function picker(ctx, kind, list, current, label, onchange) {
   const wrap = h('div', { class: 'picker' }, select(current, opts, onchange));
   if (hidden || showAll) wrap.append(h('button', { class: 'linkbtn', title: 'Parts that would break this build are hidden', onclick: () => { ctx.ui.showAllParts = !showAll; ctx.rerenderLeft(); } }, showAll ? 'Hide parts that don\'t fit' : `${hidden} hidden that don't fit · show`));
   if(opts.some(o=>o.disabled)) wrap.append(h('small',{class:'part-help'},'Grey choices conflict with your design. Use Advanced controls to compare them.'));
-  else if(!isSimple() && opts.some(o=>o.label.startsWith('⚠'))) wrap.append(h('small',{class:'part-help'},'These options have conflicts. Select one to inspect the trade-off.'));
+  else if(!isSimple() && opts.some(o=>o.conflict)) wrap.append(h('small',{class:'part-help'},'These options have conflicts. Select one to inspect the trade-off.'));
   return wrap;
 }
 const fieldHelp={
@@ -57,7 +57,14 @@ function field(label, control) {
   const hint=isSimple() && fieldHelp[label];
   return h('label',{class:'field'},h('span',{},label,hint && h('small',{class:'part-help'},hint)),control);
 }
-function num(value, onchange, { min, max, step = 1, placeholder } = {}) { return h('input', { type: 'number', value, min, max, step, placeholder, onchange: (e) => onchange(+e.target.value) }); }
+function num(value, onchange, { min, max, step = 1, placeholder } = {}) { return h('input', { type: 'number', value, min, max, step, placeholder, onchange: (e) => {
+  // typed values can be empty or far outside the limits: keep the last good one, or the nearest allowed
+  const raw = e.target.value.trim();
+  if (!raw && !placeholder) { e.target.value = value; return; }
+  let v = Number(raw); if (step === 1) v = Math.round(v);
+  if (raw) { v = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v)); e.target.value = v; }
+  onchange(v);
+} }); }
 function range(value, { min, max, step = 1, fmt = (v) => v }, oninput, onchange) {
   const out = h('output', {}, fmt(value));
   const r = h('input', { type: 'range', min, max, step, value, oninput: (e) => { out.textContent = fmt(+e.target.value); oninput(+e.target.value); }, onchange: (e) => onchange?.(+e.target.value) });
@@ -92,7 +99,7 @@ export function canCenterPayload(p) {
 
 export function balanceText(ctx) {
   if (!ctx.state.build.payload.mass_g) return 'Try a camera under the frame.';
-  return 'Yellow dot · Center of gravity is ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm off center.';
+  return 'Orange dot · Center of gravity is ' + ctx.analysis.cgOffset_mm.toFixed(1) + ' mm off center.';
 }
 
 const roles = {cube:'Flight controller',here4:'GPS & compass',rx:'Radio receiver',ubec:'Accessory power',sik:'Telemetry radio',cubeid:'CubeID',ruko:'External beacon',gpsmast:'GPS mount',rail:'Payload rail'};
@@ -138,7 +145,7 @@ export function renderLeft(ctx, tab) {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Frame', 'frame'),
       field('Frame', picker(ctx, 'frame', Object.values(FRAMES), b.frameId, (f) => f.name, (v) => set((B) => { B.frameId = v; }))),
       h('div', { class: 'card' }, h('b', {}, fr.name), conf(fr.conf), ' ', src(fr.src), ' ', wrong(fr.id),
-        specList(fr, [['Layout', 'layout', (v) => LAYOUTS[v].name], ['Wheelbase', 'wheelbase', (v) => `${v} mm`], ['Arm tube', 'armTube', (v) => `Ø${v} mm`], ['Hub plate', 'hubDia', (v) => `Ø${v} mm`], ['Frame mass', 'mass_g', (v) => `${v} g`], ['MTOW', 'mtow_g', (v) => `${(v / 1000).toFixed(1)} kg`], ['Gear height', 'gearHeight', (v) => `${v} mm`]]),
+        specList(fr, [['Layout', 'layout', (v) => LAYOUTS[v].name], ['Wheelbase', 'wheelbase', (v) => `${v} mm`], ['Arm tube', 'armTube', (v) => `Ø${v} mm`], ['Hub plate', 'hubDia', (v) => `Ø${v} mm`], ['Frame mass', 'mass_g', (v) => `${v} g`], ['MTOW', 'mtow_g', (v) => `${+(v / 1000).toFixed(2)} kg`], ['Gear height', 'gearHeight', (v) => `${v} mm`]]),
         fr.notes ? h('div', { class: 'note' }, fr.notes) : null)));
     if (b.frameId === 'custom') {
       const cf = b.customFrame; const upd = (k) => (v) => set((B) => { B.customFrame[k] = v; });
@@ -167,7 +174,7 @@ export function renderLeft(ctx, tab) {
     const adapterVisible = !isSimple() || ctx.ui.focusPart==='adapter' || ctx.checks?.some(c=>c.id==='adapter' && c.level!=='pass');
     const tested = new Set(); for (const t of Object.values(ctx.tables || {}).flat()) if (t.motor === b.motorId) tested.add(t.prop);
     el.push(h('div', { class: 'sec' }, head(ctx, 'Motor', 'motor'),
-      field('Motor', picker(ctx, 'motor', Object.values(MOTORS), b.motorId, (x) => `${x.id} (Kv ${x.kv})`, (v) => set((B) => { B.motorId = v; }))),
+      field('Motor', picker(ctx, 'motor', Object.values(MOTORS), b.motorId, (x) => `${x.id} (Kv ${x.kv})`, (v) => set((B) => { B.motorId = v; autoAdapter(B); }))),
       h('div', { class: 'card' }, h('b', {}, m.id), conf(m.conf), ' ', src(m.src), ' ', wrong(m.id),
         specList(m, [['Kv / Kt', 'kv', (v, r) => `${v} rpm/V · ${r.kt} Nm/A`], ['Rm / I0', 'rm', (v, r) => `${v} Ω · ${r.i0} A`], ['Continuous', 'iCont', (v, r) => `${v} A · ${r.pCont} W (180 s)`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v, r) => `${v} g (${r.massBare_g} g bare)`], ['Size', 'dia', (v, r) => `Ø${v} × ${r.height} mm`], ['Rotor J', 'rotorJ_kgcm2', (v) => `${v} kg·cm²`]]))));
     el.push(h('div', { class: 'sec' }, head(ctx, 'Propeller', 'prop', h('span', { class: 'src' }, `${tested.size} tested`)),
@@ -176,7 +183,7 @@ export function renderLeft(ctx, tab) {
       !adapterVisible ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }, ...(b.bladeScrew === 'lock' ? [{ value: 'lock', label: 'Quick-lock hub' }] : [])], (v) => set((B) => { B.bladeScrew = v; }))),
       h('div', { class: 'card' }, h('b', {}, p.id), conf(p.conf), ' ', src(p.src), ' ', wrong(p.id),
         specList(p, [['Size', 'd', (v, r) => `${v}" × ${r.p}" · ${r.blades} blades`], ['Blade mass', 'bladeMass_g', (v) => `${v} g each`], ['C_T / C_Q', 'ct', () => { const c = ctx.analysis?.unit?.coef; return c ? `${c.ct.toFixed(4)} / ${c.cq.toFixed(5)}` : '—'; }], ['Coefficient source', 'id', () => ctx.analysis?.unit?.coef?.source ?? '—']]),
-        tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `KDE sweeps: ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn engineering' }, 'No KDE test data for this motor and propeller. Performance is estimated.'))));
+        tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `Tested by ${m.source || 'KDE'} at ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn engineering' }, 'No test data for this motor and propeller. Performance is estimated.'))));
     if (adapterVisible) el.push(h('div', { class: 'sec' }, head(ctx, 'Prop adapter', 'adapter'),
       field('Adapter', picker(ctx, 'adapter', Object.values(ADAPTERS), b.adapterId, (x) => `${x.id} (${x.blades}-blade, ${x.screw})`, (v) => set((B) => { B.adapterId = v; }))),
       compatibleAdapter(b) ? h('div', { class: 'row' }, h('button', { onclick: () => set((B) => autoAdapter(B, true)) }, 'Pick compatible adapter'))
@@ -184,7 +191,7 @@ export function renderLeft(ctx, tab) {
       ad?.notes ? h('div', { class: 'note' }, ad.notes) : null));
     el.push(h('div', { class: 'sec' }, head(ctx, isSimple() ? 'Speed controller (ESC)' : 'ESC', 'esc'),
       field('ESC', picker(ctx, 'esc', Object.values(ESCS), b.escId, (x) => `${x.id} (${x.iCont} A, ${x.cells[0]}–${x.cells[1]}S)`, (v) => set((B) => { B.escId = v; }))),
-      h('div', { class: 'card' }, h('b', {}, e.id), conf(e.conf), ' ', src(e.src), ' ', wrong(e.id), specList(e, [['Current', 'iCont', (v, r) => `${v} A cont. · ${r.iPeak} A 5 s`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v) => `${v} g`]]), h('div', { class: 'note' }, ESC_NOTE))));
+      h('div', { class: 'card' }, h('b', {}, e.id), conf(e.conf), ' ', src(e.src), ' ', wrong(e.id), specList(e, [['Current', 'iCont', (v, r) => `${v} A cont. · ${r.iPeak} A 5 s`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v) => `${v} g`]]), /^KDE/.test(e.id) ? h('div', { class: 'note' }, ESC_NOTE) : null)));
   }
 
   if (tab === 'power') {
@@ -249,7 +256,7 @@ export function renderLeft(ctx, tab) {
         if (k==='gpsMast') part.params.offsetZ = Math.round(ctx.analysis.r.mounts.avionics.gpsmast[2]*1000);
         B.printed.push(part); }) }, t.name)),
         h('button', { onclick: () => ctx.openSTL() }, 'Import STL…')),
-      h('div', { class: 'note' }, 'Mass uses a shell + infill model (Tier 1) from the mesh; inertia from exact polyhedral integrals. Strength checks are closed-form (cantilever, bolt preload, plate bending, resonance vs rotor/blade-pass frequency). Export 3MF/STL from the File menu.')));
+      h('div', { class: 'note' }, 'Mass uses a shell + infill model (Tier 1) from the mesh; inertia from exact polyhedral integrals. Strength checks are closed-form (cantilever, bolt preload, plate bending, resonance vs rotor/blade-pass frequency). Export 3MF/STL from the More menu.')));
     const sums = new Map((ctx.printed?.summaries || []).map((s) => [s.part.uid, s]));
     b.printed.forEach((part, idx) => {
       const T = TEMPLATES[part.template], s = sums.get(part.uid);
@@ -279,7 +286,7 @@ export function renderLeft(ctx, tab) {
     el.push(h('div', { class: 'sec' }, h('h4', {}, 'Atmosphere'),
       field('Altitude m', range(e.alt_m, { min: 0, max: 4500, step: 50 }, (v) => set((B) => { B.env.alt_m = v; }, { live: true }), () => set(() => {}))),
       field('Temperature °C', range(e.temp_C, { min: -20, max: 50 }, (v) => set((B) => { B.env.temp_C = v; }, { live: true }), () => set(() => {}))),
-      h('div', { class: 'note' }, `Air density ρ = ${ctx.analysis?.rho.toFixed(3) ?? '—'} kg/m³ (KDE tests were run at 3500 ft, ρ ≈ 1.11). Thrust and torque scale with ρ at a given RPM.`)));
+      h('div', { class: 'note' }, `Air density ρ = ${ctx.analysis?.rho.toFixed(3) ?? '—'} kg/m³ (the motor test data is for ρ ≈ 1.11). Thrust and torque scale with ρ at a given RPM.`)));
     el.push(h('div', { class: 'sec' }, h('h4', {}, 'Wind (flight sim)'),
       field('Mean wind m/s', range(e.wind_ms, { min: 0, max: 15, step: 0.5 }, (v) => set((B) => { B.env.wind_ms = v; }, { live: true }), () => set(() => {}))),
       field('Gust σ m/s', range(e.gust_ms, { min: 0, max: 6, step: 0.25 }, (v) => set((B) => { B.env.gust_ms = v; }, { live: true }), () => set(() => {})))));

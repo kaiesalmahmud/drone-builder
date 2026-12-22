@@ -30,7 +30,7 @@ ADAPTERS['LOCK-1045'] = {
   notes: 'Quick-lock hub, supplied with the propellers.',
 };
 PDBS.pm02 = {
-  id: 'pm02', name: 'PM02 power module and distribution board', iCont: 60, iSurge: 120, cells: [2, 12], mass_g: 35, size: [60, 10, 60],
+  id: 'pm02', short: 'PM02 board', name: 'PM02 power module and distribution board', iCont: 60, iSurge: 120, cells: [2, 12], mass_g: 35, size: [60, 10, 60],
   price: 50, conf: 'M', unverified: ['mass_g', 'size', 'price'], src: SET,
   kit: {
     cube: { name: 'Pixhawk 6C', mass_g: 59.3, size: [44, 12.4, 84.8], price: 340, conf: 'M', unverified: ['price'], src: PIX6C, flat: true, notes: 'Share of the $491 controller, power module and GPS set.' },
@@ -55,7 +55,7 @@ export function loadTables(kde) {
 
 PRESETS.starter = {
   name: 'Starter quadcopter (Holybro X500 V2)', frameId: 'x500', motorId: '2216-920', escId: 'BLS-20A',
-  propId: 'T1045', adapterId: 'LOCK-1045', bladeScrew: 'lock', pdb: 'pm02',
+  propId: 'T1045', adapterId: 'LOCK-1045', bladeScrew: 'lock', pdb: 'pm02', minutes: 10, // flight time to aim for, the same as in the lessons
   battery: { chem: 'lipo', cells: 4, capacity: 5000, packs: 1, cRating: 35 },
   avionics: { cube: 1, here4: 1, gpsmast: 1, cubeid: 0, rx: 1, sik: 1, ubec: 0, rail: 0, ruko: 1 },
 };

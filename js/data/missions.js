@@ -57,6 +57,8 @@ export function refBuild(m, r, base) {
   b.battery = { ...b.battery, chem: 'lipo', cells: r.cells, capacity: r.capacity, packs: r.packs, cRating: r.cRating || 25, mass_g_override: null };
   b.payload = { ...b.payload, mass_g: m.payload_g };
   b.mission = { ...(b.mission || {}), purpose: m.purpose, payload_g: m.payload_g };
+  // the stored designs were found on the Cube and Kore set, so bring it along when the base uses another one
+  if (b.pdb !== 'kore') { b.pdb = 'kore'; b.avionics = { ...b.avionics, cubeid: 1, ruko: 0, ubec: 1 }; }
   if (m.env) b.env = { ...b.env, ...m.env };
   return b;
 }

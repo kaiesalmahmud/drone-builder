@@ -31,4 +31,13 @@ for (const key of ['quad', 'small', 'octo', 'heavy', 'hex']) run(key, (s, a) => 
   if (key === 'quad' || key === 'small') ok(s.crashed || s.pos[1] < 1, `${key} quad cannot survive motor loss (expected)`);
   inp.thr = 0.0; s.failed.fill(false); s.advance(20, inp); console.log('  descended', st(s), 'landed', s.landed, 'crashed', s.crashed);
 });
+run('quad', (s) => {
+  const hold = { thr: 0.5, roll: 0, pitch: 0, yaw: 0, mode: 'althold' };
+  s._step(hold, { wind_ms: 5, windDir: 270 }); ok(s.wind[0] > 4, 'wind from 270 degrees (west) blows towards the east');
+  s._step(hold, { wind_ms: 5, windDir: 0 }); ok(s.wind[2] > 4, 'wind from 0 degrees (north) blows towards the south');
+  const low = () => { s.arm(true); s.advance(0.1, hold); return s.events.filter((e) => e.e === 'BATTERY LOW').length; };
+  Object.defineProperty(s.pack, 'vCut', { value: 1e3 }); // any voltage counts as low
+  const first = low(); s.reset(); const second = low();
+  ok(first === 1 && second === 1, 'the low battery warning works again after a reset');
+});
 process.exit(fails ? 1 : 0);

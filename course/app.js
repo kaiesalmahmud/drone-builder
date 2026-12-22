@@ -68,7 +68,7 @@ function Lesson({ lesson }) {
 function App() {
   const [at, setAt] = useState(route()), [first, setFirst] = useState(true);
   useEffect(() => { const f = () => { if (location.hash === '#main' || leave()) return; setFirst(false); setAt(route()); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  const lesson = LESSONS.find((l) => l.id === at), page = lesson ? 'lesson' : at in PAGES ? at : '';
+  const lesson = LESSONS.find((l) => l.id === at), page = lesson ? 'lesson' : Object.hasOwn(PAGES, at) ? at : '';
   useEffect(() => {
     document.title = (lesson ? lesson.title + ' · ' : { plan: 'Your build plan · ', words: 'Glossary · ', finish: 'Finished · ' }[page] || '') + 'Drone Builder';
     if (!first) { scrollTo(0, 0); document.querySelector('main h1')?.focus({ preventScroll: true }); }

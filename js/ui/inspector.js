@@ -21,7 +21,7 @@ function defs(ctx) {
       what: 'How long the drone can hover before reaching the battery reserve you set.',
       calc: [
         ['Usable energy', `${f0(pk.Wh)} Wh × ${f0(usable * 100)}% = ${f0(pk.Wh * usable)} Wh`],
-        ['Hover power', `${f0(a.hover.power)} W (motors) + avionics`],
+        ['Hover power', `${f0(a.hover.power)} W, motors and electronics`],
         ['Simple estimate', `${f0(pk.Wh * usable)} Wh ÷ ${f0(a.hover.power)} W × 60 ≈ ${f1(pk.Wh * usable / a.hover.power * 60)} min`],
         ['Simulated', `${f1(m.endurance)} min, following the real voltage curve as the pack drains (a LiPo spends most of its charge above its 3.7 V nominal, so this can beat the simple estimate)`],
       ],
@@ -45,7 +45,7 @@ function defs(ctx) {
       calc: [
         ['Thrust needed per rotor', `${f2(hovMaxT)} kgf (busiest rotor; weight ÷ ${n}, adjusted for CG${a.coaxLoss ? ' and coaxial loss' : ''})`],
         ['From the thrust curve', `${f2(hovMaxT)} kgf needs ${f0(m.hover * 100)}% throttle at ${f0(a.hover.rpm)} RPM`],
-        ['Data', a.unit.mode === 'table' ? 'KDE dynamometer measurements' : 'physics model (no test data for this pairing)'],
+        ['Data', a.unit.mode === 'table' ? `${a.r.motor.source || 'KDE'} test measurements` : 'physics model (no test data for this pairing)'],
       ],
       moves: ['Bigger props or a stronger motor lower it.', 'More weight raises it.', 'Moving the CG off-centre raises the busiest motor\'s share.'],
       target: `For ${tg.label.toLowerCase()}, aim for ${tg.hover[0]}% or less.`,
@@ -55,18 +55,18 @@ function defs(ctx) {
       what: 'Everything that takes off: frame, motors, props, battery, electronics, payload and wiring.',
       calc: [...top.map(([g, kg]) => [g[0].toUpperCase() + g.slice(1), `${f2(kg)} kg (${f0(kg / m.auw * 100)}%)`]), ['Total', `${f2(m.auw)} kg`]],
       moves: ['The battery is usually the biggest single item.', 'Payload adds directly.', 'Lighter frames and printed parts help a little.'],
-      target: a.r.frame.mtow_g ? `The frame is rated to ${f1(a.r.frame.mtow_g / 1000)} kg take-off weight.` : null,
+      target: a.r.frame.mtow_g ? `The frame is rated to ${+f2(a.r.frame.mtow_g / 1000)} kg take-off weight.` : null,
     },
     gpw: {
       title: 'Efficiency', value: `${f2(m.gpw)} g/W`, lesson: 'props', slot: 'prop', tab: 'propulsion', chart: 'props',
       what: 'Grams of thrust per watt at hover. Higher means more flight time from the same battery.',
-      calc: [['Hover thrust', `${f0(m.auw * 1000)} g`], ['Hover power', `${f0(a.hover.power)} W`], ['Ratio', `${f0(m.auw * 1000)} ÷ ${f0(a.hover.power)} = ${f2(m.gpw)} g/W`]],
+      calc: [['Hover thrust', `${f0(m.auw * 1000)} g`], ['Motor power', `${f0(m.auw * 1000 / m.gpw)} W, without the electronics`], ['Ratio', `${f0(m.auw * 1000)} ÷ ${f0(m.auw * 1000 / m.gpw)} = ${f2(m.gpw)} g/W`]],
       moves: ['Larger, slower-spinning props are more efficient (momentum theory).', 'Running motors at a light load helps.'],
     },
     maxI: {
       title: 'Max current', value: `${f0(m.maxI)} A`, lesson: 'power', slot: 'esc', tab: 'propulsion', chart: 'thrust',
       what: 'Total current from the battery at full throttle. Every wire, connector, ESC and the battery itself must handle it.',
-      calc: [['Per motor', `${f1(m.motorI)} A at full throttle`], ['All motors', `${n} × ${f1(m.motorI)} A + avionics = ${f0(m.maxI)} A`], ['At hover', `${f0(a.hover.current)} A`]],
+      calc: [['Per motor', `${f1(m.motorI)} A at full throttle`], ['All motors', `${n} × ${f1(m.motorI)} A = ${f0(m.maxI)} A`], ['At hover', `${f0(a.hover.current)} A`]],
       moves: ['More cells: same power at fewer amps.', 'Smaller props or a lower-Kv motor reduce it.'],
     },
     survivable: {

@@ -63,7 +63,7 @@ export const CARRIERS = {
     ],
     main: { conn: '0.1" 3×3 header at each corner (rows 1–2: two MAIN outputs S·+·−; row 3: 12 V nav lights)', conf: 'H' },
     battParams: [['BATT_MONITOR', 4, 'analog voltage & current (Kore built-in sense)'], ['BATT_VOLT_PIN', 2, 'Kore manual'], ['BATT_CURR_PIN', 3, 'Kore manual'],
-      ['BATT_VOLT_MULT', 15.3, 'Kore manual; calibrate with a meter'], ['BATT_AMP_PERVOLT', 69, 'Kore manual; calibrate with a clamp meter'], ['BATT_AMP_OFFSET', 0.38, 'Kore manual']],
+      ['BATT_VOLT_MULT', 15.3, 'Kore manual; calibrate with a meter'], ['BATT_AMP_PERVLT', 69, 'Kore manual; calibrate with a clamp meter'], ['BATT_AMP_OFFSET', 0.38, 'Kore manual']],
     battConf: 'H',
   },
   std: {
@@ -82,7 +82,7 @@ export const CARRIERS = {
     ],
     main: { conn: '0.1" servo rail MAIN 1–8 (S · + · −)', conf: 'H' },
     battParams: [['BATT_MONITOR', 4, 'analog voltage & current via POWER1'], ['BATT_VOLT_PIN', 14, 'Cube Orange POWER1 voltage (ArduPilot pin table)'], ['BATT_CURR_PIN', 15, 'Cube Orange POWER1 current (ArduPilot pin table)'],
-      ['BATT_VOLT_MULT', 18.182, 'PM07 divider (PX4 docs); calibrate with a meter'], ['BATT_AMP_PERVOLT', 36.364, 'PM07 (PX4 docs); calibrate with a clamp meter']],
+      ['BATT_VOLT_MULT', 18.182, 'PM07 divider (PX4 docs); calibrate with a meter'], ['BATT_AMP_PERVLT', 36.364, 'PM07 (PX4 docs); calibrate with a clamp meter']],
     battConf: 'M',
   },
   pix6c: {
@@ -101,7 +101,7 @@ export const CARRIERS = {
     ],
     main: { conn: '0.1" servo rail I/O PWM OUT 1–8 (S · + · −)', conf: 'H' },
     battParams: [['BATT_MONITOR', 4, 'analog voltage & current via POWER1'], ['BATT_VOLT_PIN', 8, 'Pixhawk 6C POWER1 voltage (ArduPilot board definition)'], ['BATT_CURR_PIN', 4, 'Pixhawk 6C POWER1 current (ArduPilot board definition)'],
-      ['BATT_VOLT_MULT', 18.18, 'board default; calibrate with a meter'], ['BATT_AMP_PERVOLT', 36.36, 'board default; calibrate with a clamp meter']],
+      ['BATT_VOLT_MULT', 18.18, 'board default; calibrate with a meter'], ['BATT_AMP_PERVLT', 36.36, 'board default; calibrate with a clamp meter']],
     battConf: 'M',
   },
 };

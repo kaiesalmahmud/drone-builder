@@ -1,7 +1,7 @@
 // Share links: the build travels in the URL fragment (#b=…), which browsers never send to the server.
 // Encoding: JSON → deflate-raw (CompressionStream when available) → base64url. Decoding is defensive:
 // a shared link is untrusted input, so only known keys, catalogue IDs and clamped numbers survive.
-import { defaultBuild, FRAMES, MOTORS, PROPS, ADAPTERS, ESCS, PDBS, AVIONICS, MATERIALS } from './data/components.js';
+import { defaultBuild, FRAMES, MOTORS, PROPS, ADAPTERS, ESCS, PDBS, AVIONICS, MATERIALS, CHEMISTRY, LAYOUTS } from './data/components.js';
 import { TEMPLATES, newPart } from './geometry/printed.js';
 
 const VERSION = 1;
@@ -38,7 +38,7 @@ export function sanitizeBuild(input, { keepSTL = false } = {}) {
     if (Array.isArray(b)) return Array.isArray(x) ? x.slice(0, 3).map((v, i) => (typeof b[0] === 'number' ? num(v, b[i] ?? 0) : v)).filter((v) => typeof v === typeof b[0]) : b;
     if (b && typeof b === 'object') {
       const out = {};
-      for (const k of Object.keys(b)) out[k] = x && typeof x === 'object' && k in x ? merge(b[k], x[k], depth + 1) : b[k];
+      for (const k of Object.keys(b)) out[k] = x && typeof x === 'object' && Object.hasOwn(x, k) ? merge(b[k], x[k], depth + 1) : b[k];
       return out;
     }
     if (typeof b === 'number') return num(x, b);
@@ -49,7 +49,17 @@ export function sanitizeBuild(input, { keepSTL = false } = {}) {
   const out = merge(base, input || {});
   // fields that the base may leave null/undefined but builds use
   for (const k of ['name', 'hexPattern', 'chem', 'layout']) if (typeof input?.[k] === 'string') out[k] = str(input[k], out[k]);
-  for (const [k, cat] of Object.entries(ids)) if (!(out[k] in cat)) out[k] = base[k];
+  for (const [k, cat] of Object.entries(ids)) if (!Object.hasOwn(cat, out[k])) out[k] = base[k];
+  // values the forms could never produce would break the analysis or freeze the page
+  const one = (o, k, list, d) => { if (!list.includes(o[k])) o[k] = d; };
+  const clampAll = (o, d, lim) => { for (const [k, [lo, hi, whole]] of Object.entries(lim)) { o[k] = num(o[k], d[k], lo, hi); if (whole) o[k] = Math.round(o[k]); } };
+  one(out, 'hexPattern', ['PNPNPN', 'PPNNPN'], base.hexPattern); one(out, 'bladeScrew', ['M3', 'M4', 'lock'], base.bladeScrew);
+  one(out.battery, 'chem', Object.keys(CHEMISTRY), base.battery.chem); one(out.customFrame, 'layout', Object.keys(LAYOUTS), base.customFrame.layout);
+  clampAll(out.battery, base.battery, { cells: [1, 14, 1], capacity: [100, 100000], packs: [1, 8, 1], cRating: [1, 200] });
+  clampAll(out.customFrame, base.customFrame, { wheelbase: [100, 4000], hubDia: [20, 1500], armTube: [4, 100], armWall: [0.2, 20], mass_g: [10, 50000], mtow_g: [50, 200000], gearHeight: [10, 2000], gearSpread: [20, 3000] });
+  clampAll(out, base, { coaxLowerFactor: [0.4, 1], usableFrac: [0.1, 1], wiringFrac: [0, 0.5] });
+  clampAll(out.env, base.env, { alt_m: [-500, 9000], temp_C: [-60, 70], wind_ms: [0, 40], gust_ms: [0, 20] });
+  clampAll(out.payload, base.payload, { mass_g: [0, 100000] });
   // optional fields the base build leaves unset
   const ov = input?.battery?.mass_g_override;
   if (typeof ov === 'number' && Number.isFinite(ov) && ov > 0) out.battery.mass_g_override = num(ov, null, 1, 200000);
@@ -66,9 +76,9 @@ export function sanitizeBuild(input, { keepSTL = false } = {}) {
       else if (v && typeof v === 'object' && !Array.isArray(v)) q[k] = Object.fromEntries(Object.entries(v).filter(([, w]) => typeof w === 'number' && Number.isFinite(w)).slice(0, 30).map(([kk, w]) => [kk.slice(0, 30), num(w, 0)]));
       else if (Array.isArray(v)) q[k] = v.slice(0, 3).map((w) => num(w, 0));
     }
-    if (q.material && !(q.material in MATERIALS)) q.material = 'petg';
+    if (q.material && !Object.hasOwn(MATERIALS, q.material)) q.material = 'petg';
     // unknown templates are dropped; missing or out-of-range parameters fall back to the template's own limits
-    if (!(q.template in TEMPLATES)) return null;
+    if (!Object.hasOwn(TEMPLATES, q.template)) return null;
     const T = TEMPLATES[q.template], d = newPart(q.template);
     const params = {};
     for (const [k, spec] of Object.entries(T.params)) { const v = q.params?.[k]; params[k] = typeof v === 'number' ? Math.min(spec.max ?? 1e6, Math.max(spec.min ?? -1e6, v)) : spec.v; }

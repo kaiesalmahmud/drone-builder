@@ -23,7 +23,7 @@ export const PUZZLES = {
     goal: "Find a tested motor that can lift at least 2.5 times the weight of this six-motor drone.",
     start: () => { const b = defaultBuild('hex'); b.motorId = 'KDE7215XF-135'; return b; },
     control: (ctx, set) => field('Motor', select(ctx.state.build.motorId, Object.values(MOTORS).map((m) => ({ value: m.id, label: `${m.id} (Kv ${m.kv})` })), (v) => set((B) => { B.motorId = v; }))),
-    status: (ctx) => `Thrust-to-weight ${ctx.metrics.tw.toFixed(2)}${failing(ctx, 'pair', 'propsize') ? ' · KDE never tested this motor with these props' : ''}`,
+    status: (ctx) => `Thrust-to-weight ${ctx.metrics.tw.toFixed(2)}${failing(ctx, 'pair', 'propsize') ? ' · this motor was never tested with these props' : ''}`,
     test: (ctx) => ctx.metrics.tw >= 2.5 && !failing(ctx, 'pair', 'propsize'),
     why: "Matching the motor to the propeller gives the drone more lift.",
   },

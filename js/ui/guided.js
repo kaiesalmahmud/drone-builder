@@ -105,7 +105,7 @@ function render(ctx) {
         const m = p.c.m;
         body.append(h('div', { class: 'pick' }, h('div', { class: 'pick-tag' }, p.tag),
           h('p', {}, m.endurance < ms.endurance_min ? 'Falls '+(ms.endurance_min-m.endurance).toFixed(1)+' min short of your '+ms.endurance_min+' min goal.' : p.why),
-          h('div', { class: 'pick-kpis' }, ...[[m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'], [m.tw.toFixed(1) + '×', 'lift vs weight'], [m.auw.toFixed(1), 'kg'], [`$${(m.cost / 1000).toFixed(1)}k`, 'cost']].map(([v, l, c]) => h('div', { class: `kpi ${c || ''}` }, h('b', {}, v), h('span', {}, l)))),
+          h('div', { class: 'pick-kpis' }, ...[[m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'], [m.tw.toFixed(1) + '×', 'lift vs weight'], [m.auw.toFixed(1), 'kg'], [`$${Math.round(m.cost).toLocaleString('en-US')}`, 'cost']].map(([v, l, c]) => h('div', { class: `kpi ${c || ''}` }, h('b', {}, v), h('span', {}, l)))),
           h('p', {}, m.warns.length ? m.warns.length + ' cautions · review before building' : 'Simulation only'),
           h('details', {}, h('summary', {}, 'Parts and engineering details'), h('p', {}, explainBuild(p.c.b, m)), ...m.warns.map(w => h('p', {}, w.title))),
           h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag,{quiet:true}); st.chosen=true; render(ctx); } }, 'Use this build')));

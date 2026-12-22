@@ -107,7 +107,7 @@ export class FlightSim {
     this.iRate = [0, 0, 0]; this.iVz = 0; this.iVel = [0, 0];
     this.yawDes = 0; this.holdPos = null; this.holdAlt = null;
     this.wind = [0, 0, 0]; this.gust = [0, 0, 0];
-    this.sat = false; this.log = []; this.events = [];
+    this.sat = this.yawSat = this.rpSat = this._lowV = false; this.log = []; this.events = [];
   }
 
   yaw() { const f = q.rot(this.att, [0, 0, -1]); return Math.atan2(-f[0], -f[2]); }
@@ -226,7 +226,8 @@ export class FlightSim {
     const { m } = this;
     // ---- wind (mean + first-order filtered gusts, Dryden-like, L)
     const wdir = (env.windDir ?? 0) * Math.PI / 180, ws = env.wind_ms ?? 0, gs = env.gust_ms ?? 0;
-    const mean = [Math.sin(wdir) * ws, 0, Math.cos(wdir) * ws];
+    // windDir is where the wind comes from, as in a weather report: 270 is a west wind and pushes east (+x)
+    const mean = [-Math.sin(wdir) * ws, 0, Math.cos(wdir) * ws];
     for (let i = 0; i < 3; i++) this.gust[i] += (-this.gust[i] / 1.5) * DT + gs * Math.sqrt(2 * DT / 1.5) * gauss() * (i === 1 ? 0.4 : 1);
     this.wind = v3.add(mean, this.gust);
 
@@ -362,17 +363,6 @@ function rpi(B, w, umax, live) {
 
 function matInv(M) {
   const n = M.length, A = M.map((r, i) => [...r, ...M.map((_, j) => (i === j ? 1 : 0))]);
-  for (let c = 0; c < n; c++) {
-    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
-    [A[c], A[p]] = [A[p], A[c]]; const pv = A[c][c] || 1e-12;
-    for (let k = 0; k < 2 * n; k++) A[c][k] /= pv;
-    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c]; for (let k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }
-  }
-  return A.map((r) => r.slice(n));
-}
-
-function invert4(M) {
-  const n = 4, A = M.map((r, i) => [...r, ...[0, 1, 2, 3].map((j) => (i === j ? 1 : 0))]);
   for (let c = 0; c < n; c++) {
     let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
     [A[c], A[p]] = [A[p], A[c]]; const pv = A[c][c] || 1e-12;

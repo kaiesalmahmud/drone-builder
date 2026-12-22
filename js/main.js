@@ -65,7 +65,7 @@ function saveLocal() {
   try { localStorage.setItem('ldb.build.v1', JSON.stringify(JSON.parse(buildJSON(state.build)))); }
   catch {
     try { localStorage.setItem('ldb.build.v1', snapshot()); } catch { /* storage unavailable */ }
-    if (!saveLocal.warned) { saveLocal.warned = true; toast('Imported meshes are too big to keep in the browser. Use File → Save build to keep them.'); }
+    if (!saveLocal.warned) { saveLocal.warned = true; toast('Imported meshes are too big to keep in the browser. Use More → Save build to keep them.'); }
   }
 }
 function loadBuildObject(b) {
@@ -100,8 +100,12 @@ ctx.set = (fn, opts = {}) => {
   else { ctx.userEdit = true; recompute(); ctx.userEdit = false; renderLeftPanel(); saveLocal(); }
 };
 ctx.rerenderLeft = () => renderLeftPanel();
-function undo() { if (!history.past.length) return; ctx.baseline = ctx.metrics; history.future.push(snapshot()); restore(history.past.pop()); recompute(); renderLeftPanel(); toast('Undo'); }
-function redo() { if (!history.future.length) return; ctx.baseline = ctx.metrics; history.past.push(snapshot()); restore(history.future.pop()); recompute(); renderLeftPanel(); toast('Redo'); }
+// after the whole build was replaced: redraw everything and keep it across a reload
+function replaced(msg) { recompute(); renderLeftPanel(); saveLocal(); toast(msg); }
+function undo() { if (!history.past.length) return; ctx.baseline = ctx.metrics; history.future.push(snapshot()); restore(history.past.pop()); replaced('Undo'); }
+function redo() { if (!history.future.length) return; ctx.baseline = ctx.metrics; history.past.push(snapshot()); restore(history.future.pop()); replaced('Redo'); }
+// a new undo point; anything that could be redone belonged to the design we are leaving
+function checkpoint(json = snapshot()) { ctx.baseline = ctx.metrics; history.past.push(json); history.future = []; }
 
 // ---------------------------------------------------------------- analysis pipeline
 
@@ -185,10 +189,11 @@ function setSimple(on, { initial = false } = {}) {
   const mi = $('#actSimple'); if (mi) mi.textContent = on ? 'Advanced controls' : 'Simple view';
   const b = $('#btnSimple'); if (b) { b.textContent = on ? 'Advanced controls' : 'Simple view'; b.title = on ? 'Show every panel, number and chart' : 'Hide the advanced panels: plain labels and only real problems'; b.classList.toggle('on', !on); }
   if (initial) return;
-  applyToggles(); applyDrawer(); renderLeftPanel(); renderMetrics(); renderChecks(); setTimeout(() => stage.resize(), 30);
+  syncToggles(); applyToggles(); applyDrawer(); renderLeftPanel(); renderMetrics(); renderChecks(); setTimeout(() => stage.resize(), 30);
   toast(on ? 'Simple view: advanced panels hidden' : 'All tools shown');
 }
 ctx.setSimple = (on) => setSimple(on);
+const syncToggles = () => document.querySelectorAll('.tog').forEach((b) => b.classList.toggle('on', !!state.toggles[b.dataset.tog]));
 
 // ---------------------------------------------------------------- left panel
 function wireExamples(pre) {
@@ -246,13 +251,13 @@ let sweepResults = null;
 function analyzePanel() {
   const el = [];
   el.push(h('div', { class: 'sec' }, h('h4', {}, 'Propulsion & battery sweep'), h('p', { class: 'sec-role' }, 'Calculates every tested motor, propeller and battery combination on your frame and ranks the results.'),
-    h('div', { class: 'note' }, 'Evaluates every KDE-tested motor + prop + voltage combination with a range of battery sizes on the current frame, avionics, payload and printed parts. Builds with any failing check are hidden unless you allow them.'),
+    h('div', { class: 'note' }, 'Evaluates every tested motor + prop + voltage combination with a range of battery sizes on the current frame, avionics, payload and printed parts. Builds with any failing check are hidden unless you allow them.'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'swAllMotors', checked: true }), 'Include all motors (not just current)'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'swShowFail' }), 'Show builds with failing checks'),
     field('Rank by', select('endurance', [{ value: 'endurance', label: 'Hover endurance' }, { value: 'tw', label: 'Thrust/weight' }, { value: 'eff', label: 'Efficiency g/W' }, { value: 'payload', label: 'Payload capacity (T/W 1.8)' }], () => {})),
     h('button', { class: 'primary', onclick: runSweep }, 'Run sweep'), h('div', { id: 'sweepOut', style: 'margin-top:10px' })));
-  el.push(h('div', { class: 'sec' }, h('h4', {}, 'Pinned builds'), h('div', { class: 'note' }, 'Pin builds from the File menu, then compare them side by side on the right.'),
-    ...state.pinned.map((p, i) => h('div', { class: 'row', style: 'margin:4px 0' }, h('span', { style: 'flex:1' }, p.name), h('button', { onclick: () => { history.past.push(snapshot()); loadBuildObject(JSON.parse(p.json)); recompute(); toast(`Loaded ${p.name}`); } }, 'Load'), h('button', { class: 'danger', onclick: () => { state.pinned.splice(i, 1); renderLeftPanel(); renderAnalyzeSide(); } }, '✕')))));
+  el.push(h('div', { class: 'sec' }, h('h4', {}, 'Pinned builds'), h('div', { class: 'note' }, 'Pin builds from the More menu, then compare them side by side on the right.'),
+    ...state.pinned.map((p, i) => h('div', { class: 'row', style: 'margin:4px 0' }, h('span', { style: 'flex:1' }, p.name), h('button', { onclick: () => { checkpoint(); restore(p.json); replaced(`Loaded ${p.name}`); } }, 'Load'), h('button', { class: 'danger', onclick: () => { state.pinned.splice(i, 1); renderLeftPanel(); renderAnalyzeSide(); } }, '✕')))));
   return el;
 }
 async function runSweep() {
@@ -268,6 +273,7 @@ async function runSweep() {
   }
   let n = 0;
   for (const j of jobs) {
+    if (++n % 25 === 0) { out.textContent = `Running… ${n}/${jobs.length}`; await new Promise((r) => setTimeout(r)); }
     const b = structuredClone({ ...state.build, printed: [] }); b.printed = state.build.printed;
     b.motorId = j.mid; b.propId = j.t.prop; b.battery = { ...b.battery, cells: j.t.cells, capacity: j.cap, packs: j.packs, mass_g_override: null };
     if (!PROPS[b.propId]) continue;
@@ -280,7 +286,6 @@ async function runSweep() {
       const payloadCap = Math.max(0, a.max.thrustN / 9.80665 / 1.8 - a.mp.mass);
       res.push({ b, a, fails, warns: checks.filter((c) => c.level === 'warn').length, endurance: a.endurance.time_s / 60, tw: a.max.tw, eff: a.hover.gPerW, payload: payloadCap });
     } catch (e) { /* skip invalid combos */ }
-    if (++n % 25 === 0) { out.textContent = `Running… ${n}/${jobs.length}`; await new Promise((r) => setTimeout(r)); }
   }
   res.sort((x, y) => y[rankBy] - x[rankBy]);
   sweepResults = res.slice(0, 40);
@@ -289,7 +294,7 @@ async function runSweep() {
   out.innerHTML = '';
   out.append(h('div', { class: 'note' }, `${res.length} viable of ${jobs.length} evaluated. Click a row to apply.`));
   const tbl = h('table', { class: 'compare' }, h('tr', {}, h('th', {}, 'Motor · prop · pack'), h('th', {}, 'min'), h('th', {}, 'T/W'), h('th', {}, 'kg')));
-  for (const r of sweepResults) tbl.append(h('tr', { style: 'cursor:pointer', title: `${r.fails} fail · ${r.warns} warn · ${r.eff.toFixed(2)} g/W · payload ${r.payload.toFixed(1)} kg`, onclick: () => ctx.set((B) => { B.motorId = r.b.motorId; B.propId = r.b.propId; B.adapterId = r.b.adapterId; B.battery = r.b.battery; }) },
+  for (const r of sweepResults) tbl.append(h('tr', { style: 'cursor:pointer', title: `${r.fails} fail · ${r.warns} warn · ${r.eff.toFixed(2)} g/W · payload ${r.payload.toFixed(1)} kg`, onclick: () => ctx.set((B) => { B.motorId = r.b.motorId; B.propId = r.b.propId; B.adapterId = r.b.adapterId; B.bladeScrew = r.b.bladeScrew; B.battery = structuredClone(r.b.battery); }) },
     h('td', {}, `${r.b.motorId.replace('KDE', '').replace('XF', '')} · ${r.b.propId.replace('KDE-', '')} · ${r.b.battery.cells}S ${r.b.battery.packs > 1 ? r.b.battery.packs + '×' : ''}${r.b.battery.capacity / 1000}Ah${r.fails ? ' (fails a check)' : ''}`),
     h('td', {}, r.endurance.toFixed(1)), h('td', {}, r.tw.toFixed(2)), h('td', {}, r.a.mp.mass.toFixed(1))));
   out.append(tbl);
@@ -362,9 +367,9 @@ function flightPanel() {
   if (drill) el.push(h('button', { class: 'ghost', style: 'margin:-4px 0 8px', onclick: () => { endDrill(); resetFlight(); renderLeftPanel(); } }, 'Leave the drill: free flight'));
   const adv = [];
   adv.push(h('div', { class: 'sec' }, h('h4', {}, 'Wind & gusts'),
-    field('Mean wind m/s', range(state.build.env.wind_ms, { min: 0, max: 15, step: 0.5 }, (v) => { state.build.env.wind_ms = v; })),
-    field('Direction °', range(state.build.env.windDir ?? 270, { min: 0, max: 359, step: 5 }, (v) => { state.build.env.windDir = v; })),
-    field('Gust σ m/s', range(state.build.env.gust_ms, { min: 0, max: 6, step: 0.25 }, (v) => { state.build.env.gust_ms = v; }))));
+    field('Mean wind m/s', range(state.build.env.wind_ms, { min: 0, max: 15, step: 0.5 }, (v) => { state.build.env.wind_ms = v; }, saveLocal)),
+    field('Wind from °', range(state.build.env.windDir ?? 270, { min: 0, max: 359, step: 5 }, (v) => { state.build.env.windDir = v; }, saveLocal)),
+    field('Gust σ m/s', range(state.build.env.gust_ms, { min: 0, max: 6, step: 0.25 }, (v) => { state.build.env.gust_ms = v; }, saveLocal))));
   adv.push(h('div', { class: 'sec' }, h('h4', {}, 'Failure injection'),
     h('div', { class: 'row' }, ...f.rotors.map((r, i) => h('button', { class: 'danger', onclick: () => f.failMotor(i), title: `${r.spin}${r.lower ? ' lower' : ''}` }, `M${r.n}`)), h('button', { onclick: () => { f.failed.fill(false); f.failT = []; } }, 'Restore')),
     h('div', { class: 'note' }, `ACAI predicts ${ctx.analysis.ctrl.survivable}/${ctx.analysis.ctrl.n} single failures keep full control${ctx.analysis.ctrl.yawOnly ? `, ${ctx.analysis.ctrl.yawOnly} yaw-sacrificed` : ''}. The mixer reconfigures 0.25 s after a failure (like ArduPilot's motor-loss detection).`)));
@@ -436,7 +441,8 @@ function drawHorizon(f) {
   const c = $('#horizon'); if (!c) return; const g = c.getContext('2d'), W = c.width, H = c.height;
   const e = f.euler();
   g.save(); g.clearRect(0, 0, W, H); g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); g.clip();
-  g.translate(W / 2, H / 2); g.rotate(e.roll); const py = e.pitch * 180 / Math.PI * 4;
+  g.translate(W / 2, H / 2); g.rotate(-e.roll); // right wing down: the horizon turns the other way
+  const py = e.pitch * 180 / Math.PI * 4;
   g.fillStyle = '#cfe0ea'; g.fillRect(-W, -H * 2 + py, W * 2, H * 2); g.fillStyle = '#a9a08f'; g.fillRect(-W, py, W * 2, H * 2);
   g.strokeStyle = '#14212e'; g.lineWidth = 2; g.beginPath(); g.moveTo(-W, py); g.lineTo(W, py); g.stroke();
   g.font = '20px Barlow, sans-serif'; g.fillStyle = '#14212e'; g.lineWidth = 1.5;
@@ -634,7 +640,7 @@ function wireTopbar() {
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
   $('#actSave').onclick = () => download(`${(state.build.name || 'build').replace(/[^\w-]+/g, '_')}.json`, buildJSON(state.build), 'application/json');
   $('#actLoad').onclick = () => $('#fileInput').click();
-  $('#fileInput').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { history.past.push(snapshot()); loadBuildObject(JSON.parse(await f.text())); recompute(); renderLeftPanel(); stage.frameObject(model.group); toast(`Opened ${f.name}`); } catch (err) { toast(`Could not open: ${err.message}`); } e.target.value = ''; };
+  $('#fileInput').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = JSON.parse(await f.text()); if (!b || typeof b !== 'object' || !b.frameId) throw new Error('this is not a saved build'); const was = snapshot(); loadBuildObject(b); checkpoint(was); replaced(`Opened ${f.name}`); stage.frameObject(model.group); } catch (err) { toast(`Could not open: ${err.message}`); } e.target.value = ''; };
   $('#actCompareAdd').onclick = () => { state.pinned.push({ name: state.build.name || `Build ${state.pinned.length + 1}`, json: snapshot() }); toast('Pinned for comparison (Analyze tab)'); if (state.mode === 'analyze') { renderLeftPanel(); renderAnalyzeSide(); } };
   $('#actBOM').onclick = () => download(`${state.build.name || 'build'}-BOM.csv`, bomCSV(ctx.analysis, ctx.printed), 'text/csv');
   $('#actShare').onclick = async () => {
@@ -708,7 +714,7 @@ function wireTopbar() {
   };
   $('#explode').oninput = (e) => { state.explode = +e.target.value; model?.setExplode(state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000)); if (stage.hoverBox) stage.hoverBox.update(); };
   $('#explode').onchange = fitStudio;
-  document.querySelectorAll('.tog').forEach((b) => b.classList.toggle('on', !!state.toggles[b.dataset.tog]));
+  syncToggles();
   document.querySelectorAll('.tog').forEach((b) => (b.onclick = () => { const k = b.dataset.tog; state.toggles[k] = !state.toggles[k]; b.classList.toggle('on', state.toggles[k]); applyToggles(); }));
   $('#btnFrame').onclick = fitStudio;
   $('#stlInput').onchange = async (e) => {
@@ -741,8 +747,8 @@ function sharedBanner() {
 ctx.openShared = (b, label) => { stashMine(snapshot()); ctx.applyBuild(b, label); if (state.mode !== 'build') setMode('build'); sharedBanner(); };
 function backToMine() {
   const j = localStorage.getItem(MINE); if (!j) return;
-  ctx.baseline = ctx.metrics; history.past.push(snapshot());
-  try { loadBuildObject(JSON.parse(j)); } catch { state.build = defaultBuild('quad'); }
+  checkpoint();
+  try { loadBuildObject(JSON.parse(j)); } catch { state.build = defaultBuild('starter'); }
   localStorage.removeItem(MINE); $('#sharedBanner')?.remove();
   recompute(); renderLeftPanel(); saveLocal(); if (model) stage.frameObject(model.group); toast('Back to your own build');
 }
@@ -972,17 +978,17 @@ async function boot() {
   const saved = localStorage.getItem('ldb.build.v1');
   if (saved) { try { loadBuildObject(JSON.parse(saved)); } catch { state.build = defaultBuild('starter'); } } else state.build = defaultBuild('starter');
   // corrupt or outdated saved build: start fresh rather than leave the app unusable
-  try { fullAnalysis(state.build, { discharge: false }); } catch (e) { console.warn('saved build unusable', e); state.build = defaultBuild('quad'); }
+  try { fullAnalysis(state.build, { discharge: false }); } catch (e) { console.warn('saved build unusable', e); state.build = defaultBuild('starter'); }
   const clearHash = () => showRoute();
   const hash0 = location.hash.slice(1);
   const go0 = routeOf(hash0);
-  if (PRESETS[hash0]) { history.past.push(snapshot()); state.build = defaultBuild(hash0); clearHash(); }
   let sharedOpen = false;
+  if (Object.hasOwn(PRESETS, hash0)) { history.past.push(snapshot()); stashMine(localStorage.getItem('ldb.build.v1')); state.build = defaultBuild(hash0); sharedOpen = true; clearHash(); }
   if (hash0.startsWith('b=')) { try { const prev = snapshot(), mine = localStorage.getItem('ldb.build.v1'); loadBuildObject(await decodeBuild(hash0.slice(2))); history.past.push(prev); stashMine(mine); sharedOpen = true; } catch (e) { console.warn('share link', e); setTimeout(() => toast(`This share link could not be opened: ${e.message}`), 600); } clearHash(); }
   window.addEventListener('hashchange', async () => {
     const hsh = location.hash.slice(1);
     if (routeOf(hsh)) { followRoute(routeOf(hsh)); if (routeOf(hsh).mode === 'build' && narrow()) ctx.sheet('left'); }
-    else if (PRESETS[hsh]) { ctx.applyBuild(defaultBuild(hsh), PRESETS[hsh].name); clearHash(); }
+    else if (Object.hasOwn(PRESETS, hsh)) { ctx.openShared(defaultBuild(hsh), PRESETS[hsh].name); clearHash(); }
     else if (hsh.startsWith('b=')) { try { const b = await decodeBuild(hsh.slice(2)); stashMine(snapshot()); ctx.applyBuild(b, 'shared build'); sharedBanner(); } catch (e) { toast(`This share link could not be opened: ${e.message}`); } clearHash(); }
   });
   drawer = new Drawer(ctx); ctx.stage = stage;
@@ -1009,7 +1015,7 @@ async function boot() {
   if (go0) followRoute(go0); else setMode('build');
   courseProgress();
   $('#loading').remove();
-  if (sharedOpen) { toast(`Opened a shared design: ${state.build.name || 'untitled'}`); saveLocal(); }
+  if (sharedOpen) { toast(`Opened ${state.build.name || 'untitled'}`); saveLocal(); }
   sharedBanner();
   if (!localStorage.getItem('ldb.navhint')) $('#navHint').classList.remove('hidden');
   let last = performance.now(), lastInput = performance.now();

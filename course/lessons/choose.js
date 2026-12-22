@@ -5,12 +5,14 @@ import { TopView } from '../topview.js';
 import { Split, useLesson } from '../frame.js';
 import { Plot } from '../plot.js';
 import { BOARDS, partLabel } from '../data.js';
-import { JOBS, options, withFrame, withJob, withPart, evaluate, issues, maxPropIn, batterySweep, partsList, CAPACITIES } from '../model.js';
+import { JOBS, options, withFrame, withJob, withPart, evaluate, issues, maxPropIn, hasRemoteId, batterySweep, partsList, CAPACITIES } from '../model.js';
 import { FRAMES } from '../../js/data/components.js';
 
 const save = (build) => store.set({ build });
 // Finish a lesson once the learner has a working choice and says so.
 const Keep = ({ ok, label = 'Keep this choice', no = 'Pick one that works to go on.' }) => { const { finish, done } = useLesson(); return done ? null : ok ? html`<${Btn} kind="go" onClick=${finish}>${label}</${Btn}>` : html`<p class="soft">${no}</p>`; };
+// Nothing in the list works: say so and point at the choice that unblocks it.
+const Stuck = ({ opts, what, links }) => (opts.some((o) => !o.why) ? null : html`<${Say} tone="bad">No ${what} here works with the rest of your drone. Change ${links.map(([to, label], i) => html`${i ? ' or ' : ''}<a href=${'#/' + to}>${label}</a>`)} first.</${Say}>`);
 const Strip = ({ m }) => html`<div class="strip"><${Stat} label="Weight" value=${fmt.kg(m.kg)} unit="kg" /><${Stat} label="Spare lift" value=${m.lift.toFixed(1) + '×'} tone=${m.lift < 1.6 ? 'bad' : ''} /><${Stat} label="Hover time" value=${m.lift < 1.05 ? 'None' : fmt.min(m.minutes)} unit=${m.lift < 1.05 ? '' : 'min'} /><${Stat} label="Parts" value=${fmt.usd(m.cost)} /></div>`;
 
 const FRAME_NOTE = {
@@ -38,7 +40,7 @@ const RowSide = ({ o }) => html`<b>${o.m.lift.toFixed(1)}×</b><small>${o.m.lift
 
 function Prop() {
   const { build } = useStore(), { a, m } = useDesign(), [look, setLook] = useState(null);
-  const opts = useMemo(() => options('prop', build), [build.frameId, build.motorId, JSON.stringify(build.battery), build.payload.mass_g]);
+  const opts = useMemo(() => options('prop', build), [JSON.stringify(build)]);
   const cur = look || build.propId, o = opts.find((x) => x.id === cur) || opts[0];
   const pick = (x) => { if (x.why) setLook(x.id); else { setLook(null); save(x.build); } };
   return html`<${Split} flat stage=${html`<${TopView} a=${a} propIn=${o.part.d} spins=${false} state=${() => ({ tone: o.why ? 'bad' : '' })} label=${`${o.part.d}-inch propellers on your frame`} /><p class="stage-tip">${o.part.d}-inch propellers on your frame, from above</p>`}>
@@ -60,13 +62,16 @@ function Motor() {
     <${Plot} alt="Thrust and current of one motor against throttle" height=${300} series=${[{ points: curve.map((q) => [q.throttle * 100, q.thrust_g]) }, { points: curve.map((q) => [q.throttle * 100, q.current]), axis: 'right', color: '#d9540f' }]}
       xLabel="Throttle (%)" yLabel="Thrust of one motor (g)" y2Label="Current of one motor (A)" xMin=${0} xMax=${100} markers=${[{ x: a.hover.throttleMax * 100, label: 'hover', color: '#c9430a' }, { y: a.r.motor.iCont, axis: 'right', label: `limit ${a.r.motor.iCont} A`, color: '#c22f2f' }]} />
     ${!cur?.why && html`<${Say} tone="ok">This motor has been tested with your propeller. Together they lift ${m.lift.toFixed(1)} times the drone’s weight.</${Say}>`}
+    <${Stuck} opts=${opts} what="motor" links=${[['prop-choice', 'the propeller'], ['battery-choice', 'the battery']]} />
     <${Keep} ok=${cur && !cur.why} />
   </${Split}>`;
 }
 
-function Curve({ sweep, cap, target }) {
-  const pts = (list) => list.map((s) => [s.capacity / 1000, s.flies ? s.minutes : 0]), now = sweep.find((s) => s.capacity === cap), weak = sweep.filter((s) => s.lift < 1.6);
-  return html`<div class="plot-wide"><${Plot} alt=${`Hover time for each battery size. Yours, ${cap} mAh, gives ${now ? now.minutes.toFixed(0) : 'an unknown number of'} minutes.`} height=${300}
+// a battery set in the workbench can sit between the sizes offered here
+const nearest = (cap) => CAPACITIES.reduce((best, c, i) => (Math.abs(c - cap) < Math.abs(CAPACITIES[best] - cap) ? i : best), 0);
+function Curve({ sweep, cap, target, minutes }) {
+  const pts = (list) => list.map((s) => [s.capacity / 1000, s.flies ? s.minutes : 0]), weak = sweep.filter((s) => s.lift < 1.6);
+  return html`<div class="plot-wide"><${Plot} alt=${`Hover time for each battery size. Yours, ${cap} mAh, gives ${minutes.toFixed(0)} minutes.`} height=${300}
     series=${[{ name: 'Lifts at least 1.6 times its weight', points: pts(sweep), dots: true }, ...(weak.length ? [{ name: 'Too heavy to be safe', points: pts(weak), scatter: true, color: '#c22f2f', r: 4 }] : [])]}
     xLabel="Battery size (Ah)" yLabel="Hover time (min)" xMin=${0} xMax=${22} yLeft=${[0, Math.max(target * 1.2, ...pts(sweep).map((q) => q[1]))]} markers=${[{ y: target, label: `your job: ${target} min`, color: '#1d7a4c' }]} point=${{ x: cap / 1000 }} /></div>`;
 }
@@ -74,13 +79,13 @@ function Battery() {
   const { build, job } = useStore(), { m, a, checks } = useDesign(), S = build.battery.cells, cap = build.battery.capacity, target = JOBS[job].minutes;
   const sweep = useMemo(() => batterySweep(build), [JSON.stringify({ ...build, battery: { ...build.battery, capacity: 0 } })]);
   const setB = (k, v) => { const b = structuredClone(build); b.battery[k] = v; save(b); };
-  const i = Math.max(0, CAPACITIES.indexOf(cap)), bad = issues(checks).filter((x) => ['volt', 'crate', 'mtow', 'motorI', 'pair'].includes(x.id) && x.level === 'fail'), lowV = bad.find((x) => x.id === 'volt');
+  const i = nearest(cap), bad = issues(checks).filter((x) => ['volt', 'crate', 'mtow', 'motorI', 'pair'].includes(x.id) && x.level === 'fail'), lowV = bad.find((x) => x.id === 'volt');
   const good = !bad.length && m.lift >= 1.6, enough = m.minutes >= target - 0.5;
-  const last = sweep[Math.max(0, i - 1)], kgMore = m.kg - last.kg, minMore = m.minutes - last.minutes;
-  return html`<${Split} flat stage=${html`<${Curve} sweep=${sweep} cap=${cap} target=${target} /><${Strip} m=${m} />`}>
+  const last = sweep.filter((s) => s.capacity < cap).pop() || sweep[0], kgMore = m.kg - last.kg, minMore = m.minutes - last.minutes;
+  return html`<${Split} flat stage=${html`<${Curve} sweep=${sweep} cap=${cap} target=${target} minutes=${m.minutes} /><${Strip} m=${m} />`}>
     <p>Two numbers describe a drone battery. <b>S</b> is how many cells sit in a row, which sets the voltage. <b>mAh</b> is how much it stores.</p>
     <h2>Voltage</h2>
-    <div class="chips" role="group" aria-label="Cells">${[3, 4, 6, 8].map((n) => html`<button type="button" class=${'chip' + (n === S ? ' on' : '')} aria-pressed=${n === S} onClick=${() => setB('cells', n)}>${n}S, ${(n * 3.7).toFixed(1)} V</button>`)}</div>
+    <div class="chips" role="group" aria-label="Cells">${[...new Set([3, 4, 6, 8, S])].sort((p, q) => p - q).map((n) => html`<button type="button" class=${'chip' + (n === S ? ' on' : '')} aria-pressed=${n === S} onClick=${() => setB('cells', n)}>${n}S, ${(n * 3.7).toFixed(1)} V</button>`)}</div>
     ${lowV && html`<${Say} tone="bad">Your motors take ${a.r.motor.cells[0]}S to ${a.r.motor.cells[1]}S and your speed controllers ${a.r.esc.cells[0]}S to ${a.r.esc.cells[1]}S. Too much voltage destroys them in an instant.</${Say}>`}
     <h2>Size</h2>
     <label class="slider"><span>mAh</span><input type="range" min="0" max=${CAPACITIES.length - 1} value=${i} aria-valuetext=${cap + ' milliamp hours'} onInput=${(e) => setB('capacity', CAPACITIES[+e.target.value])} /><output>${cap.toLocaleString('en-US')}</output></label>
@@ -99,9 +104,11 @@ function Esc() {
     <p>Pick one rated for more than that. A controller at its limit overheats, and it can shut down in the air.</p>
     <div class="opts">${opts.map((o) => html`<${Choice} key=${o.id} on=${o.id === build.escId} bad=${!!o.why} title=${partLabel(o.id)} line=${`${o.part.iCont} A, ${o.part.mass_g} g`} note=${o.why} side=${'$' + o.part.price} onClick=${() => save(o.build)} />`)}</div>
     ${cur && !cur.why && html`<${Say} tone="ok">Enough headroom. Bigger ones would work too, but they weigh and cost more.</${Say}>`}
+    <${Stuck} opts=${opts} what="speed controller" links=${[['battery-choice', 'the battery'], ['motor-choice', 'the motor']]} />
     <h2>Brain and power board</h2>
     <p>All your motors together can pull <b>${Math.round(m.totalA)} A</b>. The power board has to carry it.</p>
     <div class="opts">${boards.map((o) => html`<${Choice} key=${o.id} on=${o.id === build.pdb} bad=${!!o.why} title=${BOARDS[o.id].name} line=${BOARDS[o.id].line} note=${o.why} onClick=${() => save(o.build)} />`)}</div>
+    <${Stuck} opts=${boards} what="power board" links=${[['battery-choice', 'the battery'], ['motor-choice', 'the motor']]} />
     ${curB && !curB.why && m.totalA > curB.a.r.pdb.iCont && html`<${Say}>Full throttle is a little over this board’s steady rating of ${curB.a.r.pdb.iCont} A. It handles ${curB.a.r.pdb.iSurge} A for short bursts, and you hover at ${Math.round(m.hoverA)} A.</${Say}>`}
     <${Keep} ok=${cur && !cur.why && curB && !curB.why} />
   </${Split}>`;
@@ -115,9 +122,9 @@ const EXTRAS = [
 ];
 const WORD = { must: 'You need this', should: 'Strongly advised', nice: 'Nice to have' };
 function Electronics() {
-  const { build } = useStore(), { m } = useDesign(), idKey = build.pdb === 'pm02' ? 'ruko' : 'cubeid';
-  const on = (k) => !!build.avionics[k === 'rid' ? idKey : k];
-  const flip = (k) => { const b = structuredClone(build), id = k === 'rid' ? idKey : k; b.avionics[id] = b.avionics[id] ? 0 : 1; if (k === 'here4') b.avionics.gpsmast = b.avionics.here4; save(b); };
+  const { build } = useStore(), { m } = useDesign(), idKey = build.avionics.ruko ? 'ruko' : build.avionics.cubeid ? 'cubeid' : build.pdb === 'pm02' ? 'ruko' : 'cubeid';
+  const on = (k) => (k === 'rid' ? hasRemoteId(build) : !!build.avionics[k]);
+  const flip = (k) => { const b = structuredClone(build), was = on(k); if (k === 'rid') b.avionics.ruko = b.avionics.cubeid = 0; b.avionics[k === 'rid' ? idKey : k] = was ? 0 : 1; if (k === 'here4') b.avionics.gpsmast = b.avionics.here4; save(b); };
   const show = EXTRAS.filter(([k]) => on(k)).flatMap(([k]) => (k === 'rid' ? [idKey] : k === 'here4' ? ['here4', 'gpsmast'] : [k]));
   return html`<${Split} stage=${html`<${Drone3D} build=${build} pad=${1.1} explode=${0.35} focus=${['cube', ...show]} labels=${show.filter((x) => x !== 'gpsmast')} alt="The electronics on your drone" /><div class="stage-foot"><${Strip} m=${m} /></div>`}>
     <p>The brain is on board. Now give it senses and a voice. Switch each one off and on to see what you would lose.</p>
@@ -137,7 +144,7 @@ function Review() {
     <ul class="facts">
       <li><b>${m.lift.toFixed(1)} times its weight in lift.</b> ${m.lift >= 2 ? 'Plenty for wind and mistakes.' : m.lift >= 1.6 ? 'Enough on a calm day.' : 'Too little to be safe.'}</li>
       <li><b>${Math.round(m.hover * 100)}% throttle to hover.</b> ${m.hover < 0.65 ? 'That leaves room to climb and correct.' : 'That leaves little room to climb and correct.'}</li>
-      <li><b>${fmt.min(m.minutes)} minutes of hover,</b> landing with a fifth of the battery left. ${J.name} needs about ${J.minutes}.</li>
+      <li><b>${fmt.min(m.minutes)} minutes of hover,</b> landing with ${Math.round((1 - (build.usableFrac ?? 0.8)) * 100)}% of the battery left. ${J.name} needs about ${J.minutes}.</li>
     </ul>
     ${list.length > 0 && html`<h2>${ok ? 'Good to know' : 'Fix these'}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}.</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX[x.id] && html`<a href=${'#/' + FIX[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
     <details class="real"><summary>Parts list, about ${fmt.usd(m.cost)}</summary><${Parts} rows=${rows} /></details>

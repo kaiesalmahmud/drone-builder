@@ -60,8 +60,8 @@ export const GUIDE = {
   },
   adapter: {
     name: 'Prop adapter', icon: '⊕', need: 'essential', tab: 'propulsion',
-    role: 'The hub that clamps the separate KDE blades onto the motor.',
-    why: 'KDE folding blades bolt into an adapter. If the adapter does not match the blade count, the blade-root screw size or the motor shaft pattern, the prop cannot be mounted safely.',
+    role: 'The hub that clamps the propeller blades onto the motor.',
+    why: 'Folding blades bolt into an adapter. (Quick-lock propellers, as on the starter drone, bring their own hub.) If the adapter does not match the blade count, the blade-root screw size or the motor shaft pattern, the prop cannot be mounted safely.',
     choose: ['Match blade count (DPA = 2-blade, TPA = 3-blade).', 'Match the screw size. KDE moved 15.5–21.5" blades from M3 to M4.', 'Use heavy-lift (HL) adapters for the 7215 and 24.5"+ blades.'],
     tradeoffs: [], mistakes: ['Ordering the legacy M3 adapter for current M4 blades.'],
   },
@@ -139,9 +139,9 @@ export const GUIDE = {
   gpsmast: { name: 'GNSS mast', icon: '┃', need: 'recommended', tab: 'avionics', role: 'Lifts the GNSS/compass away from magnetic interference.', why: 'Magnetic field strength falls quickly with distance, so 10–15 cm of height cuts compass interference a lot. A printed mast can replace the discontinued DJI part. Check its stiffness, because a wobbly mast degrades heading.', choose: ['Stiff and light, natural frequency well away from rotor speed.'], tradeoffs: [], mistakes: [] },
   rx: { name: 'RC receiver + transmitter', icon: '📡', need: 'essential', tab: 'avionics', role: 'A direct manual-control link from the pilot (Taranis X9D+ → Archer R10 Pro).', why: 'Even autonomous drones need a manual override and a failsafe that triggers when the link drops. For testing and first flights this is your main safety tool.', choose: ['Set failsafe to "no pulses" or RTL.', 'Antennas at 90° to each other and clear of carbon.'], tradeoffs: [], mistakes: ['Untested failsafe.'] },
   sik: { name: 'Telemetry radio', icon: '⇄', need: 'recommended', tab: 'avionics', role: 'Two-way link to a ground station (Mission Planner / QGroundControl).', why: 'Live battery, position and warnings, parameter tuning in the field, and uploading missions.', choose: ['Match the frequency to your region (433/915 MHz).'], tradeoffs: [], mistakes: [] },
-  cubeid: { name: 'Remote ID', icon: '🆔', need: 'essential', tab: 'avionics', role: 'Broadcasts the drone\'s ID and location, as the law requires.', why: `${T('rid', 'Remote ID')} is mandatory in the US (FAA Part 89) for drones that must be registered (over 250 g). You need one compliant source. CubeID integrates with the Cube, so the separate Ruko module is redundant.`, choose: ['One compliant Standard Remote ID module.'], tradeoffs: [], mistakes: ['Fitting two modules.'] },
-  ruko: { name: 'Remote ID (broadcast module)', icon: '🆔', need: 'situational', tab: 'avionics', role: 'Stand-alone Remote ID broadcaster.', why: 'Only needed if the flight controller has no Remote ID. Here CubeID already covers it.', choose: [], tradeoffs: [], mistakes: [] },
-  ubec: { name: 'BEC (voltage regulator)', icon: '⎍', need: 'situational', tab: 'avionics', role: 'Steps pack voltage down to a clean 5–12 V rail for servos, gimbals and companion computers.', why: 'KDE ESCs have no built-in BEC. Payload electronics need a regulated supply that can handle the pack\'s full voltage.', choose: ['Input range covers the pack. Output current covers the payload.'], tradeoffs: [], mistakes: [] },
+  cubeid: { name: 'Remote ID', icon: '🆔', need: 'essential', tab: 'avionics', role: 'Broadcasts the drone\'s ID and location, as the law requires.', why: `${T('rid', 'Remote ID')} is mandatory in the US (FAA Part 89) for drones that must be registered (over 250 g). You need one compliant source. CubeID integrates with the Cube, so it needs no separate broadcast module.`, choose: ['One compliant Standard Remote ID module.'], tradeoffs: [], mistakes: ['Fitting two modules.'] },
+  ruko: { name: 'Remote ID (broadcast module)', icon: '🆔', need: 'situational', tab: 'avionics', role: 'Stand-alone Remote ID broadcaster.', why: 'For a flight controller without Remote ID, such as the Pixhawk 6C on the starter drone. With a CubeID fitted you do not need it.', choose: [], tradeoffs: [], mistakes: [] },
+  ubec: { name: 'BEC (voltage regulator)', icon: '⎍', need: 'situational', tab: 'avionics', role: 'Steps pack voltage down to a clean 5–12 V rail for servos, gimbals and companion computers.', why: 'Most ESCs for larger drones have no built-in BEC. Payload electronics need a regulated supply that can handle the pack\'s full voltage.', choose: ['Input range covers the pack. Output current covers the payload.'], tradeoffs: [], mistakes: [] },
   rail: { name: 'Payload rail', icon: '═', need: 'optional', tab: 'avionics', role: 'Standard mounting rails for gimbals and payloads.', why: 'Lets you swap payloads and slide them to balance the CG.', choose: [], tradeoffs: [], mistakes: [] },
   gear: { name: 'Landing gear', icon: '⊥', need: 'essential', tab: 'airframe', role: 'Ground clearance for the payload and props. It absorbs landings and keeps the drone from tipping.', why: 'A wider stance resists tip-over on uneven ground. Height protects gimbals and keeps props out of grass.', choose: ['Stance width ≥ CG height when landed (rule of thumb).'], tradeoffs: [], mistakes: [] },
   payload: { name: 'Payload', icon: '▣', need: 'situational', tab: 'avionics', role: 'What the drone is for: camera, sensor, delivery.', why: `Payload mass drives every other choice. Payload position moves the ${T('cg', 'CG')}, which makes some motors work harder and reduces control margin.`, choose: ['Mount it centred under the hub.', 'Account for gimbal and cables.'], tradeoffs: [], mistakes: ['An off-centre payload, so one side runs at high throttle.'] },
@@ -229,7 +229,7 @@ export const CHECK_HELP = {
   motorI: { slot: 'motor', why: 'Continuous over-current overheats windings and can demagnetise the motor.', fix: ['Use a smaller prop or lower voltage, or cap full throttle with MOT_SPIN_MAX (in the exported params).'] },
   escI: { slot: 'esc', autofix: 'esc', why: 'The ESC carries the full motor current. Running it at its limit causes thermal shutdown mid-air.', fix: ['Use an ESC rated ≥ 1.2× the motor current (one click).'] },
   pdb: { slot: 'pdb', why: 'Overloaded power paths heat up and can fail completely, cutting every motor at once.', fix: ['Use a dedicated high-current PDB for the ESCs and keep the module for sensing only.'] },
-  'w-outputs': { slot: 'esc', why: 'Each motor needs its own flight-controller output, in ArduPilot\'s motor order.', fix: ['Use MAIN 1–8 in motor-number order (File → Wiring sheet).'] },
+  'w-outputs': { slot: 'esc', why: 'Each motor needs its own flight-controller output, in ArduPilot\'s motor order.', fix: ['Use MAIN 1–8 in motor-number order (More → Wiring sheet).'] },
   'w-dclead': { slot: 'esc', why: 'Long battery-side leads add inductance; voltage spikes stress the ESC capacitors and can kill the ESC.', fix: ['Mount ESCs closer to the hub.', 'Add a low-ESR capacitor at each ESC\'s power input.'] },
   'w-battconn': { slot: 'battery', why: 'Connectors and wire below the current rating heat up, lose voltage and can melt.', fix: ['Use the suggested connector and gauge, or a parallel pair.'] },
   'w-escgauge': { slot: 'esc', why: 'Thin wire wastes power as heat and sags the voltage under load.', fix: ['Keep the ESC\'s supplied leads; never extend with thinner wire.'] },
@@ -274,7 +274,7 @@ export const LESSONS = [
   {
     id: 'mission', title: "Choose a mission", icon: '◎', slots: ['payload'], chart: 'mass', mission: true,
     body: `<p>Every design starts with <b>what the drone has to do</b>: how much it carries, for how long, how far, and in what wind.</p>
-<p>Open the <b>design assistant</b>. It searches the parts catalog (every frame, every KDE motor/prop/voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
+<p>Open the <b>design assistant</b>. It searches the parts catalog (every frame, every motor, propeller and voltage combination tested on a dynamometer, and a range of battery sizes). It keeps the builds that pass every check and ranks them against your target.</p>
 <p>It is fine to start from a suggestion. The lessons that follow explain <i>why</i> each part was chosen and what changing it would do.</p>`,
     takeaways: ['Payload and endurance drive everything else.', 'The heaviest part, the battery, is chosen last, once efficiency is known.'],
     quiz: [{"q":"Add a camera. What changes in hover?","o":["The motors stop","The motors work harder","The motors work less"],"a":1,"why":"The motors need extra lift to carry the camera."}],
@@ -292,7 +292,7 @@ export const LESSONS = [
     id: 'props', title: "Propeller size", icon: '✢', slots: ['prop', 'adapter'], tab: 'propulsion', compare: 'prop', chart: 'momentum',
     body: `<p>Propellers turn power into thrust. Physics favours <b>big, slow props</b>: the ideal hover power is <code>P = T<sup>1.5</sup> / √(2ρA)</code>, so doubling the disc area A cuts power by ~30% for the same thrust.</p>
 <p>The chart shows this for your current weight and rotor count: estimated hover power vs prop diameter, with your prop marked. In practice the frame (clearance), the motor (rated prop range, torque) and responsiveness limit how big you can go.</p>
-<p>The comparison table swaps every prop onto your current motor. ● marks pairings KDE has measured.</p>`,
+<p>The comparison table swaps every prop onto your current motor. ● marks pairings with measured data.</p>`,
     takeaways: ['Diameter is the strongest efficiency lever.', 'Use tested motor and prop pairs where possible.', 'The adapter must match blade count and screw size.'],
     quiz: [{"q":"With a suitable motor, what can a larger propeller reduce?","o":["Drone weight","Battery voltage","Power needed to hover"],"a":2,"why":"Moving more air slowly can take less power."}],
   },
@@ -308,7 +308,7 @@ export const LESSONS = [
   {
     id: 'battery', title: "Battery life", icon: '▮', slots: ['battery'], tab: 'power', compare: 'cells', chart: 'capacity',
     body: `<p>Capacity buys flight time, but <b>every gram of battery must be lifted</b>.</p>
-<p>The chart sweeps capacity on your exact drone: flight time rises quickly at first, then flattens as hover power climbs. Hover throttle (right axis) keeps rising. Past ~65% you lose control headroom. The sweet spot is usually where the curve starts to bend.</p>
+<p>The chart sweeps capacity on your exact drone: flight time rises quickly at first, then flattens as hover power climbs. Hover throttle, in the second plot, keeps rising. Past ~65% you lose control headroom. The sweet spot is usually where the curve starts to bend.</p>
 <p><b>Cell count</b> sets the voltage. For the same power, higher voltage means lower current, so less heat in wires, ESCs and connectors. The table compares cell counts for your build. Some will fail because a component cannot take the voltage.</p>
 <p><b>C rating</b> limits current: keep the max draw ≤ 60% of C × Ah.</p>`,
     takeaways: ['Flight time has diminishing returns in capacity.', 'Higher voltage means lower current and less loss, within component limits.', 'Land at ~80% depth of discharge.'],
@@ -329,7 +329,7 @@ export const LESSONS = [
 <li>The <b>RC receiver</b> gives the pilot a direct override and a link-loss failsafe.</li>
 <li>The <b>telemetry radio</b> gives the ground station live data and lets you tune in the field.</li>
 <li><b>Remote ID</b> is a legal requirement. One compliant module (CubeID) is enough.</li>
-<li>A <b>BEC</b> powers payload electronics, since KDE ESCs have none.</li></ul>
+<li>A <b>BEC</b> powers payload electronics, since many ESCs have none.</li></ul>
 <p>Toggle items in the Avionics tab and watch mass and flight time change. Avionics are light, but they all add up.</p>`,
     takeaways: ['Essential: flight controller, RC link, Remote ID, power sensing.', 'Recommended: GNSS on a mast, telemetry.', 'Avionics placement affects the CG and compass health.'],
     quiz: [{"q":"Why lift the compass above power wires?","o":["To reduce magnetic interference","To improve the radio","To balance the drone"],"a":0,"why":"Electric current creates a magnetic field that can affect the compass."}],
@@ -337,10 +337,10 @@ export const LESSONS = [
   {
     id: 'wiring', title: "Wiring", icon: '⌁', slots: ['cube', 'pdb', 'esc', 'here4', 'rx', 'sik', 'cubeid', 'battery'], tab: 'power', chart: 'wiring',
     body: `<p>Every part now needs a connection, and there are three kinds of wire:</p>
-<ul><li><b>Power</b> (thick, orange): battery → power distribution (Kore pads or PM07) → one lead per ESC → three phase wires per motor. It carries tens to hundreds of amps, so keep it <b>short and thick</b>. KDE limits the battery-side ESC lead to 305 mm.</li>
+<ul><li><b>Power</b> (thick, orange): battery → power distribution (Kore pads, PM07 or PM02 board) → one lead per ESC → three phase wires per motor. It carries tens to hundreds of amps, so keep it <b>short and thick</b>. For its ESCs, KDE limits the battery-side lead to 305 mm.</li>
 <li><b>Signal</b> (blue): one PWM lead from each ESC to a flight-controller output, and the receiver's <b>SBUS</b> lead to RC input. In this example MAIN&nbsp;<i>n</i> drives motor&nbsp;<i>n</i> in ArduPilot's numbering, so plug-in order matters more than which arm is nearest.</li>
 <li><b>Data buses</b>: <b>CAN</b> (purple) is a shared, error-checked bus. The Here4 and CubeID each take one CAN port. <b>Serial</b> (green) is point-to-point: the telemetry radio gets TELEM1.</li></ul>
-<p>Open <b>File → Wiring sheet</b> for port-by-port connections, connectors, wire gauges, motor order and the matching ArduPilot parameters. Hover a row to find the part on the drone. Rows marked <b>L</b> are not in the manufacturer's manual: verify them on the real board.</p>`,
+<p>Open <b>More → Wiring sheet</b> for port-by-port connections, connectors, wire gauges, motor order and the matching ArduPilot parameters. Hover a row to find the part on the drone. Rows marked <b>L</b> are not in the manufacturer's manual: verify them on the real board.</p>`,
     takeaways: ['Power: shortest, thickest path; size connectors and wire to the current.', 'MAIN n → motor n; set spin direction on the bench with props off.', 'CAN for GPS and Remote ID, serial for telemetry, SBUS for RC.', 'Load the parameters, reboot, then calibrate the battery monitor with a meter.'],
     quiz: [{"q":"Which output sends the command to motor 3 in this example?","o":["The nearest port","Any open port","MAIN 3"],"a":2,"why":"Follow the motor map for your build."},
       { shortTitle:'Extra · Motor direction', q: 'A motor spins the wrong way. The fix is to…', o: ['Swap any two of its three phase wires', 'Swap its signal lead with another ESC', 'Reverse the battery polarity'], a: 0, why: 'Swapping two phases reverses the rotating field. Swapping signal leads changes which motor gets which command, which is a different and dangerous mistake.' },
@@ -350,7 +350,7 @@ export const LESSONS = [
   {
     id: 'balance', title: "Balance", icon: '⚖', slots: ['payload', 'battery'], tab: 'avionics', chart: 'mass',
     body: `<p>The <b>centre of gravity</b> should sit at the centre of thrust. If it does not, the motors on the heavy side must work harder to hold level, and those motors hit their limit first.</p>
-<p>Open Design → Avionics. Add payload mass, then move it left or right. The yellow dot shows the center of gravity. Watch the hover throttle change as the load shifts.</p>
+<p>Open Design → Avionics. Add payload mass, then move it left or right. The orange dot shows the center of gravity. Watch the hover throttle change as the load shifts.</p>
 <p>Mass placed far from the centre also raises the <b>moment of inertia</b>, so the drone rotates more slowly.</p>`,
     takeaways: ['Keep the CG over the thrust centre.', 'The worst-loaded motor sets your real headroom.', 'Heavy parts belong near the centre.'],
     quiz: [{"q":"A camera sits at the front. Which motors work harder?","o":["Front motors","Rear motors","All equally"],"a":0,"why":"Extra lift at the front keeps the drone level."}],
@@ -362,7 +362,7 @@ export const LESSONS = [
 <li><b>Standard hexa (PNPNPN)</b>: keeps roll, pitch and thrust but <i>loses yaw</i>, so it spins while landing.</li>
 <li><b>Hexa with the PPNNPN pattern</b>: keeps full control for 4 of 6 failures. Stock ArduPilot Hexa X assumes the standard pattern, so PPNNPN needs a custom (scripted) motor matrix and bench testing.</li>
 <li><b>Octo / X8</b>: full control for every single failure.</li></ul>
-<p>In the <b>Simulator</b>, try a motor failure after hovering. On a keyboard, press <kbd>F</kbd> and watch the remaining motors respond.</p>`,
+<p>In <b>Fly</b>, try a motor failure after hovering. On a keyboard, press <kbd>F</kbd> and watch the remaining motors respond.</p>`,
     takeaways: ['Redundancy is a layout decision, not a component decision.', 'Spin pattern matters on hexacopters.', 'Validate in the simulator before trusting it.'],
     quiz: [{"q":"What can the six-motor example lose when one motor stops?","o":["Battery capacity","Control of its heading","Its radio link"],"a":1,"why":"The remaining motors may lift the drone while it spins."}],
   },
@@ -380,12 +380,12 @@ export const LESSONS = [
   {
     id: 'verify', title: "First flight", icon: '✓', slots: [], chart: 'validate', final: true,
     body: `<p>From simulation to the build guide:</p>
-<ol><li><b>Clear every red check</b> in Design. On a phone, open Results using the colored dot. Each one explains why it matters and how to fix it.</li>
-<li><b>Open Simulator</b> (Fly on phones). Practice a hover and landing before trying wind or a motor failure.</li>
-<li><b>Export</b> the parts list and the <b>ArduPilot parameter file</b> (File menu). Thrust curve, hover throttle, current limits and vibration notch are computed from your build.</li>
+<ol><li><b>Clear every red check</b> in Design. On a phone, tap <b>Results</b> to see them. Each one explains why it matters and how to fix it.</li>
+<li><b>Open Fly</b>. Practice a hover and landing before trying wind or a motor failure.</li>
+<li><b>Export</b> the parts list and the <b>ArduPilot parameter file</b> (More → Export). Thrust curve, hover throttle, current limits and vibration notch are computed from your build.</li>
 <li>On the bench: weigh every part and replace the estimated values. Measure thrust if you used an untested motor/prop pairing.</li>
 <li>First flight: props-off motor-direction test, then a low hover in Stabilize/AltHold in an open area with failsafes tested.</li></ol>
-<p>The <b>Build Guide</b> turns your design into a step-by-step guide: parts and tools, assembly, wiring, software setup, bench tests and the first flight, with links to the official instructions.</p>`,
+<p>The <b>build guide</b> (Build in the menu) turns your design into a step-by-step guide: parts and tools, assembly, wiring, software setup, bench tests and the first flight, with links to the official instructions.</p>`,
     takeaways: ['Simulate, then verify on the bench, then fly.', 'Replace estimates with measurements.', 'Test failsafes before you need them.'],
     quiz: [{"q":"A simulated hover works. What does that tell you?","o":["The model predicts a hover","The real drone is ready","Every wire is correct"],"a":0,"why":"You still need to verify the physical build and setup."}],
   },

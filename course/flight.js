@@ -15,7 +15,7 @@ const spin = (y, d) => [Math.sin(y) * d, Math.cos(y) * d];
 export function useFlight({ build, steps, onDone, mode = 'loiter', env, targets, crashText }) {
   const a = useMemo(() => evaluate(build).a, [build]);
   const S = useRef(null); S.current ||= { sim: trainer(a), step: 0, mem: {}, cam: null, hoops: null, shown: 0, trail: 0 };
-  const [ui, setUi] = useState({ step: 0, h: 0, pct: 100, armed: false, crashed: false, part: 0, far: 0 });
+  const [ui, setUi] = useState({ step: 0, h: 0, pct: 100, armed: false, crashed: false, part: 0, far: null });
   const stage = useRef(), touch = useRef({ active: false, state: { thr: 0.5, yaw: 0, pitch: 0, roll: 0 } });
   const over = ui.step >= steps.length;
   const arm = () => {
@@ -51,8 +51,8 @@ export function useFlight({ build, steps, onDone, mode = 'loiter', env, targets,
     over, ui, step: steps[ui.step], again,
     view: html`<div class="fly" tabindex="-1" ref=${stage}>
       <${Drone3D} build=${build} field=${true} tick=${tick} alt="Practice flight over a grass field" />
-      <div class="fly-hud"><span>Height <b>${ui.h.toFixed(1)} m</b></span><span>Battery <b>${ui.pct}%</b></span>${ui.far != null && html`<span>${ui.home ? 'To the pad' : 'Next marker'} <b>${ui.far.toFixed(0)} m <i class="fly-dir" style=${{ transform: `rotate(${ui.dir}rad)` }}>↑</i></b></span>`}</div>
-      ${!over && !ui.crashed && html`<p class="fly-now">${steps[ui.step].text}</p>`}
+      <div class="fly-top"><div class="fly-hud"><span>Height <b>${ui.h.toFixed(1)} m</b></span><span>Battery <b>${ui.pct}%</b></span>${ui.far != null && html`<span>${ui.home ? 'To the pad' : 'Next marker'} <b>${ui.far.toFixed(0)} m <i class="fly-dir" style=${{ transform: `rotate(${ui.dir}rad)` }}>↑</i></b></span>`}</div>
+      ${!over && !ui.crashed && html`<p class="fly-now">${steps[ui.step].text}</p>`}</div>
       ${ui.crashed && html`<div class="fly-crash"><b>That was a crash.</b><p>${crashText || 'It touched the ground too fast or too far from level. Only pixels were harmed.'}</p><${Btn} kind="go" onClick=${again}>Try again</${Btn}></div>`}
       <div class="fly-ctl"><${Stick} label="Climb and turn" axes=${['Climb', 'Turn']} onMove=${(x, y) => put({ yaw: x, thr: 0.5 + y / 2 })} />
         <${Btn} kind=${'arm' + (ui.armed ? '' : ' go')} onClick=${arm} disabled=${ui.crashed || (ui.armed && !ui.landed)}>${ui.armed ? 'Stop motors' : 'Start motors'}</${Btn}>

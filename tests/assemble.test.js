@@ -32,6 +32,7 @@ for (const [k, build] of Object.entries(builds)) {
   ok(g.steps.every((s) => s.src.every(([, u]) => known.has(u))), `${k}: every "based on" link is one of the checked sources`);
   ok(['transmitter', 'charger', 'smoke stopper', 'multimeter'].every((w) => g.kit.some((i) => i.name.toLowerCase().includes(w))), `${k}: the kit lists a transmitter, charger, smoke stopper and multimeter`);
   const p = arduParams(res.a);
+  ok(/^BATT_AMP_PERVLT\s/m.test(p) && !/BATT_AMP_PERVOLT/.test(p), `${k}: the current sensor setting has the name ArduPilot uses`);
   ok(/^BATT_FS_LOW_ACT\s+[12]\b/m.test(p) && /^BATT_FS_CRT_ACT\s+1\b/m.test(p) && /^FS_THR_ENABLE\s+[13]\b/m.test(p), `${k}: the settings file sets the battery and radio failsafe actions`);
   const steps = wiringPlan(res.a).steps, smoke = steps.findIndex((s) => /smoke-stopper/.test(s)), test = steps.findIndex((s) => /Motor test/.test(s)), usb = steps.findIndex((s) => /Over USB/.test(s));
   ok(usb >= 0 && usb < smoke && smoke < test, `${k}: wiring sheet order of work: USB setup, then first battery power-up, then motor test`);

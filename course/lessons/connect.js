@@ -12,7 +12,7 @@ function useBoard({ cables, ports, tone, onDone, done }) {
   const y = (list, id) => { const i = list.findIndex((x) => x.id === id); return (i + 0.5) * H / list.length; };
   const plug = (p) => {
     if (!cur) return;
-    if (p !== cur.to) { setBad(p); setSay(['bad', whyNot(cur.id, p)]); return; }
+    if (p !== cur.to) { setBad(p); setSay(['bad', whyNot(cur.id, p, cables)]); return; }
     const all = [...plugged, cur.id], next = cables.find((c) => !all.includes(c.id));
     setPlugged(all); setBad(null); setSay(['ok', cur.say]); setSel(next?.id || null); if (!next) onDone();
   };

@@ -37,7 +37,7 @@ function commands(ctx) {
   for (const [k, l] of [['endurance', 'Flight time'], ['tw', 'Thrust-to-weight'], ['hover', 'Hover throttle'], ['auw', 'All-up weight'], ['gpw', 'Efficiency (g/W)'], ['maxI', 'Max current'], ['survivable', 'Motor-out'], ['cg', 'CG offset'], ['cost', 'Hardware cost']]) add('Explain', l, () => { ctx.goMode('build'); ctx.inspect(k); });
   const set = (label, fn) => () => { ctx.set(fn); ctx.toast(label); };
   for (const f of Object.values(FRAMES)) add('Frame', f.name, set(`Frame: ${f.name}`, (B) => { B.frameId = f.id; }));
-  for (const m of Object.values(MOTORS)) add('Motor', `${m.id} (Kv ${m.kv})`, set(`Motor: ${m.id}`, (B) => { B.motorId = m.id; }));
+  for (const m of Object.values(MOTORS)) add('Motor', `${m.id} (Kv ${m.kv})`, set(`Motor: ${m.id}`, (B) => { B.motorId = m.id; autoAdapter(B); }));
   for (const p of Object.values(PROPS)) add('Prop', `${p.id} ${p.d}×${p.p}`, set(`Prop: ${p.id}`, (B) => { B.propId = p.id; autoAdapter(B); }));
   for (const e of Object.values(ESCS)) add('ESC', `${e.id} (${e.iCont} A)`, set(`ESC: ${e.id}`, (B) => { B.escId = e.id; }));
   return C;

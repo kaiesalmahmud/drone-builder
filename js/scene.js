@@ -37,6 +37,7 @@ export class Stage {
     this.pointer = new THREE.Vector2(); this.hoverCb = null;
     r.domElement.addEventListener('pointermove', (e) => this._onPointer(e));
     r.domElement.addEventListener('pointerleave', () => this.hoverCb?.(null));
+    r.domElement.addEventListener('pointerdown', (e) => { this._down = [e.clientX, e.clientY]; });
     r.domElement.addEventListener('click', (e) => this._onClick(e));
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
@@ -78,7 +79,7 @@ export class Stage {
       vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: 'uniform vec3 top,mid,bot; varying vec3 p; void main(){ float h=p.y; vec3 c = h>0. ? mix(mid, top, pow(h,.6)) : bot; gl_FragColor=vec4(c,1.); }',
     }));
-    s.add(sky); this.sky = sky;
+    sky.renderOrder = -2; s.add(sky); this.sky = sky; // behind the ground, which writes no depth
     s.fog = new THREE.Fog(0xc9dcea, 150, 1200);
     s.add(new THREE.HemisphereLight(0xcfe6ff, 0x4a5a3a, 0.9));
     const sun = this.sun = new THREE.DirectionalLight(0xfff2dd, 2.6); sun.position.set(60, 100, 40); sun.castShadow = true;
@@ -90,8 +91,9 @@ export class Stage {
     for (let i = 0; i < 9000; i++) { const v = 60 + Math.random() * 50; g.fillStyle = `rgba(${v + 48 | 0},${v + 70 | 0},${v + 36 | 0},0.3)`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
     for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'; g.fillRect(i * 64, 0, 64, 512); }
     const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(160, 160); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, depthWrite: false }));
+    // drawn first and without depth: rounding over 4 km would otherwise hide the pad and shadow lying 1 cm above it
+    ground.renderOrder = -1; ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
     // landing pad
     const pc = document.createElement('canvas'); pc.width = pc.height = 512; const p = pc.getContext('2d');
     p.fillStyle = '#2b2f36'; p.beginPath(); p.arc(256, 256, 250, 0, Math.PI * 2); p.fill();
@@ -117,7 +119,7 @@ export class Stage {
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.9), flagM); flag.position.set(x + 0.7, 14.3, z); s.add(flag);
     }
     this.windSock = new THREE.Group();
-    const sock = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.2, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xff5a1f, side: THREE.DoubleSide })); sock.rotation.z = Math.PI / 2; sock.position.x = 1.1;
+    const sock = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.2, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xff5a1f, side: THREE.DoubleSide })); sock.rotation.z = -Math.PI / 2; sock.position.x = 1.1; // open end at the mast, narrow end downwind
     this.windSock.add(sock); this.windSock.position.set(8, 6, -8); s.add(this.windSock);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 6, 8), poleM); mast.position.set(8, 3, -8); s.add(mast);
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600 * 3), 3)); tg.setDrawRange(0, 0);
@@ -174,7 +176,8 @@ export class Stage {
     return hits[0] || null;
   }
   _onPointer(e) { const h = this._pick(e); this.hoverCb?.(h ? { info: h.object.userData.info, object: h.object, x: e.clientX, y: e.clientY } : null); }
-  _onClick(e) { const h = this._pick(e); if (h) this.clickCb?.({ info: h.object.userData.info, object: h.object }); }
+  // letting go after turning the view is also a click for the browser: only a press that stayed put picks a part
+  _onClick(e) { if (this._down && Math.hypot(e.clientX - this._down[0], e.clientY - this._down[1]) > 6) return; const h = this._pick(e); if (h) this.clickCb?.({ info: h.object.userData.info, object: h.object }); }
 
   render() { if (this.lost) return; if (this.controls.enabled) this.controls.update(); this.renderer.render(this.scene, this.camera); }
   updateTrail() {

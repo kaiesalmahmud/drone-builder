@@ -69,7 +69,7 @@ Choose **Practice bench** in the toolbar. Start with **Discover** to learn the p
 | --- | --- |
 | **Discover → Find the part** | What spins the propellers? Tap your answer on the drone or choose from the list. **Show me** highlights the part if you get stuck. |
 | **Motion → Power** or **Signals** | Follow the moving dot along one route. Pause and step through it, then switch to **Outline** to see the parts more clearly. |
-| **Motion → More 3D demonstrations → Balance** | Rotate the sample drone, then slide the camera left or right. Watch the yellow balance point follow the load. **Center** moves the camera back to the middle. |
+| **Motion → More 3D demonstrations → Balance** | Rotate the sample drone, then slide the camera left or right. Watch the orange balance point follow the load. **Center** moves the camera back to the middle. |
 
 ## Practice wiring and setup
 

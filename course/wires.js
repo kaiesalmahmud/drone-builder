@@ -46,7 +46,14 @@ const WHY = {
   'esc>sbus': 'One SBUS wire is for other devices. Each speed controller needs its own numbered pin.',
 };
 const USUAL = { usb: 'Keep USB free for setting up from your computer.', sbus: 'That is an output for other devices.', main: 'Those pins send orders to the motors.', rc: 'That input is for the radio receiver.', telem: 'That socket is for the telemetry radio.', gps: 'That socket is for the GPS and compass.', can1: 'The GPS uses that one.', can2: 'That one is spare or used by Remote ID.' };
-export const whyNot = (cable, port) => WHY[`${cable}>${port}`] || USUAL[port] || 'Not that one.';
+const CAN = ['can1', 'can2'];
+// `used` is the list of signal cables on this drone, so the CAN hints name what really goes where.
+export const whyNot = (cable, port, used = []) => {
+  if (WHY[`${cable}>${port}`]) return WHY[`${cable}>${port}`];
+  const owner = CAN.includes(port) && used.length && used.find((c) => c.to === port);
+  if (CAN.includes(port) && used.length) return owner ? `The ${owner.name} goes there.` : 'That one stays free on your drone.';
+  return USUAL[port] || 'Not that one.';
+};
 
 export function wiring(a) {
   const { build } = a, kit = KIT[build.pdb] || KIT.pm07, av = build.avionics, n = a.rotors.length;
@@ -59,10 +66,10 @@ export function wiring(a) {
     av.rx && { id: 'rx', name: 'Radio receiver', line: 'Your stick commands', to: 'rc', say: build.pdb === 'kore' ? 'PPM is this board’s receiver input. It reads SBUS receivers too.' : 'Your commands come in here.' },
     av.here4 && { id: 'gps', name: build.pdb === 'pm02' ? 'GPS and compass' : 'Here4 GPS and compass', line: 'Position and direction', to: kit.gps, say: kit.gps === 'gps' ? 'One plug carries the GPS, the compass and the safety switch.' : 'This GPS talks over CAN, a two-wire network that shrugs off electrical noise.' },
     av.sik && { id: 'sik', name: 'Telemetry radio', line: 'Talks to your laptop', to: 'telem', say: 'Now your laptop can show battery level and warnings.' },
-    av.cubeid && { id: 'rid', name: 'Remote ID module', line: 'Broadcasts who is flying', to: av.here4 ? 'can2' : 'can1', say: 'It shares the drone’s position with the network rules require.' }].filter(Boolean);
+    av.cubeid && { id: 'rid', name: 'Remote ID module', line: 'Broadcasts who is flying', to: av.here4 && kit.gps === 'can1' ? 'can2' : 'can1', say: 'It shares the drone’s position with the network rules require.' }].filter(Boolean);
   const mr = motorRows(a).rows;
   return {
-    src: kit.src, power: { cables: power, ports: kit.power.map(port) }, signal: { cables: signal, ports: kit.signal.map(port) },
+    src: kit.src, power: { cables: power, ports: kit.power.map(port) }, signal: { cables: signal, ports: [...new Set([...kit.signal, ...signal.map((c) => c.to)])].map(port) },
     motors: mr, alone: av.ruko ? 'The Remote ID module runs on its own battery and plugs into nothing.' : '',
     table: [...power, ...signal].map((c) => ({ from: c.name, to: port(c.to).name })),
   };

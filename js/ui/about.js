@@ -20,7 +20,7 @@ export function openAbout(ctx) {
     sec('What this is', h('p', {}, 'An educational tool for multirotor drones, built around a catalog of real parts. Learn how drones work, design one and see why each part matters, follow a step-by-step guide to build it, and practise flying it in the simulator.')),
     sec('Where the numbers come from',
       h('ul', {},
-        h('li', {}, 'Motor and propeller performance comes from KDE Direct dynamometer tables where they exist. Untested pairings use a physics model and are labelled as such.'),
+        h('li', {}, 'Motor and propeller performance comes from KDE Direct dynamometer tables, and from a T-Motor test table for the starter drone. Untested pairings use a physics model and are labelled as such.'),
         h('li', {}, `${parts.length} parts: ${byConf('H')} from manufacturer data (H), ${byConf('M')} from resellers (M), ${byConf('L')} estimated (L). ${sourced} link to their source with “source” in Design.`),
         h('li', {}, `Part data as of ${SITE.dataDate}. Prices are approximate list prices; battery prices and masses are estimated.`)),
       h('p', { class: 'ab-warn' }, 'Estimates only. Check every number on the bench before flying, run first tests with the props off, and treat printed parts as untested until you have load-tested them. The simulator teaches cause and effect; it does not reproduce every real-world effect.'),
@@ -33,7 +33,7 @@ export function openAbout(ctx) {
         location.reload();
       } }, 'Clear my data'), h('span', { class: 'ab-dim' }, `${keys.length} items stored`))),
     sec('Names and credits',
-      h('p', {}, 'Product names (KDE Direct, CubePilot, Tarot, Foxtech, Holybro, FrSky and others) identify the parts in the catalog. This project is not affiliated with or endorsed by any of them.'),
+      h('p', {}, 'Product names (KDE Direct, T-Motor, CubePilot, Tarot, Foxtech, Holybro, FrSky and others) identify the parts in the catalog. This project is not affiliated with or endorsed by any of them.'),
       h('p', {}, '3D rendering by ', h('a', { href: 'https://threejs.org', target: '_blank', rel: 'noopener' }, 'three.js'), ' (MIT licence, ', h('a', { href: 'vendor/three/LICENSE', target: '_blank' }, 'licence text'), '). The course uses Preact (MIT), htm (Apache 2.0) and the Barlow font (OFL). Flight-control behaviour follows ArduPilot conventions; controllability analysis follows Du et al.\'s ACAI method.'),
       SITE.repo ? h('p', {}, h('a', { href: SITE.repo, target: '_blank', rel: 'noopener' }, 'Source code and issue tracker')) : null),
     sec('Keyboard',
