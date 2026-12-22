@@ -41,10 +41,10 @@ export function wiringRounds(links) {
   }).map((link, i) => {
     // Compare nearby alternatives, including plugs that fit a different bus.
     const near={
-      here4:['CAN2','GPS1'],cubeid:[link.to==='CAN2'?'CAN1':'CAN2','GPS1'],
+      here4:links.some(l=>l.to.startsWith('GPS1'))?['CAN1','TELEM1']:['CAN2','GPS1'],cubeid:[link.to==='CAN2'?'CAN1':'CAN2','GPS1'],
       rx:[kore?'SBUS OUT':'MAIN 1','TELEM1'],sik:['TELEM2','CAN1'],
       sig1:['MAIN 2',kore?'Navigation lights':'RCIN (SBUS)'],
-      pm07fmu:['Cube POWER2','TELEM1'],batt:['ESC 1','MAIN 1'],
+      pm07fmu:[(links.some(l=>l.to==='Pixhawk POWER1')?'Pixhawk':'Cube')+' POWER2','TELEM1'],batt:['ESC 1','MAIN 1'],
       escP1:['MAIN 1','CAN1'],ph1:['MAIN 1','ESC 1'],
       ubec:['MAIN 1','TELEM1'],ubecout:['CAN1','ESC 1']
     };

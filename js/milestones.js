@@ -19,9 +19,9 @@ export function milestone(ctx, id, text) {
   got[id] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(got)); } catch { /* storage full */ }
   document.querySelector('#milestone')?.remove();
   const el = h('div', { id: 'milestone', class: 'glass', role: 'status' },
-    h('span', { class: 'mi-ic' }, M.icon),
+    
     h('div', {}, h('b', {}, M.title), h('div', {}, text || M.text),
-      M.lesson ? h('button', { class: 'linkbtn', onclick: () => { el.remove(); ctx.goLessonById(M.lesson); } }, 'Related lesson →') : null),
+      M.lesson ? h('button', { class: 'linkbtn', onclick: () => { el.remove(); ctx.goLessonById(M.lesson); } }, 'Related topic') : null),
     h('button', { class: 'x', 'aria-label': 'Dismiss', onclick: () => el.remove() }, '✕'));
   document.querySelector('#viewport').append(el);
   setTimeout(() => el.remove(), 9000);
@@ -45,5 +45,5 @@ export function milestoneList() {
   const got = achieved(), ids = Object.keys(MILESTONES).filter((k) => got[k]);
   if (!ids.length) return null;
   return h('div', { class: 'ml-list' }, h('h5', {}, 'Your milestones'),
-    ...ids.map((k) => h('div', { class: 'ml-item' }, h('span', {}, MILESTONES[k].icon), h('b', {}, MILESTONES[k].title), h('em', {}, new Date(got[k]).toLocaleDateString()))));
+    ...ids.map((k) => h('div', { class: 'ml-item' }, h('b', {}, MILESTONES[k].title), h('em', {}, new Date(got[k]).toLocaleDateString()))));
 }

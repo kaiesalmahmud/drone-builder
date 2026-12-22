@@ -5,9 +5,9 @@ import {WIRING_SOURCES as docs} from '../wiring.js';
 // The learner works on a simulated copy. Never export or apply trial settings.
 export function deviceLab(plan,button,back,highlight,complete){
   const kore=plan.carrier.id==='kore';
-  const gps=plan.links.find(l=>l.id==='here4');
+  const pix=plan.carrier.id==='pix6c', gps=!pix&&plan.links.find(l=>l.id==='here4');
   const tasks=[
-    ['Battery monitor','Which part reads battery voltage?',kore?'Kore onboard sensor':'PM07 power board',kore?'PM07 power board':'Kore onboard sensor','The battery reading comes from the power distribution hardware.'],
+    ['Battery monitor','Which part reads battery voltage?',kore?'Kore onboard sensor':pix?'PM02 power module':'PM07 power board',kore?'PM07 power board':'Kore onboard sensor','The battery reading comes from the power distribution hardware.'],
     ['Check voltage','A separate meter reads 15.8 V. Which reading should you use to check the screen?','15.8 V','14.2 V','Use the independent meter reading to check the monitor.'],
     ...(gps?[
       ['Detect Here4','Choose the bus assigned in the wiring plan.',gps.to,'GPS1','Here4 sends DroneCAN messages. A GPS label alone does not identify the protocol.'],
@@ -21,12 +21,12 @@ export function deviceLab(plan,button,back,highlight,complete){
   function draw(){
     const done=i===tasks.length;
     if(box.isConnected)box.parentElement.scrollTop=0;
-    box.replaceChildren(h('small',{},'DEVICE CHECKS · '+(kore?'KORE':'ADS-B')+' · '+Math.min(i+1,tasks.length)+' / '+tasks.length),
+    box.replaceChildren(h('small',{},'Device checks · '+(kore?'Kore':pix?'Pixhawk 6C':'ADS-B')+' · '+Math.min(i+1,tasks.length)+' / '+tasks.length),
       h('progress',{value:i,max:tasks.length,'aria-label':'Device checks'}));
     if(done){
       complete();highlight(null);
       box.append(h('h3',{},'✓ Simulation complete'),h('p',{},'No hardware settings changed. Review your firmware version and board manual before using real equipment.'),
-        button('Back to setup →',back,'primary'));
+        button('Back to setup',back,'primary'));
       return;
     }
     const [title,question,right,wrong,why]=tasks[i];
@@ -42,13 +42,13 @@ export function deviceLab(plan,button,back,highlight,complete){
         'Apply changes':ok?'Device online · waiting for fix':'Driver inactive',
         'Motor mapping':ok?'MAIN 2 → Motor 1':'MAIN 2 → ?'
       })[title];
-      screen.replaceChildren(h('small',{},'SIMULATED STATUS'),h('strong',{},readout));
+      screen.replaceChildren(h('small',{},'Simulated status'),h('strong',{},readout));
       screen.classList.toggle('ok',ok);
       if(title==='Check voltage')screen.append(h('meter',{min:0,max:17,value:ok?15.8:14.2,'aria-label':'Simulated voltage'}));
-      if(title==='Motor mapping')screen.append(h('div',{class:'test-motors'},...[1,2].map(n=>h('span',{class:ok&&n===1?'spinning':''},'✣ '+n))));
+      if(title==='Motor mapping')screen.append(h('div',{class:'test-motors'},...[1,2].map(n=>h('span',{class:ok&&n===1?'spinning':''},''+n))));
     }
     update(false);
-    const next=button(i===tasks.length-1?'Finish checks ✓':'Continue →',()=>{i++;draw();},'primary');
+    const next=button(i===tasks.length-1?'Finish checks':'Continue',()=>{i++;draw();},'primary');
     next.hidden=true;
     const options=h('div',{class:'ws-pills'});
     for(const answer of (i%2?[right,wrong]:[wrong,right])){

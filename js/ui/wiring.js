@@ -4,13 +4,13 @@ import { h } from './panels.js';
 import { wiringPlan, WIRE_AMPS, BATT_CONNECTORS } from '../wiring.js';
 import { arduParams, download } from '../export.js';
 
-const COL = { power: '#ffb020', signal: '#4ea1ff', can: '#b48cff', serial: '#3ecf8e', phase: '#8b97a9', none: '#5d6879' };
+const COL = { power: '#c9430a', signal: '#1d5fb8', can: '#7a48b0', serial: '#1d7a4c', phase: '#64737f', none: '#a3b1bc' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CONF = { H: 'manufacturer doc', M: 'derived / reseller: check your part', L: 'not documented: verify before wiring' };
 
 export function wiringDiagram(plan, a) {
   const W = 1120, H = 610, bx = 360, by = 170, bw = 420, bh = 190;
-  const kore = plan.carrier.id === 'kore';
+  const kore = plan.carrier.id === 'kore', pix = plan.carrier.id === 'pix6c', pm = pix ? 'PM02' : 'PM07';
   const linkTo = (port) => plan.links.find((l) => l.toPort === port);
   const out = [];
   const box = (x, y, w, hh, title, sub, slot, cls = '') => out.push(`<g class="wd-dev ${cls}" data-slot="${slot || ''}" transform="translate(${x},${y})"><rect width="${w}" height="${hh}" rx="8"/><text x="${w / 2}" y="${sub ? 18 : hh / 2 + 4}" class="t">${esc(title)}</text>${sub ? `<text x="${w / 2}" y="33" class="s">${esc(sub)}</text>` : ''}</g>`);
@@ -19,7 +19,7 @@ export function wiringDiagram(plan, a) {
   const port = (x, y, w, hh, label, used, conf, id) => (id && (pos[id] = { x, y, w, h: hh }), out.push(`<g class="wd-port ${used ? 'used' : ''} ${conf === 'L' ? 'unv' : ''}" transform="translate(${x},${y})"><rect width="${w}" height="${hh}" rx="4"/><text x="${w / 2}" y="${hh / 2 + 3.5}">${esc(label)}</text></g>`));
 
   // board
-  out.push(`<g class="wd-board" data-slot="cube"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/><text x="${bx + bw / 2}" y="${by + bh / 2 - 6}" class="t">${kore ? 'Kore carrier' : 'ADS-B carrier'}</text><text x="${bx + bw / 2}" y="${by + bh / 2 + 14}" class="s">Cube Orange+${kore ? ' · power distribution + V/I sense' : ''}</text></g>`);
+  out.push(`<g class="wd-board" data-slot="cube"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/><text x="${bx + bw / 2}" y="${by + bh / 2 - 6}" class="t">${kore ? 'Kore carrier' : pix ? 'Pixhawk 6C' : 'ADS-B carrier'}</text><text x="${bx + bw / 2}" y="${by + bh / 2 + 14}" class="s">${pix ? 'flight controller' : `Cube Orange+${kore ? ' · power distribution + V/I sense' : ''}`}</text></g>`);
 
   // top ports & devices
   const top = plan.carrier.ports.filter((p) => p.side === 'top');
@@ -47,24 +47,24 @@ export function wiringDiagram(plan, a) {
   const left = plan.carrier.ports.filter((p) => p.side === 'left');
   left.forEach((p, i) => {
     const y = by + 22 + i * ((bh - 30) / left.length), l = linkTo(p.id);
-    port(bx - 60, y, 72, 24, p.id==='RCIN' && kore ? 'PPM' : p.label.replace(' pads', '').replace(' (SBUS)', ''), !!l || p.id === 'PWR', p.conf);
+    port(bx - 60, y, 72, 24, p.id==='RCIN' && kore ? 'PPM' : p.label.replace('PPM/SBUS RC', 'RC IN').replace(' pads', '').replace(' (SBUS)', ''), !!l || p.id === 'PWR', p.conf);
     if (p.id === 'RCIN' && l) { box(110, y - 10, 150, 44, 'Archer R10 Pro', 'SBUS out', 'rx'); path(`M260 ${y + 12} L${bx - 60} ${y + 12}`, 'signal', 'SBUS → RC in', 'rx'); }
   });
   // battery & power path
   const batt = plan.links.find((l) => l.id === 'batt');
   const busY = 430, bY = 318;
-  box(14, bY, 150, 44, batt.from, kore ? plan.currents.battConn : 'XT60 (on PM07)', 'battery');
+  box(14, bY, 150, 44, batt.from, kore ? plan.currents.battConn : `XT60 (on ${pm})`, 'battery');
   let busL = Infinity, busR = -Infinity; const drop = (x) => { busL = Math.min(busL, x); busR = Math.max(busR, x); };
   if (kore) {
     const py = by + 22 + left.findIndex((p) => p.id === 'PWR') * ((bh - 30) / left.length) + 12;
     path(`M164 ${bY + 22} L${bx - 90} ${bY + 22} L${bx - 90} ${py} L${bx - 60} ${py}`, 'power', `${batt.from} → MAIN PWR · ${plan.currents.battGauge}`, 'battery');
     path(`M${bx + 30} ${by + bh + 10} L${bx + 30} ${busY}`, 'power', 'Kore corner ESC pads', 'pdb'); drop(bx + 30);
   } else {
-    box(186, bY, 110, 44, 'PM07', 'XT60 · ESC pads', 'pdb');
-    path(`M164 ${bY + 22} L186 ${bY + 22}`, 'power', 'Battery → PM07', 'battery');
+    box(186, bY, 110, 44, pm, pix ? 'module + board' : 'XT60 · ESC pads', 'pdb');
+    path(`M164 ${bY + 22} L186 ${bY + 22}`, 'power', `Battery → ${pm}`, 'battery');
     const py = by + 22 + left.findIndex((p) => p.id === 'POWER1') * ((bh - 30) / left.length) + 12;
-    path(`M241 ${bY} L241 ${py} L${bx - 60} ${py}`, 'power', 'PM07 → POWER1 (5 V + V/I sense)', 'pdb');
-    path(`M241 ${bY + 44} L241 ${busY}`, 'power', 'PM07 ESC pads', 'pdb'); drop(241);
+    path(`M241 ${bY} L241 ${py} L${bx - 60} ${py}`, 'power', `${pm} → POWER1 (5 V + V/I sense)`, 'pdb');
+    path(`M241 ${bY + 44} L241 ${busY}`, 'power', `${pm} to the speed controllers`, 'pdb'); drop(241);
   }
 
   // right: payload / UBEC
@@ -94,12 +94,12 @@ export function wiringDiagram(plan, a) {
     box(ex - 46, busY + 18, 92, 34, `ESC ${q.n}`, null, 'esc');
     for (const k of [-8, 0, 8]) out.push(`<path class="wd-l thin" d="M${ex + k} ${busY + 52} L${ex + k} ${busY + 86}" stroke="${COL.phase}"/>`);
     const cw = q.spin === 'CW';
-    out.push(`<g class="wd-mot ${cw ? 'cw' : 'ccw'}" data-slot="motor" transform="translate(${ex},${busY + 116})"><circle r="29"/><text y="-4" class="t">M${q.n}</text><text y="12" class="s">${cw ? '↻ CW' : '↺ CCW'}</text><text y="44" class="s2">${Math.round(q.angleDeg)}°${q.lower ? ' lower' : ''}</text></g>`);
+    out.push(`<g class="wd-mot ${cw ? 'cw' : 'ccw'}" data-slot="motor" transform="translate(${ex},${busY + 116})"><circle r="29"/><text y="-4" class="t">M${q.n}</text><text y="12" class="s">${cw ? 'CW' : 'CCW'}</text><text y="44" class="s2">${Math.round(q.angleDeg)}°${q.lower ? ' lower' : ''}</text></g>`);
   });
 
   // legend
   const lg = [['power', 'Power'], ['signal', 'PWM / SBUS'], ['can', 'CAN (DroneCAN)'], ['serial', 'Serial (MAVLink)'], ['phase', 'Motor phases']];
-  out.push(`<g class="wd-legend" transform="translate(12,16)">${lg.map(([k, t], i) => `<g transform="translate(${i * 125},0)"><line x1="0" y1="0" x2="20" y2="0" stroke="${COL[k]}" stroke-width="3" ${k === 'can' || k === 'serial' ? 'stroke-dasharray="5 3"' : ''}/><text x="26" y="4">${t}</text></g>`).join('')}<g transform="translate(640,0)"><rect x="0" y="-7" width="14" height="14" rx="3" class="unvkey"/><text x="20" y="4">not in manual: verify</text></g></g>`);
+  out.push(`<g class="wd-legend" transform="translate(12,16)">${lg.map(([k, t], i) => `<g transform="translate(${i * 140},0)"><line x1="0" y1="0" x2="20" y2="0" stroke="${COL[k]}" stroke-width="3" ${k === 'can' || k === 'serial' ? 'stroke-dasharray="5 3"' : ''}/><text x="26" y="4">${t}</text></g>`).join('')}<g transform="translate(705,0)"><rect x="0" y="-7" width="14" height="14" rx="3" class="unvkey"/><text x="20" y="4">not in manual: verify</text></g></g>`);
   return `<svg class="wdiag" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${out.join('')}</svg>`;
 }
 
@@ -115,7 +115,7 @@ const badge = (c, src) => `<a class="cb c${c}" ${src ? `href="${esc(src)}" targe
 
 export function renderWiringPreview(ctx, el) {
   const a = ctx.analysis, plan = wiringPlan(a);
-  el.innerHTML = `<div class="wprev">${wiringDiagram(plan, a)}<button class="primary wopen">⤢ Open wiring sheet</button></div>`;
+  el.innerHTML = `<div class="wprev">${wiringDiagram(plan, a)}<button class="primary wopen">Open wiring sheet</button></div>`;
   el.querySelector('.wopen').onclick = () => openWiringSheet(ctx);
   el.querySelector('svg').addEventListener('click', () => openWiringSheet(ctx));
   bindHover(el, ctx);
@@ -131,7 +131,7 @@ export function openWiringSheet(ctx) {
     return `<tr data-slot="${l.slot}" class="k-${l.kind}"><td><i style="background:${COL[l.kind]}"></i>${esc(nn(l.from))}${multi ? ` <em>× ${a.rotors.length}</em>` : ''}</td><td>${esc(nn(l.to))}</td><td>${esc(l.conn)}</td><td>${esc(l.wire)}</td><td class="nt">${esc(multi ? ({ sig: 'In this plan MAIN n drives motor n: see Motor outputs below for positions and spin.', ph: 'Swap any two of the three phase wires to reverse spin. Spin per the Motor outputs table.' }[l.id.replace(/\d+$/, '')] || l.detail) : l.detail)}</td><td>${badge(l.conf, l.src)}</td></tr>`;
   });
   const sigRows = plan.links.filter((l) => /^sig\d/.test(l.id));
-  const motorTable = `<table class="wt mt"><tr><th>Output</th><th>Motor</th><th>Position</th><th>Spin</th><th>SERVOn_FUNCTION</th></tr>${sigRows.map((l) => `<tr data-slot="motor"><td>MAIN ${l.motor.n}</td><td>Motor ${l.motor.n}</td><td>${Math.round(l.motor.angleDeg)}° from nose${l.motor.lower ? ', lower' : (a.r.layout.frameClass === 4 ? ', upper' : '')}</td><td class="${l.motor.spin === 'CW' ? 'cw' : 'ccw'}">${l.motor.spin === 'CW' ? '↻ CW' : '↺ CCW'}</td><td>${32 + l.motor.n}</td></tr>`).join('')}</table>`;
+  const motorTable = `<table class="wt mt"><tr><th>Output</th><th>Motor</th><th>Position</th><th>Spin</th><th>SERVOn_FUNCTION</th></tr>${sigRows.map((l) => `<tr data-slot="motor"><td>MAIN ${l.motor.n}</td><td>Motor ${l.motor.n}</td><td>${Math.round(l.motor.angleDeg)}° from nose${l.motor.lower ? ', lower' : (a.r.layout.frameClass === 4 ? ', upper' : '')}</td><td class="${l.motor.spin === 'CW' ? 'cw' : 'ccw'}">${l.motor.spin === 'CW' ? '↻ CW' : 'CCW'}</td><td>${32 + l.motor.n}</td></tr>`).join('')}</table>`;
   const portTable = `<table class="wt"><tr><th>Port</th><th>Connector</th><th>Pins</th><th>Used by</th><th>Source</th></tr>${plan.carrier.ports.map((p) => { const u = plan.links.filter((l) => l.toPort === p.id).map((l) => l.from).join(', '); return `<tr><td><b>${esc(p.label)}</b>${p.ref && p.ref !== p.label && p.ref !== '?' ? ` <em>${esc(p.ref)}</em>` : ''}</td><td>${esc(p.conn)}</td><td class="mono">${esc(p.pins)}</td><td>${u ? esc(u) : '<span class="dim">free</span>'}${p.note ? `<div class="nt">${esc(p.note)}</div>` : ''}</td><td>${badge(p.conf, plan.carrier.src)}</td></tr>`; }).join('')}</table>`;
   const lv = { pass: '✓', warn: '!', fail: '✗', info: 'i' };
   const checks = plan.checks.map((c) => `<div class="wc ${c.level}"><span>${lv[c.level]}</span><div><b>${esc(c.title)}</b> <code>${esc(c.value)}</code><div class="nt">${esc(c.detail)}</div></div></div>`).join('');
@@ -139,7 +139,7 @@ export function openWiringSheet(ctx) {
   const gauges = WIRE_AMPS.map(([g, A]) => `<span>${g} AWG <b>${A} A</b></span>`).join('');
   ov.innerHTML = `<div class="ws">
   <div class="ws-head"><div><div class="wl-kicker">Wiring sheet</div><h2>${esc(a.build.name || 'Build')}</h2><div class="dim">${esc(plan.carrier.name)} · ${a.rotors.length} motors · ${a.r.layout.name} · ${a.r.pack.S}S${a.r.pack.P > 1 ? ` × ${a.r.pack.P} packs` : ''}</div></div>
-    <div class="ws-act">${ctx.state.mode === 'assemble' ? '' : '<button id="wsGuide" class="primary">🔧 Step-by-step build guide</button>'}<button id="wsParams">⬇ .param</button><button id="wsPrint">🖨 Print</button><button class="x" id="wsClose" title="Close (Esc)">✕</button></div></div>
+    <div class="ws-act">${ctx.state.mode === 'assemble' ? '' : '<button id="wsGuide" class="primary">Step-by-step build guide</button>'}<button id="wsParams">.param</button><button id="wsPrint">Print</button><button class="x" id="wsClose" title="Close (Esc)">✕</button></div></div>
   <p class="ws-note">${esc(plan.carrier.note)} Schematic only. Check the connector orientation and pin numbering on your board revision. MAIN identifies an output and motor numbers identify positions. Verify assignments with propellers removed. Confidence: ${badge('H')} manufacturer doc · ${badge('M')} derived: check your part · ${badge('L')} not documented: verify before wiring.</p>
   <button class="ws-zoom" aria-pressed="false">Enlarge diagram</button>
   <div class="ws-diag" tabindex="0" aria-label="Wiring diagram">${wiringDiagram(plan, a)}</div>

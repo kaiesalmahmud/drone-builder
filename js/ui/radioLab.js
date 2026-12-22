@@ -98,7 +98,7 @@ export function openRadioLab(onComplete,onContinue) {
     });
   }
   const tx = el('section','tx',
-    el('div','txhead',h('b',{},'VIRTUAL RADIO'),layout),
+    el('div','txhead',h('b',{},'Virtual radio'),layout),
     el('div','case',
       el('div','switches',bank,aux),
       el('div','gimbals',sticks[0].box,el('div','grille','▰','▰','▰'),sticks[1].box)),
@@ -207,7 +207,7 @@ export function openRadioLab(onComplete,onContinue) {
     }
     if(p===5)message='✓ Six channels calibrated and three modes verified in practice. Real hardware still needs its own checks.';
     if(hint.textContent!==message)hint.textContent=message;
-    action.textContent=['Calibrate Radio','Done','OK','Save modes','Finish',(onContinue?'Sensors →':backLabel)][p];
+    action.textContent=['Calibrate Radio','Done','OK','Save modes','Finish',(onContinue?'Sensors':backLabel)][p];
     action.disabled=!ready;
   }
   reset();

@@ -7,7 +7,8 @@ import { h } from './panels.js';
 export function describeConnection(link,plan) {
   const {id,kind,from,to}=link;
   const kore=plan.carrier.id==='kore';
-  const board=kore?'Kore carrier':'PM07 power board';
+  const pix=plan.carrier.id==='pix6c', gps=pix?'GPS':'Here4';
+  const board=kore?'Kore carrier':pix?'PM02 power module':'PM07 power board';
   const motor=id.match(/^(escP|sig|ph)(\d+)$/);
   const family=motor?.[1] || id, n=motor?.[2];
   const controller=['board','Flight controller'];
@@ -16,12 +17,13 @@ export function describeConnection(link,plan) {
   const rows={
     batt:[['battery','Battery'],power,'Battery input',kore
       ? 'Kore holds the Cube flight controller and distributes battery power. Look for two flat metal pads marked + and −.'
+      : pix ? 'The PM02 sits between the battery and the distribution board. Its yellow XT60 plug takes battery power.'
       : 'The PM07 is a separate power board. Its yellow XT60 plug takes battery power for the speed controllers.'],
-    pm07fmu:[power,controller,'Controller supply','The PM07 power board sends power and battery readings to the Cube through one 6-pin cable.'],
+    pm07fmu:[power,controller,'Controller supply',`The ${board} sends power and battery readings to the flight controller through one 6-pin cable.`],
     escP:[power,esc,'Motor supply','This pair supplies DC power. A separate signal tells the speed controller how fast to run the motor.'],
     sig:[esc,controller,'Motor command','The flight controller sends a speed command to the ESC through a header, a row of three pins.'],
     ph:[esc,['motor','Brushless motor'],'Motor drive','The ESC switches current through three motor phases to make the rotor turn.'],
-    here4:[['here4','Navigation'],controller,'Navigation data','The controller receives position and compass data over DroneCAN. The GPS name alone does not identify the port.'],
+    here4:[['here4','Navigation'],controller,'Navigation data',pix ? 'The controller receives position and compass data over one serial cable, together with the safety switch.' : 'The controller receives position and compass data over DroneCAN. The GPS name alone does not identify the port.'],
     cubeid:[['board','Remote ID'],controller,'Remote ID data','CubeID exchanges messages with the flight controller on the assigned CAN bus.'],
     sik:[['rx','Data radio'],controller,'Telemetry','The radio carries flight data to the ground station and commands back to the controller.'],
     rx:[['rx','Receiver'],controller,'Pilot commands','The receiver sends stick and switch positions to an input on the flight controller.'],
@@ -39,11 +41,11 @@ export function describeConnection(link,plan) {
   const arrow=kind==='none'?'':kind==='serial'||kind==='can'?'↔':kind==='phase'?'—':'→';
   const question={
     batt:'Which input takes battery power?',
-    pm07fmu:'Where does the PM07 power cable connect?',
+    pm07fmu:'Where does the power module cable connect?',
     escP:'Which device takes power from these ESC pads?',
     sig:'Which output controls ESC '+n+'?',
     ph:'Which motor does ESC '+n+' drive?',
-    here4:'Which port connects to Here4?',
+    here4:'Which port connects to the '+gps+'?',
     cubeid:'Which port does this plan assign to CubeID?',
     sik:'Which port connects to the telemetry radio?',
     rx:'Which input receives the pilot’s commands?',
@@ -108,9 +110,9 @@ export function connectionView({plan,link,glyph,completed=[],onConnect,preferDia
     referenceInfo.hidden=!reference;
     if(reference && exercise){
       const selected=plan.links[Number(picker.value)||0];
-      referenceInfo.replaceChildren(h('small',{},'REFERENCE · PROGRESS UNCHANGED'),
+      referenceInfo.replaceChildren(h('small',{},'Reference, your progress is kept'),
         h('h3',{},title),h('p',{},selected.conn),h('p',{},selected.detail),
-        h('button',{class:'primary',onclick:toggleReference},'Resume wiring →'));
+        h('button',{class:'primary',onclick:toggleReference},'Resume wiring'));
     }
     toggle.textContent=reference?'Back to wiring':'Reference';
     heading.textContent=board?'Kore · ↑ Front':reference?'Connection reference':known?'Matched':'Connection diagram';

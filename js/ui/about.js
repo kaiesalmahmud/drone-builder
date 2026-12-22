@@ -21,10 +21,10 @@ export function openAbout(ctx) {
     sec('Where the numbers come from',
       h('ul', {},
         h('li', {}, 'Motor and propeller performance comes from KDE Direct dynamometer tables where they exist. Untested pairings use a physics model and are labelled as such.'),
-        h('li', {}, `${parts.length} parts: ${byConf('H')} from manufacturer data (H), ${byConf('M')} from resellers (M), ${byConf('L')} estimated (L). ${sourced} link to their source with “source ↗” in Design.`),
+        h('li', {}, `${parts.length} parts: ${byConf('H')} from manufacturer data (H), ${byConf('M')} from resellers (M), ${byConf('L')} estimated (L). ${sourced} link to their source with “source” in Design.`),
         h('li', {}, `Part data as of ${SITE.dataDate}. Prices are approximate list prices; battery prices and masses are estimated.`)),
-      h('p', { class: 'ab-warn' }, '⚠ Estimates only. Check every number on the bench before flying, run first tests with the props off, and treat printed parts as untested until you have load-tested them. The simulator teaches cause and effect; it does not reproduce every real-world effect.'),
-      report ? h('p', {}, h('a', { href: report, target: '_blank', rel: 'noopener' }, 'Found a wrong number? Report it →')) : null),
+      h('p', { class: 'ab-warn' }, 'Estimates only. Check every number on the bench before flying, run first tests with the props off, and treat printed parts as untested until you have load-tested them. The simulator teaches cause and effect; it does not reproduce every real-world effect.'),
+      report ? h('p', {}, h('a', { href: report, target: '_blank', rel: 'noopener' }, 'Found a wrong number? Report it')) : null),
     sec('Privacy',
       h('p', {}, 'No accounts, cookies, analytics or third-party requests. Your builds, course progress, mission records and settings stay in this browser (local storage). A share link carries the design after the # sign, which browsers do not send to the web server.'),
       h('div', { class: 'row' }, h('button', { class: 'danger', onclick: () => {
@@ -35,7 +35,7 @@ export function openAbout(ctx) {
     sec('Names and credits',
       h('p', {}, 'Product names (KDE Direct, CubePilot, Tarot, Foxtech, Holybro, FrSky and others) identify the parts in the catalog. This project is not affiliated with or endorsed by any of them.'),
       h('p', {}, '3D rendering by ', h('a', { href: 'https://threejs.org', target: '_blank', rel: 'noopener' }, 'three.js'), ' (MIT licence, ', h('a', { href: 'vendor/three/LICENSE', target: '_blank' }, 'licence text'), '). The course uses Preact (MIT), htm (Apache 2.0) and the Barlow font (OFL). Flight-control behaviour follows ArduPilot conventions; controllability analysis follows Du et al.\'s ACAI method.'),
-      SITE.repo ? h('p', {}, h('a', { href: SITE.repo, target: '_blank', rel: 'noopener' }, 'Source code and issue tracker →')) : null),
+      SITE.repo ? h('p', {}, h('a', { href: SITE.repo, target: '_blank', rel: 'noopener' }, 'Source code and issue tracker')) : null),
     sec('Keyboard',
       h('div', { class: 'ab-keys', html: '<kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> command palette · <kbd>Ctrl</kbd> <kbd>Z</kbd> undo · <kbd>Esc</kbd> close<br>Fly: <kbd>Space</kbd> arm · <kbd>W</kbd><kbd>S</kbd> climb · <kbd>A</kbd><kbd>D</kbd> yaw · arrows move · <kbd>R</kbd> reset · <kbd>C</kbd> camera · <kbd>M</kbd> sound' }))));
   ov.querySelector('.x')?.focus({ preventScroll: true });

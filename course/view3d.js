@@ -5,7 +5,6 @@ import { buildDroneModel } from '../js/geometry/droneModel.js';
 import { html, useEffect, useRef, useState, reducedMotion } from './ui.js';
 import { evaluate, ROLE } from './model.js';
 
-const SKY = 0xe3ecf1;
 let view = null, failed = false;
 
 // The model tags the upper deck with the battery it carries. Lessons treat it as its own part.
@@ -17,19 +16,13 @@ class View {
     this.el = document.createElement('div'); this.el.className = 'view3d';
     document.body.append(this.el);
     const st = this.stage = new Stage(this.el);
-    st.studio.background = new THREE.Color(SKY); st.studio.fog.color.set(SKY);
-    st.floor.material.uniforms.c.value.set(0xd3dfe6);
-    const grid = st.studioFloorGroup.children.find((o) => o.isLineSegments);
-    st.studioFloorGroup.remove(grid);
-    const pale = new THREE.PolarGridHelper(3, 16, 12, 64, 0xb9c8d1, 0xc9d5dc); pale.position.y = 0.002; st.studioFloorGroup.add(pale);
-    st.renderer.toneMappingExposure = 1.35;
     st.controls.enablePan = false; st.controls.enableZoom = true;
     // The page scrolls with a vertical swipe or the wheel. Zooming needs a pinch or Ctrl and the wheel.
     st.renderer.domElement.style.touchAction = 'pan-y';
     st.renderer.domElement.addEventListener('wheel', (e) => { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
     st.clickCb = (hit) => this.props.onPick?.(partOf(hit.info));
     this.holder = new THREE.Group(); st.studio.add(this.holder); st.pickRoot = this.holder;
-    this.ghost = new THREE.MeshStandardMaterial({ color: 0x9db0bc, transparent: true, opacity: 0.16, depthWrite: false });
+    this.ghost = new THREE.MeshStandardMaterial({ color: 0x8296a4, transparent: true, opacity: 0.16, depthWrite: false });
     this.labels = document.createElement('div'); this.labels.className = 'view3d-labels'; this.el.append(this.labels);
     this.props = {}; this.key = ''; this.t = 0;
     this.pose = { x: 0, y: 0, z: 0, q: new THREE.Quaternion() };
@@ -53,7 +46,7 @@ class View {
   // The flying field. The model hangs from its centre of gravity there, which is the point the simulator moves.
   goOutside(on) {
     const st = this.stage; this.outside = on;
-    st.setMode(on ? 'fly' : 'build'); st.controls.enabled = !on; st.renderer.toneMappingExposure = on ? 1 : 1.35;
+    st.setMode(on ? 'fly' : 'build'); st.controls.enabled = !on;
     (on ? st.field : st.studio).add(this.holder);
     if (on) { const cg = evaluate(this.props.build).a.mp.cg; this.model.group.position.set(-cg[0], -cg[1], -cg[2]); this.arrows.forEach((x) => { x.visible = false; }); } else { this.model.group.position.set(0, 0, 0); this.reframe(); }
     this.labels.hidden = on;

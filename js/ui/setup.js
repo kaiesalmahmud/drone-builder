@@ -25,6 +25,13 @@ export function describePort(label) {
     'Kore MAIN PWR pads': 'Main battery input on the Kore board. Pads are flat metal spots for soldering the power wires.',
     'PM07 XT60 input': 'XT60 is the battery plug. The PM07 is a separate board that distributes battery power.',
     'PM07 FMU power out': 'The PM07 power board sends regulated power and battery readings to the flight controller.',
+    'PM02 XT60 input': 'XT60 is the battery plug. The PM02 power module measures the battery and passes its power on.',
+    'PM02 power cable': 'Six thin wires that power the flight controller and report the battery level.',
+    'Distribution board outputs': 'Outputs at full battery voltage, one pair for each speed controller.',
+    'Pixhawk POWER1': 'Primary power and battery sensor input on the flight controller.',
+    'Pixhawk POWER2': 'Backup power input. This plan uses the primary monitor.',
+    'M9N GPS': 'Satellite navigation sensor and compass on one cable.',
+    'GPS1 · SERIAL3': 'Serial socket for a GPS with a compass and safety switch.',
     'Cube POWER1': 'Primary power and battery sensor input on the flight controller.',
     'Here4 RTK GNSS': 'Satellite navigation sensor that helps the drone find its position.',
     'CubeID (Remote ID)': 'Broadcasts identification and position data.',
@@ -75,10 +82,10 @@ function poses(button) {
     const icon = h('div',{class:'ws-pose', 'aria-hidden':'true'},
       h('div',{},h('span',{},side?'':'L'),h('b',{},side?'▶':'▴'),h('span',{},side?'':'R')));
     icon.children[0].style.transform = 'rotate('+angle+'deg)';
-    tile.replaceChildren(h('small',{},side?'SIDE VIEW · ARROW IS THE NOSE':'REAR VIEW · ARROW IS THE TOP'),
+    tile.replaceChildren(h('small',{},side?'Side view, the arrow is the nose':'Rear view, the arrow is the top'),
       icon,h('strong',{},(i+1)+' / 6 · '+faces[i]),
       h('p',{},'Hold still in each pose. On real hardware follow the order on your screen.'),
-      button(i===5?'Replay poses':'Next pose →',()=>{i=(i+1)%6; draw();}));
+      button(i===5?'Replay poses':'Next pose',()=>{i=(i+1)%6; draw();}));
   }
   draw();
   return tile;
@@ -104,7 +111,7 @@ export function setupPractice({ctx,guide,pane,note,button,close,show,progress,sa
     progress.setup = chooser.value = step.id;
     save();
     ctx.highlight(step.slots.length ? step.slots : ['cube']);
-    const radio=button('🎮 Virtual radio',()=>openRadioLab(()=>{
+    const radio=button('Virtual radio',()=>openRadioLab(()=>{
       progress.radioDone=true;save();radio.textContent='✓ Virtual radio';
     }),'rc-launch');
     if(progress.radioDone)radio.textContent='✓ Virtual radio';
@@ -115,26 +122,26 @@ export function setupPractice({ctx,guide,pane,note,button,close,show,progress,sa
       }));
       pane.scrollTop=0;
     },'device-launch');
-    pane.replaceChildren(h('small',{},'SIMULATION · NO HARDWARE NEEDED'),
+    pane.replaceChildren(h('small',{},'Simulation, no hardware needed'),
       h('h1',{},'Mission Planner & radio'),
       h('div',{class:'setup-tools'},radio,devices),
       chooser,note(goals[step.id][1]));
     if (guide.blocked.length) pane.append(note('Preview only. Resolve the design issues before using settings on hardware.'));
     if (step.params) pane.append(parameters(ctx,guide.plan),
       note('Match the parameter names to your installed firmware. Review each proposed value before changing anything.'),
-      h('a',{class:'ws-doc',href:'https://ardupilot.org/copter/docs/parameters.html',target:'_blank',rel:'noopener'},'ArduCopter parameter reference ↗'));
+      h('a',{class:'ws-doc',href:'https://ardupilot.org/copter/docs/parameters.html',target:'_blank',rel:'noopener'},'ArduCopter parameter reference'));
     if (step.id==='sw-accel') pane.append(poses(button));
     if (step.id==='sw-bind') pane.append(h('div',{class:'ws-path'},'Handheld transmitter → wireless link → receiver → flight controller'),
       note('Calibration comes after pairing.'));
     pane.append(h('details',{class:'setup-guide'},h('summary',{},'Real hardware instructions'),
       h('strong',{},step.title),note('Remove propellers and keep the flight battery disconnected.'),
       h('ol',{},...step.do.map(html=>h('li',{html}))),
-      ...step.src.map(([title,href])=>h('a',{class:'ws-doc',href,target:'_blank',rel:'noopener'},title+' ↗'))));
+      ...step.src.map(([title,href])=>h('a',{class:'ws-doc',href,target:'_blank',rel:'noopener'},title+''))));
     if (index) pane.append(button('← Back',()=>open(steps[index-1].id)));
-    pane.append(index+1<steps.length ? button('Next setup step →',()=>open(steps[index+1].id),'primary')
-      : button('Review bench checks →',()=>close(()=>ctx.goAssemble('bench-smoke')),'primary'),
+    pane.append(index+1<steps.length ? button('Next setup step',()=>open(steps[index+1].id),'primary')
+      : button('Review bench checks',()=>close(()=>ctx.goAssemble('bench-smoke')),'primary'),
       button('Open this step in Build guide',()=>close(()=>ctx.goAssemble(step.id))));
-    if (index===steps.length-1) pane.append(button('Try an experiment →',()=>show('Experiment')));
+    if (index===steps.length-1) pane.append(button('Try an experiment',()=>show('Experiment')));
     pane.scrollTop = 0;
     ctx.stage.invalidate();
   }

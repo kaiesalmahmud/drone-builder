@@ -339,14 +339,14 @@ export function buildDroneModel(a, printedMeshes = []) {
   // markers
   const markers = new THREE.Group(); markers.name = 'markers';
   const cg = new THREE.Group();
-  const cgS = new THREE.Mesh(new THREE.SphereGeometry(0.012, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffd400, depthTest: false }));
+  const cgS = new THREE.Mesh(new THREE.SphereGeometry(0.012, 24, 16), new THREE.MeshBasicMaterial({ color: 0xc9430a, depthTest: false }));
   cgS.renderOrder = 10; cg.add(cgS);
   const ax = new THREE.AxesHelper(0.08); ax.material.depthTest = false; ax.renderOrder = 10; cg.add(ax);
   cg.position.set(...a.mp.cg); markers.add(cg);
   const thrustArrows = new THREE.Group();
   a.hover.ops.forEach((op, i) => {
     const q = rotors[i]; const len = 0.05 + op.throttle * 0.35;
-    const col = new THREE.Color().setHSL(0.33 * (1 - Math.min(1, op.throttle / 0.9)), 0.9, 0.5);
+    const col = new THREE.Color(op.throttle > 0.8 ? 0xb01818 : 0xd9540f);
     const arr = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q.x + (q.lower ? 0.02 : 0), q.discY + (q.lower ? -0.01 : 0.01), q.z), len, col, 0.04, 0.025);
     arr.traverse((o) => { if (o.material) { o.material.depthTest = false; o.material.transparent = true; o.material.opacity = 0.9; } o.renderOrder = 9; });
     thrustArrows.add(arr);

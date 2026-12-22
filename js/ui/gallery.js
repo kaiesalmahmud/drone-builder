@@ -29,9 +29,9 @@ function silhouette(a){
   const motors=a.rotors.map(r=>[120+r.x*74/span,54+r.z*40/span+(r.lower?10:0)]);
   const radius=Math.min(38,a.r.prop.d*.0127*74/span);
   return h('div',{class:'gl-plan','aria-hidden':'true',html:'<svg viewBox="0 0 240 116">'+
-    motors.map(([x,y])=>'<path d="M120 54 L'+x+' '+y+'" stroke="#97abcc" stroke-width="7"/>').join('')+
-    '<rect x="100" y="38" width="40" height="32" fill="#ae91f4" rx="6"/><path d="M120 41l-7 10h14z" fill="#222b44"/>'+
-    motors.map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+radius+'" ry="'+radius*.39+'" fill="#63dacf25" stroke="#77e7ce"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="#72f3cf"/>').join('')+'</svg>'});
+    motors.map(([x,y])=>'<path d="M120 54 L'+x+' '+y+'" stroke="#8d9aa6" stroke-width="7"/>').join('')+
+    '<rect x="100" y="38" width="40" height="32" fill="#475766" rx="6"/><path d="M120 41l-7 10h14z" fill="#fff"/>'+
+    motors.map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+radius+'" ry="'+radius*.39+'" fill="#1d5fb814" stroke="#1d5fb8"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="#14212e"/>').join('')+'</svg>'});
 }
 const purpose={
  small:'Start here · four motors and a compact frame for practicing your first hover.',
@@ -45,12 +45,12 @@ function card(ctx, close, { title, by, note, tag, build, mission, preset }) {
   const { m, a } = stats(build);
   return h('div', { class: 'gl-card' },
     h('div', { class: 'gl-t' }, h('b', {}, title), tag ? h('span', { class: `gl-tag ${tag.k}` }, tag.l) : null),
-    preset && a ? h('button',{class:'gl-preview',onclick:()=>{close();ctx.workshop('Motion','example:'+preset);}},silhouette(a),'Explore in 3D ↗') : null,
+    preset && a ? h('button',{class:'gl-preview',onclick:()=>{close();ctx.workshop('Motion','example:'+preset);}},silhouette(a),'Explore in 3D') : null,
     by ? h('div', { class: 'gl-by' }, by) : null,
     note ? h('p', {}, note) : null,
     h('div', { class: 'gl-m' }, m && ctx.state.simple ? `${m.n} motors · ${m.auw.toFixed(1)} kg · about ${m.endurance.toFixed(0)} min hovering` : m ? `${m.auw.toFixed(1)} kg · T/W ${m.tw.toFixed(1)} · ~${m.endurance.toFixed(0)} min · motor-out ${m.survivable}/${m.n}` : 'Could not analyse this design'),
     h('div', { class: 'gl-f' }, m ? verdict(m, a, mission) : h('em'),
-      m ? h('button', { class: 'primary', onclick: () => { close(); ctx.openShared(build, title); } }, 'Open →') : null));
+      m ? h('button', { class: 'primary', onclick: () => { close(); ctx.openShared(build, title); } }, 'Open') : null));
 }
 
 export async function openGallery(ctx) {
@@ -78,7 +78,7 @@ export async function openGallery(ctx) {
   for (const m of [...MISSIONS, ...CHALLENGES]) {
     const r = refs[m.id]?.best?.endurance; if (!r) continue;
     const b = refBuild(m, r, defaultBuild('quad')); b.name = `${m.title}: longest-flying reference`;
-    refHost.append(card(ctx, close, { title: b.name, note: m.challenge ? `${m.icon} Challenge · ${monthName(m.month)}` : `${m.icon} ${m.brief}`, tag: { k: 'ref', l: 'Computed' }, build: b, mission: m }));
+    refHost.append(card(ctx, close, { title: b.name, note: m.challenge ? `Challenge · ${monthName(m.month)}` : m.brief, tag: { k: 'ref', l: 'Computed' }, build: b, mission: m }));
   }
   const list = await loadCommunity();
   comHost.innerHTML = '';

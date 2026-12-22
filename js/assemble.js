@@ -39,6 +39,7 @@ export const SRC = {
   here4: ['CubePilot · Here4 manual', WIRING_SOURCES.here4],
   kore: ['CubePilot · Kore labels', WIRING_SOURCES.kore],
   adsb: ['CubePilot · ADS-B carrier', WIRING_SOURCES.adsb],
+  pix6c: ['PX4: Pixhawk 6C wiring quick start', WIRING_SOURCES.pix6c],
   pm07: ['Holybro: PM07 quick start', 'https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide'],
   sik: ['Holybro: SiK telemetry radio V3', 'https://docs.holybro.com/radio/sik-telemetry-radio-v3'],
   archer: ['FrSky: Archer R10 Pro', 'https://www.frsky-rc.com/product/archer-r10-pro/'],
@@ -133,7 +134,8 @@ export function kitList(a, printed, byId = {}) {
 // a: analysis, checks: design + wiring checks, printed: printed-part analysis
 export function buildGuide(a, checks = [], printed = null) {
   const { r, build } = a, plan = wiringPlan(a), av = build.avionics || {};
-  const n = a.rotors.length, S = r.pack.S, cur = plan.currents, kore = plan.carrier.id === 'kore';
+  const n = a.rotors.length, S = r.pack.S, cur = plan.currents, kore = plan.carrier.id === 'kore', pix = plan.carrier.id === 'pix6c';
+  const board = pix ? 'PM02' : 'PM07', fc = pix ? 'Pixhawk 6C' : 'Cube', gps = pix ? 'GPS' : 'Here4', boardSrc = pix ? SRC.pix6c : SRC.pm07;
   const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
   const blocked = checks.filter((c) => c.level === 'fail');
   const notes = checks.filter((c) => c.level === 'warn');
@@ -191,7 +193,7 @@ export function buildGuide(a, checks = [], printed = null) {
       'Use blue threadlocker on the motor screws.',
       'Run the three motor wires along the arm towards the centre. Any motor can go on any arm: the numbering is set later, when you plug in the signal leads.',
     ], why: 'Motors vibrate hard. Screws without threadlocker work loose.' }),
-    r.adapter ? step({ id: 'motor-adapters', title: `Fit the prop adapters (${esc(r.adapter.id)}), no blades yet`, slots: ['prop', 'motor'], do: [
+    r.adapter && !r.prop.screw ? step({ id: 'motor-adapters', title: `Fit the prop adapters (${esc(r.adapter.id)}), no blades yet`, slots: ['prop', 'motor'], do: [
       `Fit one adapter to each motor. These ${r.prop.blades}-blade adapters take ${esc(r.adapter.screw || build.bladeScrew || '')} blade screws: check they match your blades.`,
       'Leave the blades in their box until the "First flight" stage.',
     ], src: [SRC.kdeProps] }) : null,
@@ -210,14 +212,14 @@ export function buildGuide(a, checks = [], printed = null) {
     ], src: [SRC.pm07], why: 'An undersized connector or lead heats up at full throttle and can melt or start a fire.' }) : null,
     step({ id: 'power-escs', title: `Mount the ${n} speed controllers (${esc(r.esc.id)})`, slots: ['esc'], do: [
       'The model shows one ESC per motor around the central board. Check actual space, cable reach and cooling against the ESC manual before choosing a mounting point.',
-      `Keep each ESC's battery-side power leads to <b>305 mm (12 in) or less</b>. Longer leads need an extra capacitor (KDE).`,
+      `Keep each ESC's battery-side power leads to <b>305 mm (12 in) or less</b>. Longer leads need an extra capacitor${/^KDE/.test(r.esc.id) ? ' (KDE)' : ''}.`,
       'Hold them on with cable ties. They must not touch the propeller\'s path.',
-    ], src: [SRC.kdeEsc], why: 'ESCs get hot when they carry big currents; moving air keeps them within their rating.' }),
-    step({ id: 'power-solder', title: kore ? 'Solder the battery and ESC power leads to the carrier' : 'Solder the ESC power leads to the power module', slots: ['pdb', 'esc', 'battery'], explode: 0.3, do: [
+    ], src: /^KDE/.test(r.esc.id) ? [SRC.kdeEsc] : [], why: 'ESCs get hot when they carry big currents; moving air keeps them within their rating.' }),
+    step({ id: 'power-solder', title: kore ? 'Solder the battery and ESC power leads to the carrier' : pix ? 'Connect the ESC power leads to the distribution board' : 'Solder the ESC power leads to the power module', slots: ['pdb', 'esc', 'battery'], explode: 0.3, do: [
       ...once(linkRows((l) => l.kind === 'power' && l.id !== 'pm07fmu' && l.slot !== 'ubec' && (kore || !connStep || l.slot !== 'battery'))),
-      kore ? '<b>Watch polarity</b>: the Kore carrier has no reverse-polarity protection.' : 'The PM07 has pads for up to 8 ESCs.',
+      kore ? '<b>Watch polarity</b>: the Kore carrier has no reverse-polarity protection.' : pix ? 'In the X500 V2 kit these leads plug in. With other parts you solder them to the board.' : 'The PM07 has pads for up to 8 ESCs.',
       '<b>Before any battery goes near it</b>: set your multimeter to continuity and check there is no short between + and −.',
-    ], src: kore ? [] : [SRC.pm07], why: 'A reversed or shorted power lead destroys electronics the moment the battery is connected.' }),
+    ], src: kore ? [] : [boardSrc], why: 'A reversed or shorted power lead destroys electronics the moment the battery is connected.' }),
     step({ id: 'power-motors', title: 'Connect the motor wires to the ESCs', slots: ['motor', 'esc'], do: [
       ...once(linkRows((l) => l.kind === 'phase')),
       'The order of the three wires does not matter yet. You fix the spin direction in the motor test by swapping any two of them.',
@@ -232,24 +234,24 @@ export function buildGuide(a, checks = [], printed = null) {
   const sigTable = { motors: mr };
   stage('fc', '◎', 'Flight controller and sensors', 'The brain, its senses and its radio links.', [
     step({ id: 'fc-mount', title: 'Mount the flight controller', slots: ['cube'], do: [
-      'Mount the Cube at the centre of the frame with the <b>arrow pointing to the front</b>, on vibration-damping pads or mounts.',
+      `Mount the ${fc} at the centre of the frame with the <b>arrow pointing to the front</b>, on ${pix ? 'the foam pads supplied with it' : 'vibration-damping pads or mounts'}.`,
       ...once(linkRows((l) => l.id === 'pm07fmu')),
     ], why: 'The flight controller measures every tilt and shake. It needs to sit at the centre, facing forward, and be isolated from motor vibration.' }),
     step({ id: 'fc-signal', title: 'Plug in the motor signal leads in the right order', slots: ['esc', 'cube'], table: 'motors', do: [
-      `Motor numbers describe positions. MAIN numbers identify output pins. In this plan, <b>MAIN 1 drives motor 1</b>, and so on. Find each motor's place in the table below, and plug its ESC into that MAIN number.`,
+      `Motor numbers describe positions. MAIN numbers identify output pins${pix ? ' (printed I/O PWM OUT on the Pixhawk 6C)' : ''}. In this plan, <b>MAIN 1 drives motor 1</b>, and so on. Find each motor's place in the table below, and plug its ESC into that MAIN number.`,
       'The motor numbers come from ArduPilot\'s layout for this frame, not from which arm is nearest.',
     ], src: [SRC.motors], why: 'If two leads are swapped, the flight controller speeds up the wrong motor and the drone flips on take-off.' }),
     av.here4 ? step({ id: 'fc-gps', title: 'Mount the GPS and compass', slots: ['here4', 'gpsmast'], do: [
-      `Mount the Here4 on ${av.gpsmast ? 'the GPS mast' : 'a raised mount'}, <b>arrow forward</b>, as far as you can from power wires: their current disturbs the compass.`,
+      `Mount the ${gps} on ${av.gpsmast ? 'the GPS mast' : 'a raised mount'}, <b>arrow forward</b>, as far as you can from power wires: their current disturbs the compass.`,
       ...once(linkRows((l) => l.slot === 'here4')),
-      'Here4 has no safety switch. Verify your external safety switch arrangement before testing.',
-    ], src: [SRC.here4] }) : null,
+      pix ? 'The safety switch and buzzer are built into this GPS.' : 'Here4 has no safety switch. Verify your external safety switch arrangement before testing.',
+    ], src: [pix ? SRC.pix6c : SRC.here4] }) : null,
     av.rx ? step({ id: 'fc-radio', title: 'Fit the radio receiver', slots: ['rx'], do: [
       ...once(linkRows((l) => l.slot === 'rx')),
       ...(kore ? ['Kore labels the receiver input PPM. Its SBUS header is an output.'] : []),
       'Keep the antenna tips clear of carbon fibre and metal, and point them in different directions.',
       'You pair it with the transmitter in the setup stage. The Archer R10 Pro works with FrSky ACCESS transmitters.',
-    ], src: [SRC.archer,kore?SRC.kore:SRC.adsb] }) : null,
+    ], src: [SRC.archer,kore?SRC.kore:pix?SRC.pix6c:SRC.adsb] }) : null,
     av.sik ? step({ id: 'fc-telemetry', title: 'Fit the telemetry radio', slots: ['sik'], do: [
       ...once(linkRows((l) => l.slot === 'sik')),
       'The second radio of the pair stays on the ground and plugs into your laptop by USB. Holybro\'s air and ground radios are interchangeable.',
@@ -274,7 +276,7 @@ export function buildGuide(a, checks = [], printed = null) {
   stage('setup', '💻', 'Mission Planner & radio setup', 'Remove the propellers. Use USB with the flight battery disconnected. If a device needs separate power, defer its checks until the protected power test and follow the board manual.', [
     step({ id: 'sw-firmware', title: 'Install Mission Planner and the ArduCopter firmware', slots: ['cube'], do: [
       'Install Mission Planner on Windows. These menus are for Mission Planner. If updating an existing controller, back up its configuration first.',
-      'Connect the Cube by USB. In Mission Planner, open <b>SETUP → Install Firmware</b>, click the picture that matches your frame, and confirm. This installs the latest stable ArduCopter.',
+      `Connect the ${fc} by USB. In Mission Planner, open <b>SETUP → Install Firmware</b>, click the picture that matches your frame, and confirm. This installs the latest stable ArduCopter.`,
       'Do not press Connect while the firmware is loading.',
     ], src: [SRC.setup, SRC.firmware] }),
     step({ id: 'sw-params', title: 'Load this drone\'s settings', slots: ['cube'], params: true, do: [
@@ -352,8 +354,8 @@ export function buildGuide(a, checks = [], printed = null) {
     step({ id: 'flight-props', title: 'Fit the propellers', slots: ['prop'], do: [
       'Each motor gets the blade that matches its spin in the motor table: <b>CW blades on CW motors, CCW blades on CCW motors</b>.',
       'The thicker, rounded edge of each blade leads: it faces the direction the motor turns.',
-      'Tighten the blade screws to the maker\'s instructions, then check each blade cannot move.',
-    ], table: 'motors', src: [SRC.motors, SRC.kdeProps], why: 'A blade on the wrong motor pushes air upwards: the drone flips the moment it tries to lift.' }),
+      r.prop.screw === 'lock' ? 'Push each propeller down on its hub and twist it until it locks. Pull gently: it must not come off.' : 'Tighten the blade screws to the maker\'s instructions, then check each blade cannot move.',
+    ], table: 'motors', src: [SRC.motors, ...(r.prop.screw ? [] : [SRC.kdeProps])], why: 'A blade on the wrong motor pushes air upwards: the drone flips the moment it tries to lift.' }),
     step({ id: 'flight-check', title: 'Pre-flight checklist', do: [
       'Battery fully charged and strapped down. Props tight. Nothing loose.',
       'A large open space, away from people, buildings and roads, with no wind for the first flight.',

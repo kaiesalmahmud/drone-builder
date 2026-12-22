@@ -48,7 +48,7 @@ function render(ctx) {
     h('div', { class: 'sheet-bar' }, h('span', {}, `Design assistant · step ${st.step + 1} of 4`), h('button', { class: 'x', 'aria-label': 'Close', title: 'Close', onclick: st.lesson == null ? closeGuided : resume }, '✕')),
     h('div', { class: 'gd-steps' }, ...steps.map((s, i) => h('span', { class: i === st.step ? 'on' : i < st.step ? 'done' : '' }, i < st.step ? '✓ ' : '', s))),
     body);
-  const nav = (back, next, nextLabel = 'Next →') => h('div', { class: 'gd-nav' },
+  const nav = (back, next, nextLabel = 'Next') => h('div', { class: 'gd-nav' },
     back ? h('button', { class: 'ghost', onclick: () => { st.step--; render(ctx); } }, '← Back') : h('span'),
     next ? h('button', { class: 'primary', onclick: next }, nextLabel) : null);
 
@@ -60,15 +60,15 @@ function render(ctx) {
       h('p',{class:'gd-p'},m.auw.toFixed(2)+' kg · '+m.endurance.toFixed(1)+' min estimated hover'),
       h('p',{},m.warns.length?'Review '+m.warns.length+' caution'+(m.warns.length===1?'':'s')+' before building.':'Simulation checks passed. Verify your hardware before building.'),
       h('div',{class:'gd-actions'},
-        h('button',{class:'primary',onclick:()=>leave(()=>ctx.workshop('Build'))},'Practice assembly →'),
+        h('button',{class:'primary',onclick:()=>leave(()=>ctx.workshop('Build'))},'Practice assembly'),
         h('button',{onclick:()=>leave(()=>ctx.goMode('fly'))},'Try the simulator'),
         h('button',{onclick:()=>leave(()=>ctx.goAssemble())},'Open build guide'),
         h('button',{class:'ghost',onclick:closeGuided},'Edit design'),
-        st.lesson != null && h('button',{class:'primary resume-lesson',onclick:resume},'Continue lesson →')));
+        st.lesson != null && h('button',{class:'primary resume-lesson',onclick:resume},'Continue lesson')));
   } else if (st.step === 0) {
     body.append(h('h3', {}, 'What will your drone do?'), h('p', { class: 'gd-p' }, 'This sets what "good" means: a camera drone needs smooth reserve power, a mapping drone needs flight time, a sport drone needs punch.'),
       h('div', { class: 'gd-cards' }, ...Object.entries(PURPOSES).map(([k, p]) => h('button', { class: `gd-card ${st.purpose === k ? 'on' : ''}`, onclick: () => { st.purpose = k; st.endurance = p.endurance; setMission(ctx); render(ctx); } },
-        h('i', {}, p.icon), h('b', {}, p.label), h('span', {}, p.blurb), h('em', {}, `hover ≤ ${p.hover[0]}% · T/W ≥ ${p.tw[0]}`)))),
+        h('b', {}, p.label), h('span', {}, p.blurb), h('em', {}, `hover ≤ ${p.hover[0]}% · T/W ≥ ${p.tw[0]}`)))),
       nav(false, () => { setMission(ctx); st.step = 1; render(ctx); }));
   } else if (st.step === 1) {
     const pay = h('b', { class: 'gd-val' }, `${(st.payload / 1000).toFixed(1)} kg`);
@@ -108,7 +108,7 @@ function render(ctx) {
           h('div', { class: 'pick-kpis' }, ...[[m.endurance.toFixed(1), 'min', m.endurance >= ms.endurance_min ? 'pass' : 'warn'], [m.tw.toFixed(1) + '×', 'lift vs weight'], [m.auw.toFixed(1), 'kg'], [`$${(m.cost / 1000).toFixed(1)}k`, 'cost']].map(([v, l, c]) => h('div', { class: `kpi ${c || ''}` }, h('b', {}, v), h('span', {}, l)))),
           h('p', {}, m.warns.length ? m.warns.length + ' cautions · review before building' : 'Simulation only'),
           h('details', {}, h('summary', {}, 'Parts and engineering details'), h('p', {}, explainBuild(p.c.b, m)), ...m.warns.map(w => h('p', {}, w.title))),
-          h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag,{quiet:true}); st.chosen=true; render(ctx); } }, 'Use this build →')));
+          h('button', { class: 'primary', onclick: () => { ctx.applyBuild({ ...p.c.b, mission: ms }, p.tag,{quiet:true}); st.chosen=true; render(ctx); } }, 'Use this build')));
       }
       body.append(nav(true, null));
     }

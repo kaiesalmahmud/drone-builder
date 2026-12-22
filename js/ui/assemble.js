@@ -31,7 +31,7 @@ export const assembleSlots = (ctx) => currentStep(ctx)?.slots || [];
 export function openStep(ctx, id) { syncProgress(ctx); asmProgress.open = id; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); }
 
 const WIRING_STAGES = new Set(['power', 'fc']);
-const link = ([label, url]) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${label} ↗`);
+const link = ([label, url]) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${label}`);
 
 export function renderAssemble(ctx) {
   const g = currentGuide(ctx), cur = currentStep(ctx);
@@ -46,19 +46,19 @@ export function renderAssemble(ctx) {
     h('button', { class:'as-practice', onclick: () => ctx.workshop('Build') },
       h('span',{},'Practice on the 3D workbench'),h('span',{'aria-hidden':true},'→')),
     h('div', { class: 'as-tools' },
-      h('button', { onclick: () => printBook(ctx) }, '🖨 Printable build book'),
-      h('button', { onclick: () => openWiringSheet(ctx) }, '⌁ Wiring sheet'),
-      doneN ? h('button', { class: 'ghost', onclick: () => { if (confirm('Clear the ticks on every build step?')) { asmProgress.done = {}; asmProgress.open = null; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); } } }, '↺ Start over') : null)));
+      h('button', { onclick: () => printBook(ctx) }, 'Printable build book'),
+      h('button', { onclick: () => openWiringSheet(ctx) }, 'Wiring sheet'),
+      doneN ? h('button', { class: 'ghost', onclick: () => { if (confirm('Clear the ticks on every build step?')) { asmProgress.done = {}; asmProgress.open = null; save(); ctx.onAssembleStep?.(); ctx.rerenderLeft(); } } }, 'Start over') : null)));
   if (g.blocked.length) el.push(h('div', { class: 'as-block' },
     h('b', {}, `Fix ${g.blocked.length === 1 ? 'one problem' : `${g.blocked.length} problems`} in the design before you build`),
     h('ul', {}, ...g.blocked.map((c) => h('li', {}, c.title))),
-    h('button', { class: 'primary', onclick: () => ctx.goFix?.(g.blocked[0]) }, 'Fix it in Design →')));
+    h('button', { class: 'primary', onclick: () => ctx.goFix?.(g.blocked[0]) }, 'Fix it in Design')));
 
   for (const st of g.stages) {
     const sd = st.steps.filter((s) => asmProgress.done[s.id]).length, open = st.steps.includes(cur);
     const sec = h('section', { class: `as-stage ${open ? 'open' : ''} ${sd === st.steps.length ? 'done' : ''}` },
       h('button', { class: 'as-sh', 'aria-expanded': String(open), onclick: () => openStep(ctx, (st.steps.find((s) => !asmProgress.done[s.id]) || st.steps[0]).id) },
-        h('span', { class: 'as-si' }, sd === st.steps.length ? '✓' : st.icon), h('b', {}, st.title), h('span', { class: 'as-sc' }, `${sd}/${st.steps.length}`)));
+        h('span', { class: 'as-si' }, sd === st.steps.length ? '✓' : g.stages.indexOf(st) + 1), h('b', {}, st.title), h('span', { class: 'as-sc' }, `${sd}/${st.steps.length}`)));
     if (open) {
       sec.append(h('p', { class: 'as-intro' }, st.intro));
       for (const s of st.steps) {
@@ -86,9 +86,9 @@ function stepBody(ctx, g, st, s) {
   if (s.why) body.append(h('p', { class: 'as-why' }, h('b', {}, 'Why: '), s.why));
   const tools = h('div', { class: 'as-acts' });
   if (st.id === 'setup') tools.append(h('button', {onclick: () => ctx.workshop('Setup', s.id)}, 'Practice this step'));
-  if (s.params && !g.blocked.length) tools.append(h('button', { onclick: () => { download(`${ctx.state.build.name || 'drone'}.param`, arduParams(ctx.analysis)); ctx.toast('Settings file downloaded'); } }, '⬇ Download the settings file (.param)'));
-  if (s.fly) tools.append(h('button', { onclick: () => ctx.goMode('fly') }, '✈ Open the simulator'));
-  if (WIRING_STAGES.has(st.id)) tools.append(h('button', { onclick: () => ctx.workshop('Wire') }, 'Practice wiring'), h('button', { class: 'ghost', onclick: () => openWiringSheet(ctx) }, '⌁ Show the wiring sheet'));
+  if (s.params && !g.blocked.length) tools.append(h('button', { onclick: () => { download(`${ctx.state.build.name || 'drone'}.param`, arduParams(ctx.analysis)); ctx.toast('Settings file downloaded'); } }, 'Download the settings file (.param)'));
+  if (s.fly) tools.append(h('button', { onclick: () => ctx.goMode('fly') }, 'Open the simulator'));
+  if (WIRING_STAGES.has(st.id)) tools.append(h('button', { onclick: () => ctx.workshop('Wire') }, 'Practice wiring'), h('button', { class: 'ghost', onclick: () => openWiringSheet(ctx) }, 'Show the wiring sheet'));
   if (s.slots.length && !WIRING_STAGES.has(st.id)) tools.append(h('button', { onclick: () => ctx.workshop('Discover', s.slots[0]) }, 'Inspect in 3D'));
   if (tools.childNodes.length) body.append(tools);
   if (s.src?.length) body.append(h('div', { class: 'as-src' }, h('span', {}, 'Based on: '), ...s.src.flatMap((x, i) => [i ? ' · ' : '', link(x)])));
@@ -104,13 +104,13 @@ function checkNote(ctx, c) {
     h('b', {}, fail ? '✗ Must be fixed in the design: ' : '! From your design checks: ', c.title),
     c.why ? h('p', {}, c.why) : h('p', {}, c.detail),
     c.fix?.length ? h('ul', {}, ...c.fix.map((f) => h('li', {}, f))) : null,
-    fail ? h('button', { onclick: () => ctx.goFix?.(c) }, 'Fix it in Design →') : null);
+    fail ? h('button', { onclick: () => ctx.goFix?.(c) }, 'Fix it in Design') : null);
 }
 
 function motorTable(m) {
   return h('div', { class: 'as-mtw' }, h('table', { class: 'as-mt' },
     h('tr', {}, h('th', {}, 'Output'), h('th', {}, 'Motor position'), h('th', {}, 'Spin'), m.coax ? null : h('th', { title: 'The order Mission Planner\'s motor test spins them' }, 'Test')),
-    ...m.rows.map((r) => h('tr', {}, h('td', {}, r.out), h('td', {}, r.place), h('td', { title: r.spin === 'CW' ? 'clockwise' : 'anticlockwise' }, r.spin === 'CW' ? '↻ CW' : '↺ CCW'), m.coax ? null : h('td', {}, r.test)))),
+    ...m.rows.map((r) => h('tr', {}, h('td', {}, r.out), h('td', {}, r.place), h('td', { title: r.spin === 'CW' ? 'clockwise' : 'anticlockwise' }, r.spin === 'CW' ? '↻ CW' : 'CCW'), m.coax ? null : h('td', {}, r.test)))),
     h('p', {}, 'Front is where the flight controller\'s arrow points. CW = clockwise, CCW = anticlockwise, seen from above.' + (m.coax ? '' : ' Test = the order of Mission Planner\'s motor test.')));
 }
 
@@ -154,15 +154,15 @@ function printBook(ctx) {
   const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const motors = `<table><tr><th>Plug into</th><th>Motor position</th><th>Spin (from above)</th>${g.motors.coax ? '' : '<th>Test</th>'}</tr>${g.motors.rows.map((r) => `<tr><td>${r.out}</td><td>${r.place}</td><td>${r.spin}</td>${g.motors.coax ? '' : `<td>${r.test}</td>`}</tr>`).join('')}</table>`;
   const kit = [...new Set(g.kit.map((i) => i.group))].map((grp) => `<h3>${e(grp)}</h3><ul class="ck">${g.kit.filter((i) => i.group === grp).map((i) => `<li>${i.qty} × ${e(i.name)}${i.optional ? ' <i>(optional)</i>' : ''}${i.note ? `<br><small>${e(i.note)}</small>` : ''}</li>`).join('')}</ul>`).join('');
-  const stages = g.stages.map((st) => `<h2>${st.icon} ${e(st.title)}</h2><p class="intro">${e(st.intro)}</p>${st.steps.map((s) => `<div class="step"><h3>☐ ${s.title}</h3><ol>${s.do.map((d) => `<li>${d}</li>`).join('')}</ol>${s.table === 'motors' ? motors : ''}${(s.checks || []).map((c) => `<p class="note"><b>${c.level === 'fail' ? 'Must be fixed in the design' : 'From your design checks'}: ${e(c.title)}</b><br>${e(c.why || c.detail)}${c.fix?.length ? `<br>${c.fix.map(e).join(' ')}` : ''}</p>`).join('')}${s.why ? `<p class="why"><b>Why:</b> ${e(s.why)}</p>` : ''}${s.src?.length ? `<p class="src">Based on: ${s.src.map(([l, u]) => `${e(l)} (${e(u)})`).join(' · ')}</p>` : ''}</div>`).join('')}`).join('');
+  const stages = g.stages.map((st, i) => `<h2>${i + 1}. ${e(st.title)}</h2><p class="intro">${e(st.intro)}</p>${st.steps.map((s) => `<div class="step"><h3>${s.title}</h3><ol>${s.do.map((d) => `<li>${d}</li>`).join('')}</ol>${s.table === 'motors' ? motors : ''}${(s.checks || []).map((c) => `<p class="note"><b>${c.level === 'fail' ? 'Must be fixed in the design' : 'From your design checks'}: ${e(c.title)}</b><br>${e(c.why || c.detail)}${c.fix?.length ? `<br>${c.fix.map(e).join(' ')}` : ''}</p>`).join('')}${s.why ? `<p class="why"><b>Why:</b> ${e(s.why)}</p>` : ''}${s.src?.length ? `<p class="src">Based on: ${s.src.map(([l, u]) => `${e(l)} (${e(u)})`).join(' · ')}</p>` : ''}</div>`).join('')}`).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${e(name)}: build book</title><style>
-body{font:14px/1.5 system-ui,sans-serif;color:#1c2430;max-width:860px;margin:28px auto;padding:0 22px}h1{margin:0 0 4px;font-size:24px}h2{margin-top:30px;border-bottom:2px solid #dde3ea;padding-bottom:4px;font-size:19px}h3{font-size:15px;margin:16px 0 4px}
-.step{break-inside:avoid;margin-bottom:10px}.intro{color:#5a6678;margin-top:0}ol{margin:4px 0;padding-left:22px}li{margin:2px 0}.why,.src{color:#5a6678;font-size:12.5px;margin:4px 0}.note{background:#fff7e6;border-left:3px solid #e0a020;padding:6px 10px;font-size:13px}
-table{border-collapse:collapse;margin:8px 0;font-size:13px}td,th{border:1px solid #dde3ea;padding:4px 8px;text-align:left}ul.ck{list-style:'☐  ';padding-left:22px}small{color:#5a6678}.warn{border:2px solid #c53030;padding:8px 12px;border-radius:6px;color:#c53030}
+body{font:14px/1.5 Barlow,system-ui,sans-serif;color:#14212e;max-width:860px;margin:28px auto;padding:0 22px}h1{margin:0 0 4px;font-size:24px}h2{margin-top:30px;border-bottom:2px solid #d5dee4;padding-bottom:4px;font-size:19px}h3{font-size:15px;margin:16px 0 4px}
+.step{break-inside:avoid;margin-bottom:10px}.intro{color:#475766;margin-top:0}ol{margin:4px 0;padding-left:22px}li{margin:2px 0}.why,.src{color:#475766;font-size:12.5px;margin:4px 0}.note{background:#fdf4e0;border-left:3px solid #d9a21b;padding:6px 10px;font-size:13px}
+table{border-collapse:collapse;margin:8px 0;font-size:13px}td,th{border:1px solid #d5dee4;padding:4px 8px;text-align:left}ul.ck{list-style:square;padding-left:22px}small{color:#475766}.warn{border:2px solid #c22f2f;padding:8px 12px;border-radius:6px;color:#c22f2f}
 @media print{body{margin:0}a{color:inherit}}</style></head><body>
 <h1>${e(name)}: build book</h1><p>${g.steps.length} steps from parts to first flight. Generated by Drone Builder on ${new Date().toLocaleDateString()}. Estimates only: verify on the bench, and keep the props off until the last stage.</p>
 ${g.blocked.length ? `<p class="warn"><b>This design has ${g.blocked.length} problem(s) to fix before building:</b> ${g.blocked.map((c) => e(c.title)).join('; ')}</p>` : ''}
-<h2>🧾 Parts, extras and tools</h2>${kit}${stages}</body></html>`;
+<h2>Parts, extras and tools</h2>${kit}${stages}</body></html>`;
   download(`${name}-build-book.html`, html, 'text/html');
   ctx.toast('Build book downloaded: open it and print');
 }

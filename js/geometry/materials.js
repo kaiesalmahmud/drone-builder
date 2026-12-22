@@ -55,7 +55,7 @@ export function mats() {
     payload: new THREE.MeshStandardMaterial({ color: 0x384658, roughness: 0.55 }),
     led: new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x22ff88, emissiveIntensity: 2 }),
     ledRed: new THREE.MeshStandardMaterial({ color: 0xff2244, emissive: 0xff2244, emissiveIntensity: 2 }),
-    ghost: new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }),
+    ghost: new THREE.MeshBasicMaterial({ color: 0x8296a4, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }),
   };
   return cache;
 }

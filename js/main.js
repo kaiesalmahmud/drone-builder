@@ -1,22 +1,21 @@
-import { loadJourney, stops, resumeStep, path } from './learn/journey.js';
-import { openWorkshop } from './ui/workshop.js';
-// Drone Builder — application controller.
+// The workbench: application controller.
 import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
-import { setTables, getTables, findTable, validateAgainstTable } from './physics/propulsion.js';
+import { getTables, findTable, validateAgainstTable } from './physics/propulsion.js';
 import { defaultBuild, PRESETS, MOTORS, PROPS, ADAPTERS, FRAMES } from './data/components.js';
 import { processPrinted, export3MF, geometryToMM, newPart, TEMPLATES } from './geometry/printed.js';
 import { fullAnalysis, metricsOf } from './pipeline.js';
 import { renderMetrics as rMetrics, renderChecks as rChecks, renderVerdict, verdictOf } from './ui/right.js';
 import { drawShareCard } from './ui/sharecard.js';
 import { PURPOSES } from './data/purposes.js';
-import { Drawer } from './ui/drawer.js';
+import { Drawer, CHART_TABS } from './ui/drawer.js';
+import { LineChart, PALETTE } from './ui/charts.js';
 import { openWiringSheet, closeWiringSheet } from './ui/wiring.js';
 import { openInspector, closeInspector, refreshInspector } from './ui/inspector.js';
 import { openGuided, closeGuided } from './ui/guided.js';
 import { shareURL, decodeBuild, sanitizeBuild } from './share.js';
-import { renderCourse, openGuide, closeGuide, currentLesson, goLesson, progress as learnProgress, termInfo } from './learn/ui.js';
+import { renderCourse, openGuide, closeGuide, currentLesson, goLesson, termInfo } from './learn/ui.js';
 import { GUIDE, LESSONS, CHECK_HELP } from './learn/content.js';
 import { buildDroneModel } from './geometry/droneModel.js';
 import { mats } from './geometry/materials.js';
@@ -38,13 +37,15 @@ import { DrillRun } from './sim/drills.js';
 import { renderAssemble, assembleSlots, currentStep as asmStep, openStep as asmOpen } from './ui/assemble.js';
 import { PropWash, MotorSound, attachHeat, setHeat, HeatModel } from './fx.js';
 import { buildCourse, styleCourse, drillBar, showDrillResult, closeDrillResult, drillMenu } from './ui/drills.js';
-import { openBasics, closeBasics, basicsActive, basicsFrame, basicsCallouts, basicsName, basicsPick, basicsProgress, setBasicsExits } from './learn/basics.js';
+import { openWorkshop } from './ui/workshop.js';
+import { loadTables } from './data/starter.js';
+import { courseProgress } from './ui/header.js';
 
 const $ = (s) => document.querySelector(s);
 const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const state = {
   build: null, mode: 'build', leftTab: 'airframe', chartTab: 'thrust', checkFilter: 'issues',
-  simple: localStorage.getItem('ldb.simple') != null ? localStorage.getItem('ldb.simple') === '1' : !localStorage.getItem('ldb.seen'),
+  simple: localStorage.getItem('ldb.simple') != null ? localStorage.getItem('ldb.simple') === '1' : true,
   toggles: { cg: true, thrust: true, spin: !matchMedia('(prefers-reduced-motion: reduce)').matches, printedOnly: false, labels: false }, explode: 0, pinned: [], highlight: null,
 };
 const ctx = { state, ui: { collapsed: {} }, analysis: null, printed: null, checks: [], tables: null };
@@ -61,7 +62,6 @@ function restore(json) {
 }
 const history_replace = (u) => { try { window.history.replaceState(null, '', u); } catch { /* sandboxed */ } };
 function saveLocal() {
-  if (basicsActive()) return;
   try { localStorage.setItem('ldb.build.v1', JSON.stringify(JSON.parse(buildJSON(state.build)))); }
   catch {
     try { localStorage.setItem('ldb.build.v1', snapshot()); } catch { /* storage unavailable */ }
@@ -158,8 +158,8 @@ function applyToggles() {
 
 // motors/ESCs glow when the full-throttle current check warns (warm) or fails (hot)
 const heatOf = (id) => ({ fail: 2, warn: 1 }[ctx.checks.find((c) => c.id === id)?.level] || 0);
-// basics: no glow; simple view: only real overloads glow (not cautions)
-const glowOf = (id) => (basicsActive() ? 0 : state.simple ? (heatOf(id) === 2 ? 2 : 0) : heatOf(id));
+// simple view: only real overloads glow (not cautions)
+const glowOf = (id) => (state.simple ? (heatOf(id) === 2 ? 2 : 0) : heatOf(id));
 function buildHeatFrame(t) { if (!model?.heat) return; setHeat(model.heat.motors, glowOf('motorI'), t); setHeat(model.heat.escs, glowOf('escI'), t); }
 
 // ---------------------------------------------------------------- right panel & charts (modules)
@@ -182,10 +182,9 @@ function setSimple(on, { initial = false } = {}) {
   state.simple = on; localStorage.setItem('ldb.simple', on ? '1' : '0');
   if (on && (!initial || first)) Object.assign(state.toggles, { cg: false, thrust: false, labels: true });
   document.body.classList.toggle('simple', on);
-  const mi = $('#actSimple'); if (mi) mi.textContent = on ? '⊞ Advanced controls' : '◻ Simple view';
+  const mi = $('#actSimple'); if (mi) mi.textContent = on ? 'Advanced controls' : 'Simple view';
   const b = $('#btnSimple'); if (b) { b.textContent = on ? 'Advanced controls' : 'Simple view'; b.title = on ? 'Show every panel, number and chart' : 'Hide the advanced panels: plain labels and only real problems'; b.classList.toggle('on', !on); }
   if (initial) return;
-  if (on && state.mode === 'analyze') { setMode('build'); return; }
   applyToggles(); applyDrawer(); renderLeftPanel(); renderMetrics(); renderChecks(); setTimeout(() => stage.resize(), 30);
   toast(on ? 'Simple view: advanced panels hidden' : 'All tools shown');
 }
@@ -226,19 +225,19 @@ function renderLeftPanel() {
 }
 function fillLeftPanel() {
   const tabs = $('#leftTabs'), body = $('#leftBody');
-  tabs.innerHTML = ''; body.innerHTML = ''; tabs.classList.remove('hidden', 'icontabs');
+  tabs.innerHTML = ''; body.innerHTML = ''; tabs.classList.remove('hidden');
   if (state.mode === 'fly') { tabs.append(h('button', { class: 'active' }, 'Flight')); body.append(...flightPanel()); return; }
   if (state.mode === 'analyze') { tabs.append(h('button', { class: 'active' }, 'Design explorer')); body.append(...analyzePanel()); return; }
   if (state.mode === 'learn') { tabs.classList.add('hidden'); body.append(...renderCourse(ctx)); return; }
   if (state.mode === 'assemble') { tabs.classList.add('hidden'); body.append(...renderAssemble(ctx)); return; }
-  tabs.classList.remove('hidden'); tabs.classList.add('icontabs');
+  tabs.classList.remove('hidden'); 
   const tabList = LEFT_TABS.filter((t) => !state.simple || !SIMPLE_HIDDEN_TABS.includes(t.id) || t.id === GUIDE[ctx.ui.focusPart]?.tab);
   if (!tabList.some((t) => t.id === state.leftTab)) state.leftTab = tabList[0].id;
-  for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; ctx.ui.focusPart=null; closeGuide(); ctx.highlight(null); renderLeftPanel(); } }, h('span', { class: 'ti' }, t.icon), h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
+  for (const t of tabList) tabs.append(h('button', { class: state.leftTab === t.id ? 'active' : '', onclick: () => { state.leftTab = t.id; ctx.ui.focusPart=null; closeGuide(); ctx.highlight(null); renderLeftPanel(); showRoute(); } }, h('span', {}, t.label + (t.id === 'printed' && state.build.printed.length ? ` ${state.build.printed.length}` : ''))));
   const examples = h('select', { id:'panelPreset', 'aria-label':'Open an example drone' });
   wireExamples(examples);
   body.append(h('div',{class:'design-start',hidden:state.leftTab!=='airframe'},
-    h('button',{id:'panelAssistant',onclick:()=>ctx.openGuided()},'✦ Design assistant'),examples),
+    h('button',{id:'panelAssistant',onclick:()=>ctx.openGuided()},'Design assistant'),examples),
     ...renderLeft(ctx, state.leftTab));
 }
 
@@ -246,7 +245,7 @@ function fillLeftPanel() {
 let sweepResults = null;
 function analyzePanel() {
   const el = [];
-  el.push(h('div', { class: 'sec' }, h('h4', {}, 'Propulsion & battery sweep'),
+  el.push(h('div', { class: 'sec' }, h('h4', {}, 'Propulsion & battery sweep'), h('p', { class: 'sec-role' }, 'Calculates every tested motor, propeller and battery combination on your frame and ranks the results.'),
     h('div', { class: 'note' }, 'Evaluates every KDE-tested motor + prop + voltage combination with a range of battery sizes on the current frame, avionics, payload and printed parts. Builds with any failing check are hidden unless you allow them.'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'swAllMotors', checked: true }), 'Include all motors (not just current)'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'swShowFail' }), 'Show builds with failing checks'),
@@ -291,7 +290,7 @@ async function runSweep() {
   out.append(h('div', { class: 'note' }, `${res.length} viable of ${jobs.length} evaluated. Click a row to apply.`));
   const tbl = h('table', { class: 'compare' }, h('tr', {}, h('th', {}, 'Motor · prop · pack'), h('th', {}, 'min'), h('th', {}, 'T/W'), h('th', {}, 'kg')));
   for (const r of sweepResults) tbl.append(h('tr', { style: 'cursor:pointer', title: `${r.fails} fail · ${r.warns} warn · ${r.eff.toFixed(2)} g/W · payload ${r.payload.toFixed(1)} kg`, onclick: () => ctx.set((B) => { B.motorId = r.b.motorId; B.propId = r.b.propId; B.adapterId = r.b.adapterId; B.battery = r.b.battery; }) },
-    h('td', {}, `${r.b.motorId.replace('KDE', '').replace('XF', '')} · ${r.b.propId.replace('KDE-', '')} · ${r.b.battery.cells}S ${r.b.battery.packs > 1 ? r.b.battery.packs + '×' : ''}${r.b.battery.capacity / 1000}Ah${r.fails ? ' ⚠' : ''}`),
+    h('td', {}, `${r.b.motorId.replace('KDE', '').replace('XF', '')} · ${r.b.propId.replace('KDE-', '')} · ${r.b.battery.cells}S ${r.b.battery.packs > 1 ? r.b.battery.packs + '×' : ''}${r.b.battery.capacity / 1000}Ah${r.fails ? ' (fails a check)' : ''}`),
     h('td', {}, r.endurance.toFixed(1)), h('td', {}, r.tw.toFixed(2)), h('td', {}, r.a.mp.mass.toFixed(1))));
   out.append(tbl);
 }
@@ -329,7 +328,7 @@ function enterFly() {
 }
 const crashRec = new CrashRecorder();
 let wash = null, heatModel = null; const sound = new MotorSound();
-function toggleSound() { sound.setOn(!sound.on, flight); localStorage.setItem('ldb.sound', sound.on ? '1' : '0'); const b = $('#hudSound'); if (b) { b.textContent = sound.on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', String(sound.on)); } toast(sound.on ? 'Motor sound on: pitch follows each motor\'s RPM (M to mute)' : 'Motor sound off'); }
+function toggleSound() { sound.setOn(!sound.on, flight); localStorage.setItem('ldb.sound', sound.on ? '1' : '0'); const b = $('#hudSound'); if (b) { b.textContent = sound.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(sound.on)); } toast(sound.on ? 'Motor sound on: pitch follows each motor\'s RPM (M to mute)' : 'Motor sound off'); }
 function resetFlight() {
   demoUntil = 0;
   if (!flight) return; crashRec.clear(); wash?.clear(); flight_.paused = false; flight.reset(drill ? drill.startPos : undefined); input.thrStab = 0; input.touch?.reset(); stage.trailPts = []; stage.updateTrail();
@@ -376,23 +375,45 @@ function flightPanel() {
       select(String(input.map[ch].axis), Array.from({ length: 8 }, (_, i) => ({ value: String(i), label: `Axis ${i}` })), (v) => { input.map[ch].axis = +v; input.saveMap(); }),
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: input.map[ch].invert, onchange: (e) => { input.map[ch].invert = e.target.checked; input.saveMap(); } }), 'inv')))),
     h('div', { class: 'row' }, h('button', { onclick: () => { input.useTaranis(); renderLeftPanel(); } }, 'Taranis preset'), h('button', { onclick: () => { input.useDefault(); renderLeftPanel(); } }, 'Gamepad preset')),
-    h('div', { id: 'axisLive', class: 'kbd', style: 'font-size:11px;margin-top:6px;color:#8b97a9' }));
+    h('div', { id: 'axisLive', class: 'kbd', style: 'font-size:12px;margin-top:6px;color:var(--ink3)' }));
   adv.push(mapUI);
   adv.push(h('div', { class: 'sec' }, h('h4', {}, 'Telemetry'), h('button', { onclick: () => download(`${state.build.name || 'flight'}-telemetry.csv`, f.logCSV(), 'text/csv') }, 'Download log (.csv, 20 Hz)')));
   el.push(h('details',{class:'more-opts flight-events'},h('summary',{},'Flight events'),h('div',{id:'flLog'},h('div',{class:'k'},'Recent events'))));
-  el.push(h('div', { class: 'sec keys' }, h('h4', {}, input.pad() ? '🎮 Gamepad: A arm · B reset · X fail a motor · Y camera' : 'Keys (Mode 2)'),
+  el.push(h('div', { class: 'sec keys' }, h('h4', {}, input.pad() ? 'Gamepad: A arm · B reset · X fail a motor · Y camera' : 'Keys (Mode 2)'),
     h('div', { html: '<kbd>Space</kbd> arm · <kbd>W</kbd>/<kbd>S</kbd> throttle/climb · <kbd>A</kbd>/<kbd>D</kbd> yaw<br><kbd>↑</kbd>/<kbd>↓</kbd> pitch · <kbd>←</kbd>/<kbd>→</kbd> roll · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> modes<br><kbd>C</kbd> camera · <kbd>F</kbd> fail random motor · <kbd>R</kbd> reset · <kbd>P</kbd> pause · <kbd>M</kbd> sound' })));
   el.push(h('details', { class: 'more-opts' }, h('summary', {}, 'More: wind, motor failures, controller mapping, telemetry'), ...adv));
   return el;
 }
+// Live strip chart: ten samples a second, the last 30 seconds.
+const TRACES = {
+  alt: { name: 'Altitude', unit: 'Altitude (m)', of: (f) => Math.max(0, f.pos[1] + f.footY), min: 3 },
+  speed: { name: 'Ground speed', unit: 'Ground speed (m/s)', of: (f) => Math.hypot(f.vel[0], f.vel[2]), min: 4 },
+  tilt: { name: 'Tilt', unit: 'Tilt (°)', of: (f) => { const e = f.euler(); return Math.hypot(e.roll, e.pitch) * 180 / Math.PI; }, min: 10 },
+  power: { name: 'Electrical power', unit: 'Power (W)', of: (f) => f.I * f.V, min: 100 },
+  volts: { name: 'Battery voltage', unit: 'Voltage (V)', of: (f) => f.V, band: true },
+};
+const trace = { key: 'alt', rows: [], chart: null };
+function sampleTrace(f) {
+  const last = trace.rows[trace.rows.length - 1];
+  if (last && f.t < last.t) trace.rows = [];
+  if (last && f.t - last.t < 0.09 && f.t >= last.t) return;
+  trace.rows.push({ t: f.t, ...Object.fromEntries(Object.entries(TRACES).map(([k, q]) => [k, q.of(f)])) });
+  while (trace.rows.length && trace.rows[0].t < f.t - 30) trace.rows.shift();
+  const c = $('#trace'); if (!c?.clientWidth) return;
+  if (trace.chart?.c !== c) trace.chart = new LineChart(c);
+  const q = TRACES[trace.key], ys = trace.rows.map((r) => r[trace.key]), hi = Math.max(...ys), lo = Math.min(...ys);
+  trace.chart.set({ series: [{ points: trace.rows.map((r) => [r.t, r[trace.key]]), color: PALETTE[0], width: 1.75 }], yLabel: q.unit, xLabel: 'Time (s)', xMin: Math.max(0, f.t - 30), xMax: Math.max(30, f.t), yLeft: q.band ? [lo - 0.2, hi + 0.2] : [0, Math.max(q.min, hi)] });
+}
 function buildHud() {
+  trace.rows = [];
   const hud = $('#flightHud'); hud.innerHTML = '';
   hud.append(
     h('div', { class: 'tl glass' }, h('div', { id: 'hudMode', class: 'hudbig' }), h('div', { class: 'hudgrid', id: 'hudL' })),
     h('div', { class: 'tr glass' }, h('div', { id: 'hudBatt', class: 'hudbig' }), h('div', { class: 'hudgrid', id: 'hudR' }),
-      h('button', { id: 'hudSound', class: 'ghost', title: 'Motor sound (M)', 'aria-label': 'Motor sound', 'aria-pressed': String(sound.on), onclick: toggleSound }, sound.on ? '🔊' : '🔇')),
+      h('button', { id: 'hudSound', class: 'ghost', title: 'Motor sound (M)', 'aria-label': 'Motor sound', 'aria-pressed': String(sound.on), onclick: toggleSound }, sound.on ? 'Sound on' : 'Sound off')),
     h('div', { class: 'bl glass' }, h('canvas', { id: 'horizon', width: 300, height: 300 }), h('div', { style: 'margin-top:6px' }, h('div', { class: 'stick', id: 'stickL' }, h('i')), h('div', { class: 'stick', id: 'stickR' }, h('i')))),
-    h('div', { class: 'br glass' }, h('div', { style: 'font-size:11px;color:#8b97a9' }, 'Motor throttle'), h('div', { class: 'motorbars', id: 'mbars' })),
+    h('div', { class: 'br glass' }, h('div', { class: 'hud-k' }, 'Motor output'), h('div', { class: 'motorbars', id: 'mbars' })),
+    h('div', { class: 'bt glass' }, h('label', { class: 'hud-tr' }, h('span', { class: 'hud-k' }, 'Telemetry, last 30 s'), select(trace.key, Object.entries(TRACES).map(([value, t]) => ({ value, label: t.name })), (v) => { trace.key = v; })), h('canvas', { id: 'trace', role: 'img', 'aria-label': 'Live plot of the chosen quantity' })),
     h('div', { class: 'hudmsg', id: 'hudMsg', onclick: e => {
       if (!e.target.closest('#fixFlight')) return;
       const issue = ctx.metrics.fails[0];
@@ -408,7 +429,7 @@ function buildHud() {
     if (!flight.armed) flight.arm(true);
     flight_.paused = false;
     demoUntil = flight.t + 2.5;
-  }}, '↑ Try a guided hover'));
+  }}, 'Try a guided hover'));
   const mb = $('#mbars'); for (const r of flight.rotors) mb.append(h('div', {}, h('i'), h('em', {}, r.n)));
 }
 function drawHorizon(f) {
@@ -416,14 +437,14 @@ function drawHorizon(f) {
   const e = f.euler();
   g.save(); g.clearRect(0, 0, W, H); g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); g.clip();
   g.translate(W / 2, H / 2); g.rotate(e.roll); const py = e.pitch * 180 / Math.PI * 4;
-  g.fillStyle = '#3a78c2'; g.fillRect(-W, -H * 2 + py, W * 2, H * 2); g.fillStyle = '#6b4a2b'; g.fillRect(-W, py, W * 2, H * 2);
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-W, py); g.lineTo(W, py); g.stroke();
-  g.font = '18px Inter'; g.fillStyle = '#fff'; g.lineWidth = 1.5;
-  for (let d = -40; d <= 40; d += 10) { if (!d) continue; const y = py - d * 4; const w = d % 20 ? 25 : 45; g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); g.fillText(Math.abs(d), w + 6, y + 6); }
+  g.fillStyle = '#cfe0ea'; g.fillRect(-W, -H * 2 + py, W * 2, H * 2); g.fillStyle = '#a9a08f'; g.fillRect(-W, py, W * 2, H * 2);
+  g.strokeStyle = '#14212e'; g.lineWidth = 2; g.beginPath(); g.moveTo(-W, py); g.lineTo(W, py); g.stroke();
+  g.font = '20px Barlow, sans-serif'; g.fillStyle = '#14212e'; g.lineWidth = 1.5;
+  for (let d = -20; d <= 20; d += 10) { if (!d) continue; const y = py - d * 4; const w = d % 20 ? 25 : 45; g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); g.fillText(Math.abs(d), w + 6, y + 6); }
   g.restore();
-  g.strokeStyle = '#ffd400'; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2 - 60, H / 2); g.lineTo(W / 2 - 20, H / 2); g.lineTo(W / 2 - 10, H / 2 + 10); g.moveTo(W / 2 + 60, H / 2); g.lineTo(W / 2 + 20, H / 2); g.lineTo(W / 2 + 10, H / 2 + 10); g.stroke();
-  g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); g.strokeStyle = '#ffffff40'; g.lineWidth = 3; g.stroke();
-  g.fillStyle = '#fff'; g.font = 'bold 20px JetBrains Mono, monospace'; g.textAlign = 'center'; g.fillText(`${(Math.round(-e.yaw * 180 / Math.PI) % 360 + 360) % 360}°`, W / 2, 28);
+  g.strokeStyle = '#c9430a'; g.lineWidth = 5; g.beginPath(); g.moveTo(W / 2 - 60, H / 2); g.lineTo(W / 2 - 20, H / 2); g.lineTo(W / 2 - 10, H / 2 + 10); g.moveTo(W / 2 + 60, H / 2); g.lineTo(W / 2 + 20, H / 2); g.lineTo(W / 2 + 10, H / 2 + 10); g.stroke();
+  g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); g.strokeStyle = '#a3b1bc'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#14212e'; g.font = '600 24px Barlow, sans-serif'; g.textAlign = 'center'; g.fillText(`${(Math.round(-e.yaw * 180 / Math.PI) % 360 + 360) % 360}°`, W / 2, 28);
 }
 function updateHud(f, inp) {
   // Limit DOM work independently from the physics and WebGL animation rates.
@@ -434,18 +455,18 @@ function updateHud(f, inp) {
     const el = $(id);
     if (el.rendered !== html) { el.innerHTML = html; el.rendered = html; }
   };
-  const sp = Math.hypot(f.vel[0], f.vel[2]), alt = f.pos[1] + f.footY;
-  write('#hudMode', `${flight_.mode.toUpperCase()} <small>${f.crashed ? '<span style="color:#ff6b7d">CRASHED</span>' : f.armed ? '<span style="color:#57e3a4">ARMED</span>' : 'DISARMED'}</small>`);
-  write('#hudL', `<span>ALT</span><b>${alt.toFixed(1)} m</b><span>VS</span><b>${f.vel[1].toFixed(1)} m/s</b><span>GS</span><b>${sp.toFixed(1)} m/s</b><span>DIST</span><b>${Math.hypot(f.pos[0], f.pos[2]).toFixed(0)} m</b><span>WIND</span><b>${Math.hypot(f.wind[0], f.wind[2]).toFixed(1)} m/s</b><span>TIME</span><b>${fmtMin(f.flightTime)}</b>`);
+  const flat = (x) => (Math.abs(x) < 0.05 ? 0 : x), sp = Math.hypot(f.vel[0], f.vel[2]), alt = flat(f.pos[1] + f.footY);
+  write('#hudMode', `${alt.toFixed(1)}<small> m altitude</small><span class="hud-st ${f.crashed ? 'bad' : f.armed ? 'ok' : ''}">${{ loiter: 'Position hold', althold: 'Height hold', stabilize: 'Manual' }[flight_.mode] || flight_.mode} · ${f.crashed ? 'crashed' : f.armed ? 'motors running' : 'motors off'}</span>`);
+  write('#hudL', `<span>Climb rate</span><b>${flat(f.vel[1]).toFixed(1)} m/s</b><span>Ground speed</span><b>${sp.toFixed(1)} m/s</b><span>Distance</span><b>${Math.hypot(f.pos[0], f.pos[2]).toFixed(0)} m</b><span>Wind</span><b>${Math.hypot(f.wind[0], f.wind[2]).toFixed(1)} m/s</b><span>Flight time</span><b>${fmtMin(f.flightTime)}</b>`);
   const pct = Math.max(0, f.soc * 100);
-  write('#hudBatt', `${f.V.toFixed(1)}<small>V · ${pct.toFixed(0)}%</small>`);
-  write('#hudR', `<span>CURRENT</span><b>${f.I.toFixed(1)} A</b><span>POWER</span><b>${(f.I * f.V / 1000).toFixed(2)} kW</b><span>USED</span><b>${f.mAh.toFixed(0)} mAh</b><span>PER CELL</span><b>${(f.V / f.pack.S).toFixed(2)} V</b><span>CTRL</span><b>${inp.source || ''}</b>`);
+  write('#hudBatt', `${f.V.toFixed(1)}<small> V battery</small><span class="hud-st">${pct.toFixed(0)}% charge left</span>`);
+  write('#hudR', `<span>Current</span><b>${f.I.toFixed(1)} A</b><span>Power</span><b>${(f.I * f.V / 1000).toFixed(2)} kW</b><span>Charge used</span><b>${f.mAh.toFixed(0)} mAh</b><span>Per cell</span><b>${(f.V / f.pack.S).toFixed(2)} V</b><span>Input</span><b>${inp.source || ''}</b>`);
   const bars = $('#mbars').children;
-  f.rotors.forEach((r, i) => { const b = bars[i]; b.classList.toggle('dead', f.failed[i]); b.firstChild.style.height = `${(f.failed[i] ? 100 : f.sigma[i] * 100).toFixed(0)}%`; b.firstChild.style.background = f.sigma[i] > 0.95 ? '#ff5c6c' : f.sigma[i] > 0.8 ? '#ffb020' : ''; });
+  f.rotors.forEach((r, i) => { const b = bars[i]; b.classList.toggle('dead', f.failed[i]); b.firstChild.style.height = `${(f.failed[i] ? 100 : f.sigma[i] * 100).toFixed(0)}%`; b.firstChild.style.background = f.sigma[i] > 0.95 ? 'var(--bad)' : f.sigma[i] > 0.8 ? 'var(--warn-mark)' : ''; });
   const stick = (id, x, y) => { const i = $(id).firstChild; i.style.left = `${50 + x * 45}%`; i.style.top = `${50 - y * 45}%`; };
   stick('#stickL', inp.yaw, inp.thr * 2 - 1); stick('#stickR', inp.roll, inp.pitch);
-  const ev = f.events.slice(-3).filter((e) => f.t - e.t < 4).map((e) => `<div class="${/CRASH|FAIL|LOW/.test(e.e) ? 'bad' : 'ok'}">${e.e}</div>`).join('');
-  const sat = f.armed && f.sat ? '<div class="bad">THRUST LIMIT</div>' : '';
+  const ev = f.events.slice(-3).filter((e) => f.t - e.t < 4 && !/ARMED$/.test(e.e)).map((e) => `<div class="${/CRASH|FAIL|LOW/.test(e.e) ? 'bad' : 'ok'}">${e.e}</div>`).join('');
+  const sat = f.armed && f.sat ? '<div class="bad">At the thrust limit</div>' : '';
   const sticks = document.body.classList.contains('touchfly');
   $('#demoHover').hidden = !ctx.state.simple || !!drill || flight_.mode !== 'loiter' || f.crashed || alt > 0.25 || demoUntil > 0 || !!$('#predict') || !!ctx.metrics.fails.length;
   const first = !$('#demoHover').hidden ? 'Start here for automatic takeoff' : demoUntil ? 'Climbing to hover · move a control to take over' : !f.armed ? (sticks ? 'Tap Arm to start the motors' : 'Press Space to start the motors')
@@ -455,10 +476,10 @@ function updateHud(f, inp) {
     : (sticks ? 'Right stick to steer · left down to land' : 'Arrow keys to steer · S to land');
   const issue = ctx.metrics.fails[0];
   const hint = issue && !f.armed && !f.crashed && !drill
-    ? '<button id="fixFlight">Guided hover unavailable · ' + escH(issue.title) + '<b>Fix in Design →</b></button>'
+    ? '<button id="fixFlight">Guided hover unavailable · ' + escH(issue.title) + '<b>Fix in Design</b></button>'
     : !f.crashed && !drill && first && (!f.armed || ctx.state.simple) ? '<div class="flight-tip">'+first+'</div>' : '';
-  write('#hudMsg', crashRec.replay ? '<div class="bad">⏪ REPLAY · 0.3× speed</div>' : hint + ev + sat);
-  drawHorizon(f);
+  write('#hudMsg', crashRec.replay ? '<div class="bad">Replay at 0.3× speed</div>' : hint + ev + sat);
+  drawHorizon(f); sampleTrace(f);
   const ab = document.querySelector('.ts-btns button'), action = f.armed ? 'Disarm' : 'Arm';
   if (ab && ab.textContent !== action) ab.textContent = action;
   const al = $('#axisLive'); const p = input.pad(); if (al && p) al.textContent = p.axes.map((v, i) => `${i}:${v.toFixed(2)}`).join('  ');
@@ -529,14 +550,30 @@ function flightFrame(dt) {
 }
 
 // ---------------------------------------------------------------- modes
+// Each mode has an address, so lessons can link straight to the right place: #design/power, #topics/battery.
+const ROUTES = { design: 'build', analyze: 'analyze', guide: 'assemble', fly: 'fly', topics: 'learn', practice: 'practice', wiring: 'wiring' };
+const routeOf = (hash) => { const [name, sub] = hash.split('/'); return Object.hasOwn(ROUTES, name) ? { mode: ROUTES[name], sub } : null; };
+function showRoute() {
+  const name = Object.keys(ROUTES).find((k) => ROUTES[k] === state.mode), sub = state.mode === 'build' ? state.leftTab : state.mode === 'learn' ? currentLesson().id : state.mode === 'analyze' ? state.chartTab : '';
+  history_replace(`${location.pathname}${location.search}#${name}${sub ? '/' + sub : ''}`);
+}
+function followRoute({ mode, sub }) {
+  if (mode === 'practice') { setMode('build'); setTimeout(() => ctx.workshop(['Motion', 'Discover', 'Build', 'Wire', 'Setup', 'Experiment', 'Challenges'].includes(sub) ? sub : 'Discover'), 60); }
+  else if (mode === 'wiring') { setMode('assemble'); setTimeout(() => ctx.openWiring(), 60); }
+  else if (mode === 'analyze' && CHART_TABS.some((t) => t.id === sub && !t.sweep)) { state.chartTab = sub; setMode(mode); }
+  else if (mode === 'build' && LEFT_TABS.some((t) => t.id === sub)) ctx.goBuild(sub);
+  else if (mode === 'learn' && LESSONS.some((l) => l.id === sub)) ctx.goLessonById(sub);
+  else if (mode === 'assemble' && sub) ctx.goAssemble(sub);
+  else setMode(mode);
+}
 const drawerPref = (() => { try { return JSON.parse(localStorage.getItem('ldb.drawer')) || {}; } catch { return {}; } })();
 const DRAWER_DEFAULT = { build: false, learn: true, analyze: true, assemble: false };
 let simpleChart = false;
-function applyDrawer() { const open = state.mode !== 'fly' && (state.simple && state.mode!=='learn' ? simpleChart : (drawerPref[state.mode] ?? DRAWER_DEFAULT[state.mode])); document.body.classList.toggle('drawer-min', !open); }
+function applyDrawer() { const open = state.mode !== 'fly' && (state.simple && !['learn','analyze'].includes(state.mode) ? simpleChart : (drawerPref[state.mode] ?? DRAWER_DEFAULT[state.mode])); document.body.classList.toggle('drawer-min', !open); }
 ctx.toggleDrawer = (open) => {
   if (narrow()) { ctx.sheet(open ?? !document.body.classList.contains('show-drawer') ? 'drawer' : null); return; }
   const now = !document.body.classList.contains('drawer-min'), want = open ?? !now;
-  if(state.simple && state.mode!=='learn') simpleChart=want;
+  if(state.simple && !['learn','analyze'].includes(state.mode)) simpleChart=want;
   else {drawerPref[state.mode] = want; localStorage.setItem('ldb.drawer', JSON.stringify(drawerPref));}
   applyDrawer();
   setTimeout(() => { stage.resize(); renderChartTabs(); renderChart(); }, 220);
@@ -550,14 +587,13 @@ ctx.openChart = (id) => {
   if (narrow()) { if (id) state.chartTab = id; ctx.sheet('drawer'); return; } if (id) state.chartTab = id; if (document.body.classList.contains('drawer-min')) ctx.toggleDrawer(true); else { renderChartTabs(); renderChart(); } };
 function hideNavHint() { $('#navHint')?.classList.add('hidden'); localStorage.setItem('ldb.navhint', '1'); }
 function setMode(m) {
-  if (basicsActive()) closeBasics();
   if (m !== 'build') closeGuided();
   if (m !== state.mode) { closeInspector(); closeResults(); $('#milestone')?.remove(); }
   if(state.mode!==m) simpleChart=false;
   state.mode = m; applyDrawer();
-  document.body.classList.toggle('fly', m === 'fly'); document.body.classList.toggle('learn', m === 'learn'); document.body.classList.toggle('assemble', m === 'assemble'); document.querySelector('.checkhead').classList.toggle('hidden', m === 'fly');
+  document.body.classList.toggle('fly', m === 'fly'); document.body.classList.toggle('learn', m === 'learn'); document.body.classList.toggle('analyze', m === 'analyze'); document.body.classList.toggle('assemble', m === 'assemble'); document.querySelector('.checkhead').classList.toggle('hidden', m === 'fly');
   closeGuide();
-  document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+  document.querySelectorAll('.site-nav a').forEach((b) => (b.dataset.mode === m || (m === 'learn' && !b.dataset.mode) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   $('#viewTools').classList.toggle('hidden', m === 'fly'); $('#flightHud').classList.toggle('hidden', m !== 'fly');
   input.touch.show(m === 'fly' && (narrow() || matchMedia('(pointer: coarse)').matches || input.touch.active));
   stage.setMode(m === 'fly' ? 'fly' : 'build');
@@ -568,9 +604,9 @@ function setMode(m) {
     else if(!ctx.metrics.fails.length) maybePredict(ctx);
   }
   else { closePredict(); crashRec.clear(); endDrill(); sound.silence(); wash?.clear(); stage.controls.enabled = true; if (model) stage.frameObject(model.group); }
-  if (narrow()) ctx.sheet(m === 'learn' || m === 'assemble' ? 'left' : null);
-  if (m === 'learn') ctx.onLesson(currentLesson()); else if (m === 'assemble') ctx.onAssembleStep(); else { if (state.explode && ['learn', 'assemble'].includes(document.body.dataset.prevMode)) { state.explode = 0; $('#explode').value = 0; model?.setExplode(0); } ctx.highlight(null); if (state.chartTab === 'anatomy') state.chartTab = 'thrust'; }
-  localStorage.setItem('ldb.mode', m); document.body.dataset.prevMode = m;
+  if (narrow()) ctx.sheet(m === 'learn' || m === 'assemble' ? 'left' : m === 'analyze' ? 'drawer' : null);
+  if (m === 'learn') ctx.onLesson(currentLesson()); else if (m === 'assemble') ctx.onAssembleStep(); else { if (state.explode && ['learn', 'assemble'].includes(document.body.dataset.prevMode)) { state.explode = 0; $('#explode').value = 0; model?.setExplode(0); } ctx.highlight(null); if (state.chartTab === 'anatomy' && m !== 'analyze') state.chartTab = 'thrust'; }
+  document.body.dataset.prevMode = m; showRoute();
   renderLeftPanel(); renderMetrics(); renderChecks(); renderMissionBar(ctx); renderChartTabs(); setTimeout(() => { stage.resize(); renderChart(); }, 30);
   if (m === 'analyze') renderAnalyzeSide();
 }
@@ -583,23 +619,18 @@ function showTooltip(hit) {
   const i = hit.info;
   const g = i.slot && GUIDE[i.slot];
   const hot = (i.slot === 'motor' && heatOf('motorI')) || (i.slot === 'esc' && heatOf('escI'));
-  t.innerHTML = `<b>${escH(i.title)}</b>${g ? `<div class="role">${g.role}</div>` : ''}${hot ? `<div class="hot">${hot > 1 ? '🔥 Glowing: over' : 'Warm glow: close to'} its continuous current rating at full throttle (see Design checks)</div>` : ''}${i.mass != null ? `<div>${escH(i.mass)} g${i.conf ? ` <span class="conf ${escH(i.conf)}">${escH(i.conf)}</span>` : ''}</div>` : ''}${i.notes && !state.simple ? `<div class="n">${escH(i.notes)}</div>` : ''}${g ? '<div class="n">click: what is this & why?</div>' : i.src ? '<div class="n">click to open source</div>' : ''}`;
+  t.innerHTML = `<b>${escH(i.title)}</b>${g ? `<div class="role">${g.role}</div>` : ''}${hot ? `<div class="hot">${hot > 1 ? 'Glowing: over' : 'Warm glow: close to'} its continuous current rating at full throttle (see Design checks)</div>` : ''}${i.mass != null ? `<div>${escH(i.mass)} g${i.conf ? ` <span class="conf ${escH(i.conf)}">${escH(i.conf)}</span>` : ''}</div>` : ''}${i.notes && !state.simple ? `<div class="n">${escH(i.notes)}</div>` : ''}${g ? '<div class="n">click: what is this & why?</div>' : i.src ? '<div class="n">click to open source</div>' : ''}`;
   t.style.left = `${hit.x + 14}px`; t.style.top = `${hit.y + 14}px`; t.classList.remove('hidden');
   let top = hit.object; while (top.parent && top.parent !== model.group) top = top.parent;
   if (!stage.hoverBox || stage.hoverBox.userData.target !== top) {
     if (stage.hoverBox) stage.studio.remove(stage.hoverBox);
-    stage.hoverBox = new THREE.BoxHelper(top, 0x4ea1ff); stage.hoverBox.userData.target = top; stage.studio.add(stage.hoverBox);
+    stage.hoverBox = new THREE.BoxHelper(top, 0x1d5fb8); stage.hoverBox.userData.target = top; stage.studio.add(stage.hoverBox);
   }
 }
 
 function wireTopbar() {
   wireExamples($('#preset'));
-  $('#btnStartMobile').onclick = $('#btnHome').onclick = () => showWelcome();
   $('#buildName').onchange = (e) => ctx.set((B) => { B.name = e.target.value; });
-  document.querySelectorAll('.modes button').forEach((b) => (b.onclick = () => {
-    setMode(b.dataset.mode);
-    if (b.dataset.mode === 'build' && narrow()) ctx.sheet('left');
-  }));
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
   $('#actSave').onclick = () => download(`${(state.build.name || 'build').replace(/[^\w-]+/g, '_')}.json`, buildJSON(state.build), 'application/json');
   $('#actLoad').onclick = () => $('#fileInput').click();
@@ -662,9 +693,9 @@ function wireTopbar() {
   $('#btnResults').onclick = (e) => { e.stopPropagation(); ctx.sheet(document.body.classList.contains('show-right') ? null : 'right'); };
   // Orbit and zoom without dismissing the lesson or moving the model under a finger.
   $('#canvasHost').addEventListener('pointerdown', () => { if (state.mode === 'fly') ctx.sheet(null); });
-  if (narrow() || matchMedia('(pointer: coarse)').matches) $('#navHintText').textContent = '☝ Drag to orbit · pinch to zoom · two fingers to pan · tap a part to learn what it does';
-  window.addEventListener('gamepadconnected', (e) => { toast(`🎮 ${e.gamepad.id.slice(0, 40)} connected: left stick throttle/yaw, right stick pitch/roll, A arms`); if (state.mode === 'fly') renderLeftPanel(); });
-  ctx.openWiring = () => openWiringSheet(ctx);
+  if (narrow() || matchMedia('(pointer: coarse)').matches) $('#navHintText').textContent = 'Drag to orbit · pinch to zoom · two fingers to pan · tap a part to learn what it does';
+  window.addEventListener('gamepadconnected', (e) => { toast(`${e.gamepad.id.slice(0, 40)} connected: left stick throttle/yaw, right stick pitch/roll, A arms`); if (state.mode === 'fly') renderLeftPanel(); });
+  ctx.openWiring = () => openWiringSheet(ctx); ctx.showRoute = showRoute;
   $('#actParams').onclick = () => download(`${state.build.name || 'build'}.param`, arduParams(ctx.analysis));
   $('#actReport').onclick = () => { const shot = stage.renderer.domElement.toDataURL('image/png'); const html = reportHTML(ctx.analysis, ctx.checks, ctx.printed, shot); const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close(); } else download('design-report.html', html, 'text/html'); };
   $('#actShot').onclick = () => { stage.render(); stage.renderer.domElement.toBlob((b) => download(`${state.build.name || 'drone'}.png`, b)); };
@@ -702,7 +733,7 @@ function sharedBanner() {
   $('#sharedBanner')?.remove();
   if (!localStorage.getItem(MINE)) return;
   const el = h('div', { id: 'sharedBanner', class: 'glass', role: 'status' },
-    h('span', {}, '📎 Opened ', h('b', {}, `“${state.build.name || 'untitled'}”`), ' as a copy. Your own build is kept.'),
+    h('span', {}, 'Opened ', h('b', {}, `“${state.build.name || 'untitled'}”`), ' as a copy. Your own build is kept.'),
     h('button', { onclick: backToMine }, 'Back to my build'),
     h('button', { class: 'ghost', onclick: () => { localStorage.removeItem(MINE); el.remove(); toast('This design is now your build'); } }, 'Keep this one'));
   $('#viewport').append(el);
@@ -716,7 +747,7 @@ function backToMine() {
   recompute(); renderLeftPanel(); saveLocal(); if (model) stage.frameObject(model.group); toast('Back to your own build');
 }
 
-// ---------------------------------------------------------------- learning helpers: highlight, callouts, guide, welcome
+// ---------------------------------------------------------------- learning helpers: highlight, callouts, guide
 ctx.toast = (m) => toast(m);
 ctx.milestone = (id, text) => milestone(ctx, id, text);
 const flightMs = new FlightMilestones();
@@ -780,10 +811,9 @@ ctx.previewModel = res => {
   dispose.group = trial.group;
   return dispose;
 };
-ctx.openBasics = (opts) => { $('#welcome').classList.add('hidden'); if (state.mode !== 'build') setMode('build'); openBasics(ctx, opts); };
 ctx.lessonSlots = () => (state.mode === 'learn' ? currentLesson().slots : null);
 function fitStudio() {
-  if (!model || basicsActive() || ctx.workshopFrame || state.mode === 'fly') return;
+  if (!model || ctx.workshopFrame || state.mode === 'fly') return;
   stage.frameObject(model.group, stage.container.clientHeight < 300 ? 0.9 : 1.08);
 }
 ctx.onLesson = (L) => {
@@ -803,7 +833,7 @@ ctx.onAssembleStep = () => {
   fitStudio();
 };
 ctx.assembleSlots = () => assembleSlots(ctx);
-ctx.goAssemble = (stepId) => { $('#welcome').classList.add('hidden'); if (stepId) asmOpen(ctx, stepId); setMode('assemble'); };
+ctx.goAssemble = (stepId) => { if (stepId) asmOpen(ctx, stepId); setMode('assemble'); };
 // open a failing check in Design, from the build guide
 ctx.goFix = (c) => {
   setMode('build');
@@ -831,11 +861,10 @@ function applyHighlightTo(o, matches) {
 
 // 3D callout labels (projected each frame)
 const CALLOUT_NAMES = { frame: 'Frame & arms', motor: 'Motor', prop: 'Propeller', esc: 'ESC', battery: 'Battery', gear: 'Landing gear', pdb: 'Power module', cube: 'Flight controller', here4: 'GNSS + compass', gpsmast: 'GNSS mast', rx: 'RC receiver', sik: 'Telemetry radio', cubeid: 'Remote ID', ubec: 'BEC', rail: 'Payload rail', payload: 'Payload', ruko: 'Remote ID (2nd)' };
-// the words the basics taught, for simple view
+// the words the lessons use, for simple view
 const SIMPLE_NAMES = { esc: 'Speed controller (ESC)', here4: 'GPS + compass', gpsmast: 'GPS mast', rx: 'Radio receiver', pdb: 'Power board', sik: 'Telemetry radio' };
 function calloutSlots() {
   if (state.mode === 'fly' || !model) return [];
-  if (basicsActive()) return basicsCallouts();
   if (state.mode === 'assemble') return assembleSlots(ctx);
   if (state.mode === 'learn') { const L = currentLesson(); return L.callouts === 'all' ? ['prop', 'motor', 'esc', 'frame', 'battery', 'cube', 'here4', 'rx', 'gear', 'pdb'] : (L.slots || []); }
   return state.toggles.labels ? ['prop', 'motor', 'esc', 'frame', 'battery', 'cube', 'here4', model.anchors.payload ? 'payload' : 'gear'] : [];
@@ -844,13 +873,11 @@ let calloutKey = '';
 function updateCallouts() {
   const host = $('#callouts'); if (!host) return;
   const slots = calloutSlots().filter((s) => model?.anchors?.[s]);
-  const bz = basicsActive(), key = slots.join(',') + (model?.group.uuid || '') + bz + state.simple;
+  const key = slots.join(',') + (model?.group.uuid || '') + state.simple;
   if (key !== calloutKey) {
     calloutKey = key; host.innerHTML = '';
     if (slots.length) host.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
-    for (const s of slots) host.append(bz
-      ? h('div', { class: `callout bz-c ${s}`, 'data-slot': s, onclick: () => basicsPick(s) }, h('span', {}, basicsName(s) || CALLOUT_NAMES[s] || s))
-      : h('button', { class: 'callout', 'data-slot': s, onclick: () => ctx.openGuide(s), onmouseenter: () => ctx.highlight([s]), onmouseleave: () => ctx.highlight(ctx.lessonSlots()) }, h('span', {}, (state.simple && SIMPLE_NAMES[s]) || CALLOUT_NAMES[s] || s)));
+    for (const s of slots) host.append(h('button', { class: 'callout', 'data-slot': s, onclick: () => ctx.openGuide(s), onmouseenter: () => ctx.highlight([s]), onmouseleave: () => ctx.highlight(ctx.lessonSlots()) }, h('span', {}, (state.simple && SIMPLE_NAMES[s]) || CALLOUT_NAMES[s] || s)));
   }
   if (!slots.length) return;
   // project anchors, then lay labels out in two columns (left/right of the model) without overlap
@@ -893,52 +920,6 @@ function updateCallouts() {
   svg.innerHTML = lines;
 }
 
-function showWelcome() {
-  localStorage.setItem('ldb.seen', '1');
-  const w = $('#welcome'); w.innerHTML = ''; w.classList.remove('hidden');
-  const close = () => { w.classList.add('hidden'); localStorage.removeItem('ldb.learning'); };
-  const bp = basicsProgress, doneN = Object.keys(learnProgress.done).length, started = bp.step > 0 && !bp.done;
-  const course = () => { goLesson(ctx, doneN && doneN < LESSONS.length ? learnProgress.lesson : 0); setMode('learn'); };
-  const journey = loadJourney();
-  const step = resumeStep(journey);
-  const building = bp.done || journey.done.some(k=>path.includes(k)) || path.includes(journey.current);
-  const stageIndex = !step ? 4 : !building ? 0 : step==='fly' ? 3 : path.indexOf(step)<3 ? 1 : 2;
-  const start = () => {
-    close();
-    if (!step) openGuided(ctx);
-    else if (building) ctx.workshop('Journey',step);
-    else ctx.openBasics();
-  };
-  const learner = building || started || !step;
-  const action = !step ? 'Design your own drone' : building ? 'Continue · '+stops.find(s=>s[0]===step)[1] : started ? 'Continue the basics' : 'Start with the basics';
-  const more = [
-    ['◎', 'Drone basics', 'replay the tour', () => ctx.openBasics({restart:true})],
-    ['◇', 'Guided practice', 'sample quadcopter', () => ctx.workshop('Journey',step || 'frame')],
-    ['✦', 'Practice', 'use your design', () => ctx.workshop()],
-    ['🎓', 'Lessons', `${LESSONS.length} lessons`, course],
-    ['✦', 'Design assistant', '4 questions', () => openGuided(ctx)],
-    ['🛠', 'Designer', 'every part and number', () => { setMode('build'); if (state.simple) setSimple(false); }],
-    ['🔧', 'Build guide', 'parts to first flight', () => ctx.goAssemble()],
-    ['🏁', 'Missions', 'design challenges', () => openMissions(ctx)],
-    ['▦', 'Examples', 'drones to explore', () => openGallery(ctx)],
-    ['✈', 'Simulator', 'practice flying', () => setMode('fly')],
-  ];
-  w.append(h('div', { class: 'wl wl-simple' },
-    h('div',{class:'wl-hero'},
-      h('img',{class:'wl-drone',src:'assets/quad.svg',alt:''}),
-      h('div',{class:'wl-kicker'},'Drone Builder'),
-      h('h1',{},!step?'Ready to design?':learner?'Pick up where you left off':'The workbench'),
-      h('p',{},!step?'You’ve landed the practice drone. Choose parts for your own design.':learner?'Explore the parts and try a flight. No equipment needed.':'Every part, number and tool, for people who know their way around a drone. New here? Take the course first.')),
-    learner && h('ol',{class:'wl-path','aria-label':'Learning path'},...['Basics','Practice','Setup','Fly'].map((label,i)=>
-      h('li',{class:i<stageIndex?'past':i===stageIndex?'now':'','aria-current':i===stageIndex?'step':null},h('b',{},i<stageIndex?'✓':i+1),label))),
-    learner ? h('button',{class:'wl-go',onclick:start},action+' →') : h('a',{class:'wl-go',href:'./'},'Take the course →'),
-    learner ? h('a',{class:'linkbtn',href:'./'},'New: the seven-chapter course') : h('button',{class:'linkbtn',onclick:()=>{ close(); setMode('build'); }},'Go to the designer'),
-    h('details',{class:'wl-explore',open:!learner},h('summary',{},'Explore independently'),
-      h('div', { class: 'wl-more' }, ...more.map(([i, t, sub, fn]) => h('button', { onclick: () => { close(); fn(); } }, h('span', { class: 'wi' }, i), h('b', {}, t), h('small', {}, sub))))),
-    h('div', { class: 'wl-foot' }, h('button', { class: 'linkbtn', onclick: () => { close(); openAbout(ctx); } }, 'About · privacy · credits'), h('span', {}, 'Estimates only: verify on the bench before flying.')),
-    h('button', { class: 'wl-close', onclick: close }, 'Close ✕')));
-}
-
 function wireGlobalUI() {
   // glossary tooltips on any [data-term]
   // (hover with a mouse, tap on touch, or Tab to it with the keyboard)
@@ -962,15 +943,15 @@ function wireGlobalUI() {
   });
   document.addEventListener('click', (e) => { const el = e.target.closest?.('.term[data-term]'); if (el) showTerm(el); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.closest?.('[data-term]')) hideTip(); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (basicsActive() && !document.querySelector('#palette:not(.hidden)')) { closeBasics(); return; } closePalette(); closeMissions(); closeGallery(); closeAbout(); closeResults(); closePredict(); closeDrillResult(); closeInspector(); closeWiringSheet(ctx); closeGuide(); $('#welcome').classList.add('hidden'); if (state.mode !== 'learn') ctx.highlight(null); } });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePalette(); closeMissions(); closeGallery(); closeAbout(); closeResults(); closePredict(); closeDrillResult(); closeInspector(); closeWiringSheet(ctx); closeGuide(); if (state.mode !== 'learn') ctx.highlight(null); } });
 }
 
 // ---------------------------------------------------------------- boot
 async function boot() {
   stage = new Stage($('#canvasHost'));
   new ResizeObserver(fitStudio).observe($('#canvasHost'));
-  stage.hoverCb = (hit) => showTooltip(basicsActive() ? null : hit);
-  stage.clickCb = (hit) => { if (basicsActive()) { basicsPick(hit.info.slot); return; } if (hit.info.slot && GUIDE[hit.info.slot] && state.mode !== 'fly') { if (state.mode === 'analyze') setMode('build'); ctx.openGuide(hit.info.slot); } else if (hit.info.src) window.open(hit.info.src, '_blank', 'noopener'); };
+  stage.hoverCb = (hit) => showTooltip(hit);
+  stage.clickCb = (hit) => { if (hit.info.slot && GUIDE[hit.info.slot] && state.mode !== 'fly') { if (state.mode === 'analyze') setMode('build'); ctx.openGuide(hit.info.slot); } else if (hit.info.src) window.open(hit.info.src, '_blank', 'noopener'); };
   input = new PilotInput();
   input.active = () => state.mode === 'fly';
   input.touch = new TouchSticks($('#viewport'), { onAction: (c) => input.onAction?.(c), getMode: () => flight_.mode });
@@ -986,24 +967,25 @@ async function boot() {
     if (/Digit[123]|KeyC/.test(code)) renderLeftPanel();
   };
   const tables = await (await fetch('js/data/kde_tables.json')).json();
-  setTables(tables); ctx.tables = tables.tables;
+  loadTables(tables); ctx.tables = tables.tables;
   ctx.challengesReady = fetch('community/challenges.json').then((r) => r.json()).then((j) => { registerChallenges(j.challenges); renderMissionBar(ctx); }).catch(() => { /* no challenges file */ });
   const saved = localStorage.getItem('ldb.build.v1');
-  if (saved) { try { loadBuildObject(JSON.parse(saved)); } catch { state.build = defaultBuild('small'); } } else state.build = defaultBuild('small');
+  if (saved) { try { loadBuildObject(JSON.parse(saved)); } catch { state.build = defaultBuild('starter'); } } else state.build = defaultBuild('starter');
   // corrupt or outdated saved build: start fresh rather than leave the app unusable
   try { fullAnalysis(state.build, { discharge: false }); } catch (e) { console.warn('saved build unusable', e); state.build = defaultBuild('quad'); }
-  const clearHash = () => history_replace(location.pathname + location.search);
+  const clearHash = () => showRoute();
   const hash0 = location.hash.slice(1);
+  const go0 = routeOf(hash0);
   if (PRESETS[hash0]) { history.past.push(snapshot()); state.build = defaultBuild(hash0); clearHash(); }
   let sharedOpen = false;
   if (hash0.startsWith('b=')) { try { const prev = snapshot(), mine = localStorage.getItem('ldb.build.v1'); loadBuildObject(await decodeBuild(hash0.slice(2))); history.past.push(prev); stashMine(mine); sharedOpen = true; } catch (e) { console.warn('share link', e); setTimeout(() => toast(`This share link could not be opened: ${e.message}`), 600); } clearHash(); }
   window.addEventListener('hashchange', async () => {
     const hsh = location.hash.slice(1);
-    if (PRESETS[hsh]) { ctx.applyBuild(defaultBuild(hsh), PRESETS[hsh].name); clearHash(); }
+    if (routeOf(hsh)) { followRoute(routeOf(hsh)); if (routeOf(hsh).mode === 'build' && narrow()) ctx.sheet('left'); }
+    else if (PRESETS[hsh]) { ctx.applyBuild(defaultBuild(hsh), PRESETS[hsh].name); clearHash(); }
     else if (hsh.startsWith('b=')) { try { const b = await decodeBuild(hsh.slice(2)); stashMine(snapshot()); ctx.applyBuild(b, 'shared build'); sharedBanner(); } catch (e) { toast(`This share link could not be opened: ${e.message}`); } clearHash(); }
   });
   drawer = new Drawer(ctx); ctx.stage = stage;
-  setBasicsExits({workshop:()=>ctx.workshop('Journey',resumeStep(loadJourney()) || 'frame')});
   setSimple(state.simple, { initial: true });
   wireTopbar(); wireGlobalUI();
   // Recompute the visible area when a phone rotates or a bottom sheet becomes a sidebar.
@@ -1011,7 +993,7 @@ async function boot() {
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (ctx.workshopFrame || basicsActive() || !model) return;
+      if (ctx.workshopFrame || !model) return;
       const open = ['left','right','drawer'].find(k => document.body.classList.contains('show-'+k));
       ctx.sheet(narrow() ? open || (['learn','assemble'].includes(state.mode) ? 'left' : null) : null);
       stage.resize();
@@ -1024,10 +1006,9 @@ async function boot() {
   $('#btnSimple').onclick = () => setSimple(!state.simple);
   $('#actSimple').onclick = () => setSimple(!state.simple);
   recompute(); ctx.baseline = null;
-  const firstVisit = !localStorage.getItem('ldb.seen');
-  setMode(firstVisit ? 'build' : (localStorage.getItem('ldb.mode') === 'fly' ? 'build' : localStorage.getItem('ldb.mode') || 'build'));
+  if (go0) followRoute(go0); else setMode('build');
+  courseProgress();
   $('#loading').remove();
-  if (!hash0 && !location.hash && (firstVisit || localStorage.getItem('ldb.learning')==='1')) showWelcome();
   if (sharedOpen) { toast(`Opened a shared design: ${state.build.name || 'untitled'}`); saveLocal(); }
   sharedBanner();
   if (!localStorage.getItem('ldb.navhint')) $('#navHint').classList.remove('hidden');
@@ -1043,10 +1024,9 @@ async function boot() {
     // draw only when something moves: flying, spinning props or pulsing heat (paused after 30 s without
     // input to save battery), or within a short window after any change
     const idle = t - lastInput > 30000, heatPulse = !matchMedia('(prefers-reduced-motion: reduce)').matches && (glowOf('motorI') || glowOf('escI'));
-    const busy = state.mode === 'fly' || basicsActive() || (!idle && model && (state.toggles.spin || heatPulse)) || t < stage.dirtyUntil;
+    const busy = state.mode === 'fly' || (!idle && model && (state.toggles.spin || heatPulse)) || t < stage.dirtyUntil;
     if (!busy || stage.lost) { requestAnimationFrame(loop); return; }
     if (state.mode === 'fly') flightFrame(dt);
-    else if (basicsActive()) basicsFrame(dt);
     else if (model && state.toggles.spin) for (const { mesh } of model.rotors) {
       mesh.rotation.y += mesh.userData.spinDir * dt * 9;
       for (const c of mesh.children) if (c.userData.isDisc) c.material.opacity = 0.06;
@@ -1058,7 +1038,7 @@ async function boot() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  window.__ldb = { state, ctx, stage, get flight() { return flight; }, setMode, showWelcome };
+  window.__ldb = { state, ctx, stage, get flight() { return flight; }, setMode };
 }
 boot().catch((e) => {
   console.error(e);

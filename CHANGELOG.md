@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.0 (2026-12-22)
+The lessons and the workbench become one tool.
+* **One menu everywhere:** Learn, Design, Analyze, Build and Fly, with your build plan, the glossary and your progress beside it.
+* **One drone everywhere.** A change in a lesson shows up in the design tools and the simulator, and the other way round. The starter drone is now in the main catalogue, with its own wiring sheet and build guide.
+* **The same numbers everywhere.** Both sides use the same checks. Motor and speed controller current is now worked out at the voltage a loaded battery really gives.
+* **One look:** white and pale grey, one typeface, a few colours with fixed meanings (orange is power or a live value, blue is a signal or a selection, green, amber and red grade a result). Emoji and glow effects are gone.
+* **New charts** with units and tick marks, measured points beside the computed curve, limits and your operating point. Two quantities no longer share one plot.
+* **Live telemetry in the simulator:** altitude, speed, tilt, power or voltage over the last 30 seconds.
+* **Lessons show the science:** live plots for lift, balance, motor and battery, and the equation behind a lesson with your own numbers in it.
+* **Links both ways.** Each lesson leads to the tool that continues it. Each part, chart and check leads back to its lesson.
+* **Removed:** the old start screen, Drone basics and Guided practice, which the course replaced. The 13 older lessons stay as in-depth topics in the More menu.
+
 ## 4.0.0 (2026-12-22)
 One course, from zero to first flight.
 * **A new front page: a course in 7 chapters and 29 short lessons.** How drones fly, the parts, choosing them, building, connecting, testing and flying. It replaces the choice between Drone basics, Guided practice, Lessons and the workshop as the place to start.

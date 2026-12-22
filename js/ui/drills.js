@@ -32,12 +32,12 @@ export function buildCourse(L) {
   }
   if (L.box) {
     const b = L.box, hgt = b.y1 - b.y0;
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, hgt, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, hgt, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0x1d5fb8, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
     wall.position.set(b.c[0], b.y0 + hgt / 2, b.c[1]); g.add(wall); g.userData.wall = wall;
-    for (const y of [b.y0, b.y1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(b.r, 0.03, 6, 64), new THREE.MeshBasicMaterial({ color: 0x22d3ee })); r.rotation.x = Math.PI / 2; r.position.set(b.c[0], y, b.c[1]); g.add(r); }
+    for (const y of [b.y0, b.y1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(b.r, 0.03, 6, 64), new THREE.MeshBasicMaterial({ color: 0x1d5fb8 })); r.rotation.x = Math.PI / 2; r.position.set(b.c[0], y, b.c[1]); g.add(r); }
   }
   if (L.pad && L.pad.r < 3) { // the inner landing ring (the field's H pad is 3 m)
-    const r = new THREE.Mesh(new THREE.RingGeometry(L.pad.r - 0.06, L.pad.r, 64), new THREE.MeshBasicMaterial({ color: 0x57e3a4, side: THREE.DoubleSide }));
+    const r = new THREE.Mesh(new THREE.RingGeometry(L.pad.r - 0.06, L.pad.r, 64), new THREE.MeshBasicMaterial({ color: 0x1d7a4c, side: THREE.DoubleSide }));
     r.rotation.x = -Math.PI / 2; r.position.set(L.pad.c[0], 0.03, L.pad.c[1]); g.add(r);
   }
   if (L.start[0] || L.start[1]) {
@@ -55,7 +55,7 @@ function label(text) {
 }
 function stripes() {
   const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d');
-  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f5f5f5' : '#d7263d'; x.fillRect(0, i * 8, 8, 8); }
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f5f5f5' : '#c9430a'; x.fillRect(0, i * 8, 8, 8); }
   const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // passed rings go green and faint, the next one glows (and pulses), later ones stay white
@@ -63,7 +63,7 @@ export function styleCourse(g, run, t) {
   const rings = g.userData.rings || [];
   rings.forEach((r, i) => {
     const m = r.material, next = i === run.i && !run.done;
-    m.color.set(i < run.i ? 0x57e3a4 : next ? 0xffd400 : 0xffffff); m.emissive.set(next ? 0x806a00 : i < run.i ? 0x0f4030 : 0x000000);
+    m.color.set(i < run.i ? 0x1d7a4c : next ? 0xe0611f : 0xffffff); m.emissive.set(next ? 0x5a2408 : i < run.i ? 0x0a2c1b : 0x000000);
     m.opacity = i < run.i ? 0.25 : next ? 0.95 : 0.45;
     r.scale.setScalar(next && !reduced() ? 1 + Math.sin(t * 5) * 0.04 : 1);
     r.userData.num.visible = i >= run.i;
@@ -76,11 +76,10 @@ export function drillBar(run, { onRestart, onQuit } = {}) {
   let el = document.querySelector('#drillBar');
   if (!run) { el?.remove(); return; }
   if (!el) {
-    el = h('div', { id: 'drillBar', class: 'glass' }, h('span', { class: 'db-ic' }), h('div', { class: 'db-txt' }, h('b'), h('span')), h('div', { class: 'db-prog' }, h('i')),
+    el = h('div', { id: 'drillBar', class: 'glass' }, h('div', { class: 'db-txt' }, h('b'), h('span')), h('div', { class: 'db-prog' }, h('i')),
       h('button', { class: 'ghost', title: 'Start this drill again (R)', onclick: onRestart }, '↺'), h('button', { class: 'ghost', 'aria-label': 'Quit drill', title: 'Quit drill', onclick: onQuit }, '✕'));
     document.querySelector('#flightHud')?.append(el);
   }
-  el.querySelector('.db-ic').textContent = run.def.icon;
   el.querySelector('.db-txt b').textContent = `${run.def.title} · ${run.t0 === null ? 'take off to start' : fmtT(run.time)}`;
   el.querySelector('.db-txt span').textContent = run.failed ? run.note : run.t0 === null ? run.def.goal : run.note || run.def.goal;
   el.querySelector('.db-prog i').style.width = `${(run.progress() * 100).toFixed(0)}%`;
@@ -112,11 +111,11 @@ export function showDrillResult(ctx, run, f, { onAgain, onNext, onBuild }) {
     ? `Your last run with “${other.name}” (${other.auw} kg) used ${other.mAh} mAh. ${res.mAh < other.mAh ? 'This design spent less' : 'This design spent more'} on the same drill: weight, prop efficiency and how hard you flew all count.`
     : 'Try the same drill with another design (or a lighter battery) and compare the battery used: that is the design talking, not just the pilot.';
   const card = h('div', { id: 'drillCard', class: 'glass', role: 'dialog', 'aria-label': 'Drill result' },
-    h('div', { class: 'dc-head' }, h('span', { class: 'dc-ic' }, run.def.icon), h('div', {}, h('b', {}, `${run.def.title}: done`), h('span', {}, sameDesign.length ? `run ${sameDesign.length + 1} with this design` : 'first run with this design'))),
+    h('div', { class: 'dc-head' }, h('div', {}, h('b', {}, `${run.def.title}: done`), h('span', {}, sameDesign.length ? `run ${sameDesign.length + 1} with this design` : 'first run with this design'))),
     h('table', { class: 'dc-rows' }, ...rows.map(([k, v, s]) => h('tr', {}, h('td', {}, k), h('td', {}, h('b', {}, v)), h('td', {}, s)))),
     h('p', { class: 'dc-note' }, insight),
     h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { closeDrillResult(); onAgain(); } }, 'Again (R)'),
-      next ? h('button', { onclick: () => { closeDrillResult(); onNext(next.id); } }, `Next: ${next.title} →`) : null,
+      next ? h('button', { onclick: () => { closeDrillResult(); onNext(next.id); } }, `Next: ${next.title}`) : null,
       h('button', { class: 'ghost', onclick: () => { closeDrillResult(); onBuild(); } }, 'Change the design')));
   document.querySelector('#viewport').append(card);
   card.querySelector('button.primary')?.focus({ preventScroll: true });
@@ -131,7 +130,7 @@ export function drillMenu(active, onStart) {
     ...DRILLS.map((d) => {
       const best = (rec[d.id] || []).reduce((b, e) => (b == null || e.t < b ? e.t : b), null);
       return h('button', { class: `drill-b ${active === d.id ? 'on' : ''}`, title: d.teaches, onclick: () => onStart(d.id) },
-        h('span', { class: 'di' }, d.icon), h('span', { class: 'dt' }, h('b', {}, d.title), h('span', {}, d.brief)), best != null ? h('em', {}, fmtT(best)) : null);
+        h('span', { class: 'dt' }, h('b', {}, d.title), h('span', {}, d.brief)), best != null ? h('em', {}, fmtT(best)) : null);
     }));
 }
 export { drillById, HOLD_S };

@@ -1,6 +1,6 @@
 # Drone Builder
 
-**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [The course](#the-course) · [Your build plan](#your-build-plan) · [The workbench](#the-workbench) · [How it is built](#how-it-is-built) · [Full guide](docs/guide.md)
+**[Open Drone Builder ↗](https://kaiesalmahmud.github.io/drone-builder/)** · [The course](#the-course) · [Your build plan](#your-build-plan) · [The tools](#the-tools) · [How it is built](#how-it-is-built) · [Full guide](docs/guide.md)
 
 Learn to build and fly a drone, starting from zero. You choose the parts, wire them, test them and take off in a simulator. Then you print a plan for the real build. It runs in a browser on your phone, tablet or computer. There is no account and nothing to install.
 
@@ -22,15 +22,28 @@ Seven chapters follow the order you would work in. Every lesson asks you to do s
 
 ![A wiring exercise with one cable connected and one wrong choice explained.](assets/course-wiring.jpg)
 
-The starter drone is the [Holybro X500 V2](https://holybro.com/products/x500-v2-kits), a 50 cm teaching kit, for about $1,025 in parts. The course predicts about 18 minutes of hover on a full battery, which matches Holybro's own figure. Three larger frames use the KDE Direct parts from the workbench.
+The starter drone is the [Holybro X500 V2](https://holybro.com/products/x500-v2-kits), a 50 cm teaching kit, for about $1,025 in parts. The tool predicts about 15 minutes of hover with 20% left in the battery. Flown until empty that is about 18 minutes, which matches Holybro's own figure. Three larger frames use KDE Direct parts.
+
+Lessons plot real curves as you change things and show the equation behind them with your own numbers. Each one ends with a link to the tool that continues it.
 
 ## Your build plan
 
 **My build plan** turns your design into a parts list with prices, a tool list, a wiring table, the motor order and a checklist from first screw to first flight. Your ticks are saved in the browser, and the page prints cleanly. Prices marked ~ are estimates.
 
-# The workbench
+# The tools
 
-The [workbench](https://kaiesalmahmud.github.io/drone-builder/workbench.html) is the full design tool, for people who already know the basics. It has the whole parts catalogue, sizing tools, wiring sheets, missions and the open flight simulator. Links to shared designs open here.
+**Learn, Design, Analyze, Build and Fly** share one menu, one look and one drone. Change the battery in a lesson and it changes in the simulator. The lessons and the tools run the same physics, so they show the same numbers.
+
+| | |
+| --- | --- |
+| **Design** | The whole parts catalogue, with every check updated as you choose |
+| **Analyze** | Thrust, current, efficiency, battery life, mass and motor failure, plotted for your design against measured data |
+| **Build** | Assembly, wiring and bench tests, step by step for your own parts |
+| **Fly** | A flight simulator with live telemetry, wind, motor failures and training drills |
+
+Every part, chart and check links to the lesson that explains it.
+
+![The Analyze view: thrust and current curves for one motor, with the hover point and the limits marked.](assets/analyze.jpg)
 
 [![Tarot X6 hexacopter in Drone Builder with the battery strapped on top, electronics between two frame plates and a payload suspended between the skids.](assets/frame-x6.png)](https://kaiesalmahmud.github.io/drone-builder/workbench.html)
 
@@ -44,13 +57,13 @@ Every build uses **two main plates with one electronics bay between them**, insp
 | Between the plates | The flight controller sits near the center. The speed controllers surround it, one for each motor. |
 | Below the lower plate | An open cradle carries the payload between the landing skids. You can add a separate printed payload plate. |
 
-**Try it in 3D.** In **Design**, open **View → Explode** and slowly move the slider to separate the parts. Slide it back, then open **Avionics → Payload** and choose **Try a 300 g payload** on an empty build. Watch the load appear below the frame.
+**Try it in 3D.** In **Design**, open **More views → Explode** and slowly move the slider to separate the parts. Slide it back, then open **Avionics → Payload** and choose **Try a 300 g payload** on an empty build. Watch the load appear below the frame.
 
 The balance calculation uses the modeled component positions. Plate spacing and mounting locations are approximate. Check the fit on your own frame before building.
 
 ## Try the workshop
 
-Choose **✦ Practice** above the 3D drone. Start with **Discover** to learn the parts or **Motion** to see them work together.
+Choose **Practice bench** in the toolbar. Start with **Discover** to learn the parts or **Motion** to see them work together.
 
 | Try this | What to do |
 | --- | --- |
@@ -77,7 +90,7 @@ In **Design → Avionics**, try a 300 g payload or type its weight in grams. Dra
 
 ### Connect the Kore board
 
-Open **✦ Practice → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
+Open **Practice bench → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
 
 1. Tap the outlined port. **Show me where** zooms in without making the connection. Tap the enlarged port or choose **Full board** to zoom out. The first connection is the battery, on the two flat **MAIN PWR** pads.
 2. Choose **Next connection**. For motor signals, tap the corner connector and choose the numbered **MAIN** row in the enlarged side view. A wrong row gives a hint so you can retry.
@@ -114,7 +127,7 @@ Choose **Compare with hardware** to see the reference for each drawing. The app 
 
 ### Try Mission Planner and the radio
 
-Open **✦ Practice → Setup**. Both exercises run in the browser, and a check mark shows which ones you’ve finished for this design.
+Open **Practice bench → Setup**. Both exercises run in the browser, and a check mark shows which ones you’ve finished for this design.
 
 | Exercise | What to try |
 | --- | --- |
@@ -125,11 +138,11 @@ The final **Motor mapping** question uses an example where the output number and
 
 Use the numbered menu to jump between the nine setup steps. Open **Real hardware instructions** within a step for the full procedure and manufacturer references.
 
-## 13 interactive lessons
+## 13 in-depth topics
 
-Open **Lessons** and tap the choices under each illustration to see what changes. Choose **See it in 3D** to explore a sample without editing your drone. Try the **Quick check** for immediate feedback. **How it works** opens the longer explanation, and **Next** names the lesson ahead.
+These go further than the course and use your own design. Open **More → In-depth topics** and tap the choices under each illustration to see what changes. Choose **See it in 3D** to explore a sample without editing your drone. Try the **Quick check** for immediate feedback. **How it works** opens the longer explanation, and **Next** names the lesson ahead.
 
-| Lessons | What you can try |
+| Topics | What you can try |
 | --- | --- |
 | 1–3 · Parts, missions and frames | Turn a quadcopter, add a camera and compare how four, six or eight motors fit on a frame. |
 | 4–7 · Propellers, motors and batteries | Compare propeller sizes, change motor speed and see why twice the battery capacity may give less than twice the flight time. |
@@ -140,23 +153,23 @@ Six **sample challenges** let you experiment without changing your saved drone. 
 
 ## Design your own drone
 
-Open **Explore independently → Examples** to preview a drone in 3D. Choose **Explore independently → Design assistant** to compare builds for your payload and flight-time goal. On a phone, open **Design → Frame** to find the assistant and example drones. The **Build Guide** and **Simulator** tabs are shortened to **Guide** and **Fly** on smaller screens.
+Open **More → Gallery** to preview a drone in 3D. Choose **Design assistant** in the toolbar to compare builds for your payload and flight-time goal. On a phone, open **Design → Frame** to find the assistant and example drones.
 
 | I want to… | Where to go |
 | --- | --- |
-| Compare batteries | In **Practice → Experiment**, choose **Battery size**, pick a pack and predict the hover time. The new pack uses estimated weight. **Keep this change** clears any measured battery weight. |
-| Find a part to swap | In **Practice → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the bars before keeping a change. If no single swap improves the result and passes all checks, try another goal. |
-| Find out which parts I still need | Enter quantities in **Practice → My parts**, then choose **Find builds for my shelf** to compare designs against your inventory. |
-| Balance a payload | In **Design → Avionics**, move **Offset X** to shift the load sideways. Watch the yellow dot marking the center of gravity. **Center payload** brings the load back to the middle without changing its height. |
-| Repair a practice drone | **Practice → Challenges** lets you fix a missing controller, an overloaded drone or blades that are too close together. |
-| Fly my design | In **Simulator**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
-| Prepare for a real build | **Build Guide** creates a parts list, wiring sheet and step-by-step checklist for your design. |
+| Compare batteries | In **Practice bench → Experiment**, choose **Battery size**, pick a pack and predict the hover time. The new pack uses estimated weight. **Keep this change** clears any measured battery weight. |
+| Find a part to swap | In **Practice bench → Experiment**, choose **Fly longer**, **More lift** or **Less weight**. Compare the bars before keeping a change. If no single swap improves the result and passes all checks, try another goal. |
+| Find out which parts I still need | Enter quantities in **Practice bench → My parts**, then choose **Find builds for my shelf** to compare designs against your inventory. |
+| Balance a payload | In **Design → Avionics**, move **Offset X** to shift the load sideways. Watch the orange dot marking the center of gravity. **Center payload** brings the load back to the middle without changing its height. |
+| Repair a practice drone | **Practice bench → Challenges** lets you fix a missing controller, an overloaded drone or blades that are too close together. |
+| Fly my design | In **Fly**, use **Simple view** and **Beginner** mode, then choose **Try a guided hover**. If a check blocks it, select **Fix in Design**. |
+| Prepare for a real build | **Build** creates a parts list, wiring sheet and step-by-step checklist for your design. |
 
 ## Save or share your design
 
-Your design and progress are saved in the current browser. Share links transfer a copy of the design only. To move a design from your phone to a computer, choose **File → Copy share link** and open the link on the other device. Anyone with the link can open it.
+Your design and progress are saved in the current browser. Share links transfer a copy of the design only. To move a design from your phone to a computer, choose **More → Copy share link** and open the link on the other device. Anyone with the link can open it.
 
-For a backup that includes imported 3D models, use **File → Save build (.json)**. Restore it with **File → Open build**. Share links omit imported models.
+For a backup that includes imported 3D models, use **More → Save build (.json)**. Restore it with **More → Open build**. Share links omit imported models.
 
 > [!IMPORTANT]
 > The workshop and flight simulator are for practice. The virtual radio cannot configure or calibrate real hardware. Flight times and suggested settings are estimates. Check the documentation for your exact parts and firmware, and remove the propellers before bench testing.
@@ -175,7 +188,7 @@ Run `node tools/serve.mjs` to preview and `npm test` to run the tests. To add a 
 
 [Report a problem or suggest an improvement](https://github.com/kaiesalmahmud/drone-builder/issues/new/choose). For a display or controls issue, include your device, browser and the step where it happened. To correct a part specification, include the manufacturer’s datasheet.
 
-To share a design with the community, choose **File → Gallery → Submit your design**.
+To share a design with the community, choose **More → Gallery → Submit your design**.
 
 Developers can [run the app locally](docs/guide.md#run-locally), [run the tests](docs/guide.md#tests) or [explore the models and data sources](docs/guide.md#models-and-where-the-numbers-come-from). Please run `node tools/test.mjs` before opening a pull request.
 

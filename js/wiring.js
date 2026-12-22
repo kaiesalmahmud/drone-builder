@@ -15,6 +15,9 @@ const SRC = {
   rc: 'https://ardupilot.org/copter/docs/common-rc-systems.html',
   adsb: 'https://docs.cubepilot.org/carrier-boards/ads-b-carrier-board',
   pm07: 'https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html',
+  pix6c: 'https://docs.px4.io/main/en/assembly/quick_start_pixhawk6c',
+  pix6cHw: 'https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_HAL_ChibiOS/hwdef/Pixhawk6C/hwdef.dat',
+  x500: 'https://holybro.com/products/x500-v2-kits',
   ubec: 'https://www.kdedirect.com/products/kde-ubecuvc',
   ruko: 'https://www.ruko.net/blogs/ruko/introducing-ruko-r111-remote-id-module-enhancing-drone-safety-and-compliance',
   kde: (s) => `https://www.kdedirect.com/products/${s}`,
@@ -27,6 +30,7 @@ export const ESC_WIRING = {
   'KDE-UAS75HVC': { power: '12 AWG', powerConn: 'Ø4.0 / Ø6.5 mm bullets (supplied)', phase: '13 AWG', phaseConn: 'Ø4.0 mm female bullets', conf: 'H', src: SRC.kde('kde-uas75hvc') },
   'KDEXF-UAS55': { power: '13 AWG', powerConn: 'Ø3.5 / Ø4.0 mm bullets (supplied)', phase: '15 AWG', phaseConn: 'Ø3.5 mm female bullets', conf: 'H', src: SRC.kde('kdexf-uas55') },
   'KDEXF-UAS35': { power: 'see ESC', powerConn: 'KDE bullets (check the box)', phase: 'see ESC', phaseConn: 'KDE bullets', conf: 'L', src: SRC.kde('kdexf-uas35') },
+  'BLS-20A': { power: 'fitted lead', powerConn: 'XT30 plug (as supplied in the X500 V2 kit)', phase: 'fitted lead', phaseConn: 'bullet plugs (supplied)', conf: 'M', src: SRC.x500 },
 };
 export const ESC_SIGNAL = { lead: '22 AWG 3-wire JR (white-red-black)', bec: 'none (opto-isolated)', maxDcLead_mm: 305, conf: 'H' };
 
@@ -81,7 +85,28 @@ export const CARRIERS = {
       ['BATT_VOLT_MULT', 18.182, 'PM07 divider (PX4 docs); calibrate with a meter'], ['BATT_AMP_PERVOLT', 36.364, 'PM07 (PX4 docs); calibrate with a clamp meter']],
     battConf: 'M',
   },
+  pix6c: {
+    id: 'pix6c', name: 'Pixhawk 6C with PM02', conf: 'H', src: SRC.pix6c,
+    note: 'The PM02 power module sits between the battery and the distribution board, and feeds the flight controller through POWER1. Motor signals come from the I/O PWM OUT rail.',
+    ports: [
+      { id: 'CAN1', label: 'CAN1', side: 'top', conn: 'JST-GH 4-pin', pins: '5V · CAN_H · CAN_L · GND', conf: 'H' },
+      { id: 'CAN2', label: 'CAN2', side: 'top', conn: 'JST-GH 4-pin', pins: '5V · CAN_H · CAN_L · GND', conf: 'H' },
+      { id: 'TELEM1', label: 'TELEM1 · SERIAL1', side: 'top', conn: 'JST-GH 6-pin', pins: '5V · TX · RX · CTS · RTS · GND', conf: 'H' },
+      { id: 'TELEM2', label: 'TELEM2 · SERIAL2', side: 'top', conn: 'JST-GH 6-pin', pins: '5V · TX · RX · CTS · RTS · GND', conf: 'H' },
+      { id: 'GPS1', label: 'GPS1 · SERIAL3', side: 'top', conn: 'JST-GH 10-pin', pins: 'GPS, compass, safety switch, buzzer and LED', conf: 'H' },
+      { id: 'RCIN', label: 'PPM/SBUS RC', side: 'left', conn: 'RC input', pins: 'signal · 5V · GND', conf: 'M' },
+      { id: 'POWER1', label: 'POWER1', side: 'left', conn: '6-pin power port', pins: '5V · 5V · CURRENT · VOLTAGE · GND · GND', conf: 'H' },
+      { id: 'POWER2', label: 'POWER2', side: 'left', conn: '6-pin power port', pins: 'second supply', conf: 'H' },
+      { id: 'AUX', label: 'FMU PWM OUT', side: 'right', conn: '0.1" servo rail', pins: 'S · + · −  (centre pins unpowered)', conf: 'M' },
+    ],
+    main: { conn: '0.1" servo rail I/O PWM OUT 1–8 (S · + · −)', conf: 'H' },
+    battParams: [['BATT_MONITOR', 4, 'analog voltage & current via POWER1'], ['BATT_VOLT_PIN', 8, 'Pixhawk 6C POWER1 voltage (ArduPilot board definition)'], ['BATT_CURR_PIN', 4, 'Pixhawk 6C POWER1 current (ArduPilot board definition)'],
+      ['BATT_VOLT_MULT', 18.18, 'board default; calibrate with a meter'], ['BATT_AMP_PERVOLT', 36.36, 'board default; calibrate with a clamp meter']],
+    battConf: 'M',
+  },
 };
+/** The set of flight controller and power board used by a build. */
+export const carrierFor = (pdb) => CARRIERS[{ kore: 'kore', pm02: 'pix6c' }[pdb] || 'std'];
 
 /**
  * Build the wiring plan for an analysed build.
@@ -89,7 +114,8 @@ export const CARRIERS = {
  */
 export function wiringPlan(a) {
   const { r, build } = a, av = build.avionics || {};
-  const carrier = CARRIERS[r.pdb.id === 'kore' ? 'kore' : 'std'];
+  const carrier = carrierFor(r.pdb.id), pix = carrier.id === 'pix6c', board = pix ? 'PM02' : 'PM07', fc = pix ? 'Pixhawk' : 'Cube';
+  const kdeEsc = /^KDE/.test(r.esc.id);
   const n = a.rotors.length, S = r.pack.S, P = r.pack.P || 1;
   const escW = ESC_WIRING[r.esc.id] || ESC_WIRING['KDEXF-UAS35'];
   const links = [], params = [], checks = [], steps = [];
@@ -111,14 +137,14 @@ export function wiringPlan(a) {
     L({ id: 'batt', kind: 'power', from: `Battery ${P > 1 ? `${P}× ` : ''}${S}S`, to: 'Kore MAIN PWR pads', toPort: 'PWR', slot: 'battery',
       conn: `${battConn} on each pack lead`, wire: `${battGauge} per pack lead`, detail: `Per pack ${perPackHov.toFixed(0)} A hover / ${perPackMax.toFixed(0)} A full throttle. Watch polarity: the Kore has no reverse protection.`, conf: 'M' });
   } else {
-    L({ id: 'batt', kind: 'power', from: `Battery ${P > 1 ? `${P}× ` : ''}${S}S`, to: 'PM07 XT60 input', toPort: 'PM07', slot: 'battery',
-      conn: 'XT60 (pre-soldered on PM07, 30 A cont.)', wire: 'PM07 lead', detail: `Hover ${iHov.toFixed(0)} A, full throttle ${iMax.toFixed(0)} A through the XT60.`, conf: 'H', src: SRC.pm07 });
-    L({ id: 'pm07fmu', kind: 'power', from: 'PM07 FMU power out', to: 'Cube POWER1', toPort: 'POWER1', slot: 'pdb',
-      conn: '6-pin cable (supplied)', wire: '—', detail: 'Powers the Cube (5 V, PM07 BEC 3 A) and carries the voltage/current sense lines. Check the cable pinout matches POWER1 (5V·5V·I·V·GND·GND).', conf: 'M', src: SRC.pm07 });
+    L({ id: 'batt', kind: 'power', from: `Battery ${P > 1 ? `${P}× ` : ''}${S}S`, to: `${board} XT60 input`, toPort: 'PM07', slot: 'battery',
+      conn: pix ? 'XT60 (on the PM02 lead)' : 'XT60 (pre-soldered on PM07, 30 A cont.)', wire: `${board} lead`, detail: `Hover ${iHov.toFixed(0)} A, full throttle ${iMax.toFixed(0)} A through the XT60.`, conf: 'H', src: pix ? SRC.pix6c : SRC.pm07 });
+    L({ id: 'pm07fmu', kind: 'power', from: pix ? 'PM02 power cable' : 'PM07 FMU power out', to: `${fc} POWER1`, toPort: 'POWER1', slot: 'pdb',
+      conn: '6-pin cable (supplied)', wire: '—', detail: `Powers the ${fc} (5 V${pix ? '' : ', PM07 BEC 3 A'}) and carries the voltage/current sense lines. Check the cable pinout matches POWER1 (5V·5V·I·V·GND·GND).`, conf: 'M', src: pix ? SRC.pix6c : SRC.pm07 });
   }
-  const padName = carrier.id === 'kore' ? 'Kore corner ESC pads' : 'PM07 ESC pads';
+  const padName = carrier.id === 'kore' ? 'Kore corner ESC pads' : pix ? 'Distribution board outputs' : 'PM07 ESC pads';
   for (const q of a.rotors) {
-    L({ id: `escP${q.n}`, kind: 'power', from: padName, to: `ESC ${q.n}`, slot: 'esc', conn: escW.powerConn, wire: escW.power, detail: 'Keep battery-side leads ≤ 305 mm (KDE limit) or add a low-ESR capacitor.', conf: escW.conf, src: escW.src });
+    L({ id: `escP${q.n}`, kind: 'power', from: padName, to: `ESC ${q.n}`, slot: 'esc', conn: escW.powerConn, wire: escW.power, detail: kdeEsc ? 'Keep battery-side leads ≤ 305 mm (KDE limit) or add a low-ESR capacitor.' : 'Keep battery-side leads short.', conf: escW.conf, src: escW.src });
   }
   for (const q of a.rotors) {
     L({ id: `sig${q.n}`, kind: 'signal', from: `ESC ${q.n} signal`, to: `MAIN ${q.n}`, toPort: `MAIN${q.n}`, slot: 'esc', motor: q,
@@ -130,7 +156,11 @@ export function wiringPlan(a) {
   }
 
   // ---- avionics
-  if (av.here4) {
+  if (av.here4 && pix) {
+    L({ id: 'here4', kind: 'serial', from: 'M9N GPS', to: 'GPS1 · SERIAL3', toPort: 'GPS1', slot: 'here4', conn: 'JST-GH 10-pin (cable supplied)', wire: '—', detail: 'One plug carries the GPS, the compass, the safety switch and the buzzer.', src: SRC.pix6c });
+    Pm('SERIAL3_PROTOCOL', 5, 'GPS1 = GPS');
+    Pm('GPS1_TYPE', 1, 'detect automatically (was GPS_TYPE on older firmware)');
+  } else if (av.here4) {
     L({ id: 'here4', kind: 'can', from: 'Here4 RTK GNSS', to: 'CAN1', toPort: 'CAN1', slot: 'here4', conn: 'JST-GH 4-pin (cable supplied)', wire: '—', detail: 'Here4 uses the four-pin CAN cable for power and navigation data. It has no built-in safety switch. Check the external safety switch arrangement for your carrier.', src: SRC.here4 });
     Pm('CAN_P1_DRIVER', 1, 'CAN1 → driver 1');
     Pm('CAN_D1_PROTOCOL', 1, 'driver 1 = DroneCAN');
@@ -138,7 +168,7 @@ export function wiringPlan(a) {
     Pm('NTF_LED_TYPES', 231, 'Here4 manual value (includes DroneCAN LED)', 'M');
   }
   if (av.cubeid) {
-    const port = av.here4 ? 'CAN2' : 'CAN1';
+    const port = av.here4 && !pix ? 'CAN2' : 'CAN1';
     L({ id: 'cubeid', kind: 'can', from: 'CubeID (Remote ID)', to: port, toPort: port, slot: 'cubeid', conn: 'JST-GH 4-pin (cable supplied)', wire: '—', detail: 'Broadcasts Remote ID from the autopilot\'s GPS. Has its own (CubePilot) firmware.', src: SRC.cubeid, conf: 'M' });
     if (port === 'CAN2') Pm('CAN_P2_DRIVER', 1, 'CAN2 also on driver 1 (DroneCAN)');
     else { Pm('CAN_P1_DRIVER', 1, 'CAN1 → driver 1'); Pm('CAN_D1_PROTOCOL', 1, 'DroneCAN'); }
@@ -160,8 +190,8 @@ export function wiringPlan(a) {
   }
   if (av.ubec) {
     const in4S = S >= 4;
-    L({ id: 'ubec', kind: 'power', from: `${carrier.id === 'kore' ? 'Kore' : 'PM07'} battery pads`, to: 'KDE UBEC input', slot: 'ubec', conn: 'Ø3.5 / Ø4.0 mm bullets (supplied)', wire: '16 AWG', detail: `Input 4S–14S${in4S ? '' : ': your pack is below 4S, the UBEC will not run'}. Outputs 5 / 6 / 8 / 12 V, 10 A continuous, 6 JST servo-style ports.`, conf: 'H', src: SRC.ubec });
-    L({ id: 'ubecout', kind: 'power', from: 'KDE UBEC output', to: build.payload?.mass_g > 0 ? 'Payload / gimbal (12 V)' : 'AUX rail / accessories', toPort: 'AUX', slot: 'ubec', conn: 'JST servo-style (W-R-B)', wire: '16 AWG', detail: carrier.id === 'kore' ? 'If it feeds the AUX rail, leave Kore JP2 open (no board 5.3 V on AUX).' : 'Do not back-feed the Cube servo rail above 7 V.', conf: 'H', src: SRC.ubec });
+    L({ id: 'ubec', kind: 'power', from: `${carrier.id === 'kore' ? 'Kore' : board} battery pads`, to: 'KDE UBEC input', slot: 'ubec', conn: 'Ø3.5 / Ø4.0 mm bullets (supplied)', wire: '16 AWG', detail: `Input 4S–14S${in4S ? '' : ': your pack is below 4S, the UBEC will not run'}. Outputs 5 / 6 / 8 / 12 V, 10 A continuous, 6 JST servo-style ports.`, conf: 'H', src: SRC.ubec });
+    L({ id: 'ubecout', kind: 'power', from: 'KDE UBEC output', to: build.payload?.mass_g > 0 ? 'Payload / gimbal (12 V)' : 'AUX rail / accessories', toPort: 'AUX', slot: 'ubec', conn: 'JST servo-style (W-R-B)', wire: '16 AWG', detail: carrier.id === 'kore' ? 'If it feeds the AUX rail, leave Kore JP2 open (no board 5.3 V on AUX).' : `Do not back-feed the ${fc} servo rail above 7 V.`, conf: 'H', src: SRC.ubec });
   }
   if (build.payload?.mass_g > 0 && !av.ubec && carrier.id === 'kore') {
     L({ id: 'payload', kind: 'power', from: 'Kore J19 (12.2 V)', to: 'Payload', toPort: 'J19', slot: 'payload', conn: 'Molex Clik-Mate 5-pin', wire: '—', detail: '2 A max and NOT fused: add an inline fuse.', conf: 'H', src: SRC.kore });
@@ -177,10 +207,10 @@ export function wiringPlan(a) {
   add({ id: 'w-outputs', level: n <= 8 ? 'pass' : 'fail', title: 'Motor outputs', value: `${n} / 8 MAIN`, detail: `${n} motors on MAIN 1–${n}. Motor order verified against ArduPilot AP_MotorsMatrix.`, src: SRC.motors });
   const lead = Math.max(...a.rotors.map(q => Math.hypot(...q.escPos.map((x,i)=>x-r.mounts.pdb[i])) * 1000)) + 60;
   add({ id: 'w-dclead', level: lead <= ESC_SIGNAL.maxDcLead_mm ? 'pass' : 'warn', title: 'ESC battery-lead length', value: `~${lead.toFixed(0)} / 305 mm`,
-    detail: `Estimated center board to ESC (+60 mm for routing). Measure the actual cable path. KDE limits the DC side to 12 in (305 mm); longer leads ring and stress the ESC capacitors.${lead > 305 ? ' Mount ESCs closer to the hub, or add a low-ESR capacitor at each ESC.' : ''}`, src: escW.src });
+    detail: `Estimated center board to ESC (+60 mm for routing). Measure the actual cable path. ${kdeEsc ? 'KDE limits the DC side to 12 in (305 mm); longer' : 'Longer'} leads ring and stress the ESC capacitors.${lead > 305 ? ' Mount ESCs closer to the hub, or add a low-ESR capacitor at each ESC.' : ''}`, src: escW.src });
   add({ id: 'w-battconn', level: 'info', title: 'Battery connector & lead', value: `${battConn} · ${battGauge}`, detail: `Per pack ${perPackHov.toFixed(0)} A hover, ${perPackMax.toFixed(0)} A at full throttle${iMot < iMotRaw ? ` (motors capped at ${iMot} A by MOT_SPIN_MAX; uncapped ${(a.max.currentFull / P).toFixed(0)} A)` : ''}. Connector: continuous rating ≥ 1.2× hover, burst ≥ full throttle. Wire: rule of thumb for short silicone leads in prop-wash, sized for 1.5× hover or 40% of full throttle.` });
   add({ id: 'w-escgauge', level: 'info', title: 'ESC power-lead gauge', value: escW.conf === 'L' ? 'check the ESC' : `${escW.power} supplied`, detail: `Rule-of-thumb need: ${escGaugeNeed} (per-motor hover ×1.25 or 60% of ${iMot.toFixed(0)} A full throttle). Do not extend with thinner wire.`, src: escW.src });
-  add({ id: 'w-escbec', level: 'info', title: 'ESC signal power', value: 'no BEC', detail: `KDE UAS ESCs are opto-isolated with no BEC: the red signal wire does not power the flight controller. ${carrier.id === 'kore' ? 'Kore JP1 is open by default (no 5.3 V on the ESC headers); only bridge it if KDE confirms the ESC needs 5 V there, and never with a BEC plugged into those headers.' : 'Power the Cube from POWER1/POWER2, not the servo rail.'}`, src: escW.src });
+  if (kdeEsc) add({ id: 'w-escbec', level: 'info', title: 'ESC signal power', value: 'no BEC', detail: `KDE UAS ESCs are opto-isolated with no BEC: the red signal wire does not power the flight controller. ${carrier.id === 'kore' ? 'Kore JP1 is open by default (no 5.3 V on the ESC headers); only bridge it if KDE confirms the ESC needs 5 V there, and never with a BEC plugged into those headers.' : 'Power the Cube from POWER1/POWER2, not the servo rail.'}`, src: escW.src });
   if (carrier.id === 'kore') {
     if(av.rx) add({ id: 'w-rcin', level: 'info', title: 'Kore receiver input', value: 'PPM = RCIN', detail: 'Check the board revision. PPM marks RC input and SBUS marks output.', src: SRC.kore });
     add({ id: 'w-polarity', level: 'info', title: 'No reverse-polarity protection', value: 'Kore', detail: 'Check + and − at the MAIN PWR pads before first power-up; use a smoke stopper (fused lead) the first time.', src: SRC.kore });
@@ -198,12 +228,12 @@ export function wiringPlan(a) {
   // (the Build tab expands these into a step-by-step guide)
   steps.push(
     'Mount the carrier/flight controller at the CG, arrow forward, on vibration isolation.',
-    carrier.id === 'kore' ? 'Solder the battery lead to MAIN PWR (check polarity: no reverse protection) and each ESC\'s power leads to the corner pads.' : 'Solder ESC power leads to the PM07 pads; plug the PM07 6-pin cable into POWER1.',
+    carrier.id === 'kore' ? 'Solder the battery lead to MAIN PWR (check polarity: no reverse protection) and each ESC\'s power leads to the corner pads.' : pix ? 'Plug the ESC power leads into the distribution board; plug the PM02 6-pin cable into POWER1.' : 'Solder ESC power leads to the PM07 pads; plug the PM07 6-pin cable into POWER1.',
     'Before any battery: check with a multimeter that there is no short between + and −.',
     `Plug ESC signal leads into MAIN 1–${n} as assigned in Motor outputs. This plan uses matching numbers. Check the actual output functions before testing.${carrier.id === 'kore' ? ' Do not use the 12 V third row on Kore corners.' : ''}`,
     'Connect the motor phase wires (any order for now).',
-    ...(av.here4?['Here4 → CAN1, arrow forward. Here4 has no safety switch.']:[]),
-    ...(av.cubeid?['CubeID → '+(av.here4?'CAN2':'CAN1')+'.']:[]),
+    ...(av.here4?[pix?'GPS → GPS1, arrow forward.':'Here4 → CAN1, arrow forward. Here4 has no safety switch.']:[]),
+    ...(av.cubeid?['CubeID → '+(av.here4&&!pix?'CAN2':'CAN1')+'.']:[]),
     ...(av.sik?['SiK radio to TELEM1.']:[]),
     ...(av.rx?[carrier.id==='kore'?'Receiver to RCIN (PPM). The Kore SBUS port is an output.':'Receiver SBUS to RCIN.']:[]),
     'Over USB, no battery: verify the board target and installed ArduCopter version, review each proposed parameter against its documentation, reboot after changes, then calibrate the accelerometer, compass and radio.',

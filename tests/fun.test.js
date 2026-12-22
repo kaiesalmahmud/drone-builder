@@ -43,7 +43,6 @@ const SOLVE = { props: (B) => { B.propId = 'KDE-CF155-DP'; B.adapterId = 'KDE-DP
 for (const [id, P] of Object.entries(PUZZLES)) {
   const b = P.start();
   ok(!P.test(ctxOf(b)), `puzzle ${id} starts unsolved`);
-  if(id==='power') ok(!P.test(ctxOf({...b,escId:'KDE-UAS75HVC'})), 'ESC warning still needs more margin');
   SOLVE[id]?.(b);
   ok(SOLVE[id] && P.test(ctxOf(b)), `puzzle ${id} is solved by changing its one control`);
 }

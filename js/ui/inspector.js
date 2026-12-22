@@ -101,15 +101,15 @@ export function openInspector(ctx, key, { refresh = false } = {}) {
     h('div', { class: 'sheet-body' },
       h('div', { class: 'ins-head' }, h('div', { class: 'ins-t' }, d.title), h('div', { class: 'ins-v' }, d.value)),
       h('p', { class: 'ins-what' }, d.what),
-      d.target ? h('div', { class: 'ins-target' }, '🎯 ', d.target) : null,
+      d.target ? h('div', { class: 'ins-target' }, '', d.target) : null,
       h('h5', {}, 'How it\'s calculated'),
       h('table', { class: 'ins-calc' }, ...d.calc.map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', {}, v)))),
       h('h5', {}, 'What changes it'),
       h('ul', { class: 'ins-moves' }, ...d.moves.map((x) => h('li', {}, x))),
       h('div', { class: 'ins-actions' },
-        d.chart ? h('button', { onclick: go(() => ctx.openChart(d.chart)) }, '📈 Show the chart') : null,
-        d.slot ? h('button', { class: 'primary', onclick: go(() => ctx.focusSlot?.(d.slot)) }, 'Change it →') : null,
-        d.lesson ? h('button', { class: 'ghost', onclick: go(() => ctx.goLessonById?.(d.lesson)) }, '🎓 Lesson') : null)));
+        d.chart ? h('button', { onclick: go(() => ctx.openChart(d.chart)) }, 'Show the chart') : null,
+        d.slot ? h('button', { class: 'primary', onclick: go(() => ctx.focusSlot?.(d.slot)) }, 'Change it') : null,
+        d.lesson ? h('button', { class: 'ghost', onclick: go(() => ctx.goLessonById?.(d.lesson)) }, 'Lesson') : null)));
   host.append(sheet);
   if (keepScroll) sheet.querySelector('.sheet-body').scrollTop = keepScroll;
   if (!refresh) sheet.querySelector('.x')?.focus({ preventScroll: true });

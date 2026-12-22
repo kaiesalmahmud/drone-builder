@@ -1,11 +1,10 @@
 // The learner's own build plan: what to buy, how it connects, and a checklist to work through at the bench. Prints cleanly.
-import { html, store, useStore, useDesign, useEffect, useState, Btn, fmt } from './ui.js';
+import { html, store, useStore, useDesign, Btn, fmt } from './ui.js';
 import { Drone3D } from './view3d.js';
 import { partsList, JOBS } from './model.js';
 import { wiring } from './wires.js';
 import { Parts } from './lessons/choose.js';
 import { PLACE } from './topview.js';
-import { encodeBuild } from '../js/share.js';
 
 const ALSO = [
   ['Transmitter', 'Two sticks and at least eight channels, matched to your receiver'], ['LiPo charger', 'With balance and storage settings'], ['Fireproof battery bag', 'For charging and storage'],
@@ -19,19 +18,15 @@ const steps = (a) => [
   ['Test, propellers off', [['short', 'Check that plus and minus do not touch, with the multimeter.'], ['smoke', 'Connect the battery through the smoke stopper first.'], ['firmware', 'Load the flight software and choose the frame type.', AP + 'common-loading-firmware-onto-pixhawk.html'], ['accel', 'Teach it the six positions.', AP + 'common-accelerometer-calibration.html'], ['compass', 'Calibrate the compass outdoors.', AP + 'common-compass-calibration-in-mission-planner.html'], ['radio', 'Calibrate the radio and set up the flight mode switch.', AP + 'common-radio-control-calibration.html'], ['failsafe', 'Set the radio and battery failsafes. Test them.', AP + 'radio-failsafe.html'], ['motortest', 'Test each motor for corner and direction.', AP + 'connect-escs-and-motors.html'], ['weigh', `Weigh the finished drone. The plan says ${a.mp.mass.toFixed(1)} kg.`]]],
   ['First flight', [['field', 'Go to an open field on a calm day. Bring a friend.'], ['props', 'Battery unplugged: fit the propellers, each in its matching direction.'], ['lock', 'Connect the battery, step back and wait for the GPS.'], ['hover', 'Hover at about 2 metres for a few seconds, then land.'], ['feel', 'Feel the motors. All of them should be about equally warm.']]],
 ];
-// Starter kit parts exist only in the course, so only the other builds can open in the workbench.
-export const workbenchable = (b) => b.frameId !== 'x500' && b.pdb !== 'pm02' && ![b.motorId, b.propId, b.escId].some((x) => ['2216-920', 'T1045', 'BLS-20A'].includes(x));
-
 export function Plan() {
-  const { ticks, job } = useStore(), { build, a, m } = useDesign(), w = wiring(a), [link, setLink] = useState(null);
-  useEffect(() => { let on = true; if (workbenchable(build)) encodeBuild(build).then((s) => { if (on) setLink('workbench.html#b=' + s); }); else setLink(null); return () => { on = false; }; }, [build]);
+  const { ticks, job } = useStore(), { build, a, m } = useDesign(), w = wiring(a);
   const flip = (id) => store.set({ ticks: ticks.includes(id) ? ticks.filter((x) => x !== id) : [...ticks, id] });
   const groups = steps(a), total = groups.reduce((s, g) => s + g[1].length, 0), n = groups.flatMap((g) => g[1]).filter(([id]) => ticks.includes(id)).length;
   const Tick = ({ id, children }) => html`<li><label><input type="checkbox" checked=${ticks.includes(id)} onChange=${() => flip(id)} /><span>${children}</span></label></li>`;
   return html`<div class="page plan">
     <header class="plan-head"><div><h1 tabindex="-1">Your build plan</h1>
       <p>${a.r.frame.name}, for: ${JOBS[job].name.toLowerCase()}. ${m.kg.toFixed(1)} kg ready to fly, about ${fmt.min(m.minutes)} minutes of hover, about ${fmt.usd(m.cost)} in parts.</p>
-      <div class="row noprint"><${Btn} kind="go" onClick=${() => print()}>Print this plan</${Btn}><a class="btn" href="#/job">Change the design</a>${link && html`<a class="btn" href=${link}>Open in the workbench</a>`}</div></div>
+      <div class="row noprint"><${Btn} kind="go" onClick=${() => print()}>Print this plan</${Btn}><a class="btn" href="workbench.html#guide">Step-by-step build guide</a><a class="btn" href="workbench.html#design">Open in Design</a></div></div>
       <div class="plan-3d noprint"><${Drone3D} build=${build} turntable=${true} alt="Your drone" /></div></header>
     <section><h2>Parts to buy</h2><${Parts} rows=${partsList(a)} /><p class="soft">Prices are in US dollars and change often. A ~ marks an estimate. Shipping, tax and tools are extra.</p></section>
     <section><h2>Tools and gear</h2><ul class="ticks">${ALSO.map(([t, d]) => html`<${Tick} key=${t} id=${'tool:' + t}>${t}${d && html`<small>${d}</small>`}</${Tick}>`)}</ul></section>

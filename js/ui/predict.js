@@ -30,7 +30,7 @@ function open(ctx) {
     const out = h('b', { class: 'pd-out' }, `${st.minutes} min`);
     const go = h('button', { class: 'primary', disabled: true, onclick: reveal }, 'Lock in my guess');
     card.append(
-      h('div', { class: 'pd-k' }, '🎯 Place your bets'),
+      h('div', { class: 'pd-k' }, 'Place your bets'),
       h('h3', {}, 'Before you fly it: what do you expect?'),
       h('p', { class: 'pd-p' }, 'Guessing first makes the answer stick. Nobody else sees this.'),
       h('div', { class: 'pd-q' }, h('span', {}, '1. Will it hover?'), h('div', { class: 'pd-row' }, yes, no)),
@@ -56,7 +56,7 @@ function open(ctx) {
       : 'Close. You have a feel for the energy balance: usable watt-hours divided by hover power.';
     card.innerHTML = '';
     card.append(...[
-      h('div', { class: 'pd-k' }, '🎯 How did you do?'),
+      h('div', { class: 'pd-k' }, 'How did you do?'),
       h('div', { class: 'pd-res' }, h('span', { class: (st.hover === hovers) ? 'ok' : 'no' }, st.hover === hovers ? '✓' : '✗'),
         h('div', {}, h('b', {}, hovers ? `It hovers, at ${(m.hover * 100).toFixed(0)}% throttle` : 'It cannot hover'), h('div', { class: 'pd-p' }, `You said ${st.hover ? 'it would' : 'it would not'}.`))),
       hovers ? h('div', { class: 'pd-bars' }, bar(st.minutes, 'guess', 'Your guess'), bar(sim, 'sim', 'Simulated')) : null,
@@ -64,7 +64,7 @@ function open(ctx) {
       trend ? h('p', { class: 'pd-p dim' }, trend) : null,
       h('div', { class: 'pd-row end' },
         hovers ? h('button', { class: 'ghost', onclick: () => { closePredict(); ctx.goMode('build'); ctx.inspect('endurance'); } }, 'How is it worked out?') : null,
-        h('button', { class: 'primary', onclick: closePredict }, hovers ? 'Fly it →' : 'Try anyway →'))].filter(Boolean));
+        h('button', { class: 'primary', onclick: closePredict }, hovers ? 'Fly it' : 'Try anyway'))].filter(Boolean));
     card.querySelector('.primary')?.focus({ preventScroll: true });
   };
   ask();

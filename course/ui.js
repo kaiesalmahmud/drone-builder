@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'preact/hooks'
 import htm from 'htm';
 import { sanitizeBuild } from '../js/share.js';
 import { withFrame, evaluate, JOBS } from './model.js';
+import { teachable } from './data.js';
 
 export const html = htm.bind(h);
 export { h, render, useState, useEffect, useRef, useMemo, useCallback };
@@ -11,24 +12,44 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 
 // ------------------------------------------------------------------ saved progress
 const KEY = 'ldb.course.v1';
-const fresh = () => ({ done: [], last: null, job: 'learn', build: null, ticks: [] });
+// The drone itself is shared with the workbench: same key, same format.
+const SHARED = 'ldb.build.v1', MINE = 'ldb.build.mine';
+const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const sharedBuild = () => { const raw = read(SHARED); return raw && !raw.printed?.length && teachable(raw) ? sanitizeBuild(raw) : null; };
+function share(build) {
+  try {
+    const old = read(SHARED);
+    // a workbench design the lessons cannot show is set aside, and the workbench offers it back
+    if (old && !teachable(old) && !localStorage.getItem(MINE)) localStorage.setItem(MINE, JSON.stringify(old));
+    localStorage.setItem(SHARED, JSON.stringify(build));
+  } catch { /* storage is off */ }
+}
+const fresh = () => ({ done: [], last: null, job: 'learn', build: null, synced: false, ticks: [] });
 const texts = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 300) : []);
 function load() {
-  let s = {};
-  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* first visit, or storage is off */ }
+  const s = read(KEY) || {}, own = s.build ? sanitizeBuild(s.build) : null;
+  // progress saved before the two were connected keeps its own drone until the learner changes something
+  const shared = !own || s.synced ? sharedBuild() : null;
   const job = Object.hasOwn(JOBS, s.job) ? s.job : 'learn';
-  return { ...fresh(), done: texts(s.done), ticks: texts(s.ticks), last: typeof s.last === 'string' ? s.last : null, job, build: s.build ? sanitizeBuild(s.build) : withFrame('x500', job) };
+  return { ...fresh(), done: texts(s.done), ticks: texts(s.ticks), last: typeof s.last === 'string' ? s.last : null, job, synced: !!shared || !own || !!s.synced, build: shared || own || withFrame('x500', job) };
 }
 let state = null;
 const listeners = new Set();
+// Coming back with the browser's Back button, or from another tab: pick up what the workbench changed.
+if (typeof addEventListener === 'function') for (const ev of ['pageshow', 'storage']) addEventListener(ev, () => {
+  if (!state) return;
+  state = load(); listeners.forEach((f) => f());
+});
 export const store = {
   get: () => (state ||= load()),
   set(patch) {
+    const was = store.get().build;
     state = { ...store.get(), ...patch };
+    if (patch.build && JSON.stringify(patch.build) !== JSON.stringify(was)) { state.synced = true; share(state.build); }
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* progress lasts until the tab closes */ }
     listeners.forEach((f) => f());
   },
-  reset() { state = { ...fresh(), build: withFrame('x500', 'learn') }; store.set({}); },
+  reset() { const build = withFrame('x500', 'learn'); store.set({ ...fresh(), build }); },
 };
 export function useStore() {
   const [, tick] = useState(0);

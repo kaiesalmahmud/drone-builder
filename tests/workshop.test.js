@@ -224,25 +224,25 @@ for(const [index,{link,choices}] of rounds.entries()) {
     click(link.to);
   } else click(link.to);
   assert.match(body.textContent,/Matched/);
-  click(index === rounds.length - 1 ? 'Finish wiring ✓' : 'Next connection →');
+  click(index === rounds.length - 1 ? 'Finish wiring' : 'Next connection');
 }
 assert.match(body.textContent,/Wiring wizard/);
-click('Set up Mission Planner →');
-click('Next setup step →');
+click('Set up Mission Planner');
+click('Next setup step');
 assert.match(body.textContent,/FRAME_CLASS = [0-9]/);
 const param = body.all().find(x=>x['aria-label']==='Explore a parameter');
 for (const option of param.children) {
   param.value = option.value; param.onchange();
   assert.doesNotMatch(body.textContent,/undefined/);
 }
-click('Next setup step →');
-for(let i=0;i<5;i++) click('Next pose →');
+click('Next setup step');
+for(let i=0;i<5;i++) click('Next pose');
 assert.match(body.textContent,/Upside down/);
-click('Next setup step →');
-click('Next setup step →');
+click('Next setup step');
+click('Next setup step');
 assert.match(body.textContent,/Handheld transmitter/);
-click('Next setup step →');
-click('🎮 Virtual radio');
+click('Next setup step');
+click('Virtual radio');
 const lab = body.querySelector('.rc-lab');
 const field = name => lab.all().find(e=>e['aria-label']===name);
 const labClick = name=>{
@@ -292,7 +292,7 @@ bank.onpointermove({pointerId:2,clientX:100});
 assert.equal(field('Mode pulse width').textContent,'2000');
 bank.onpointerup();
 lab.close();
-for(let i=0;i<3;i++) click('Next setup step →');
+for(let i=0;i<3;i++) click('Next setup step');
 assert.match(body.textContent,/Review bench checks/);
 assert.deepEqual(asmProgress.done,{});
 click('Experiment');

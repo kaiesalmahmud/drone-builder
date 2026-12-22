@@ -5,8 +5,9 @@
  const tap=s=>{const e=typeof s==='string'?q(s):s;check(e&&!e.disabled,'Missing '+s);e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);check(e.contains(hit),'Covered '+e.textContent+' by '+hit?.className);e.click()};
  const tab=t=>tap(all('.workshop nav button').find(b=>b.textContent===t));
  for(let i=0;i<50&&!window.__ldb;i++)await wait();
- tap('.wl-close');tap('#btnWorkshop');await wait();
  const ctx=window.__ldb.ctx;
+ {const p=q('#preset');p.value='small';p.onchange?p.onchange():p.dispatchEvent(new Event('change'));}await wait(800);
+ tap('#btnWorkshop');await wait();
  const starter=JSON.parse(ctx.snapshotBuild());
  check(starter.pdb==='kore','new design should use Kore');
  tab('Wire');
@@ -124,7 +125,8 @@
  await exerciseReference(4);
  tap('.open-board');await wait();
  check(!q('.connection-view'),'reference leaked into board practice');
- const named=t=>tap(all('.ws-pane button').find(b=>b.textContent===t));
+ const plain=s=>s.replace(/[←→✓]/g,'').trim();
+ const named=t=>{const b=all('.ws-pane button').find(b=>plain(b.textContent)===plain(t));check(b,'Missing '+t);tap(b);};
  function checkCarrier(){
    const rect=b=>b.getBoundingClientRect();
    const ports=all('.pcb .port');
@@ -159,7 +161,7 @@
  named('Kore');checkCarrier();named('PPM');check(q('.port-detail').textContent.includes('SBUS'),'Kore label');
  named('Zoom +');checkCarrier();named('Fit');named('CAN1');check(q('.port-detail').textContent.includes('J16'),'CAN reference');
  check(q('.board-preview')&&!q('.board-picker'),'practice available in preview');
- named('Return to my board →');
+ named('Return to my board');
  check(q('.board-direction').textContent.includes('1 /') && q('.board-extra')?.children.length,'missing progress or empty features');
  named('← Back to wiring');await wait();
  tap('.open-board');tap('.try-lead');
@@ -218,7 +220,7 @@
  tap('.gl-preview');await wait();
  check(q('.motion-layer'),'gallery preview');
  tap('.workshop header>button');await wait();
- tap('[data-mode=learn]');await wait(600);tap('.lesson-motion');await wait();
+ window.__ldb.setMode('learn');await wait(600);tap('.lesson-motion');await wait();
  check(q('.motion-layer'),'lesson demo');
  tab('Motion');await wait();tap('.motion-options button:nth-child(2)');await wait();
  check(original===window.__ldb.ctx.snapshotBuild(),'modified design');

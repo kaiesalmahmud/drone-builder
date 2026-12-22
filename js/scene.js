@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+const SKY = 0xe6edf1; // the --sky tone of css/theme.css
+const INDOORS = 1.35, OUTDOORS = 1.05; // exposure
+
 export class Stage {
   constructor(container) {
     this.container = container;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = INDOORS;
     r.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(r.domElement);
     this._makeEnv();
@@ -42,26 +45,26 @@ export class Stage {
   _buildStudio() {
     const s = this.studio = new THREE.Scene();
     s.environment = this.envMap;
-    s.background = new THREE.Color(0x0e1116);
-    s.fog = new THREE.Fog(0x0e1116, 6, 18);
+    s.background = new THREE.Color(SKY);
+    s.fog = new THREE.Fog(SKY, 6, 18);
     const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x20242c, 0.5); s.add(hemi);
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 2.5); key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = key.shadow.camera.bottom = -2.5; key.shadow.camera.right = key.shadow.camera.top = 2.5;
     key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; s.add(key);
-    const rim = new THREE.DirectionalLight(0x88aaff, 0.9); rim.position.set(-3, 2, -3); s.add(rim);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.8); rim.position.set(-3, 2, -3); s.add(rim);
     // floor with soft radial fade + grid
     const floorMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { c: { value: new THREE.Color(0x1a1f27) } },
+      uniforms: { c: { value: new THREE.Color(0xd6e1e7) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform vec3 c; varying vec2 vUv; void main(){ float d = distance(vUv, vec2(.5)); gl_FragColor = vec4(c, smoothstep(.5,.15,d)); }',
+      fragmentShader: 'uniform vec3 c; varying vec2 vUv; void main(){ float d = distance(vUv, vec2(.5)); gl_FragColor = vec4(c, smoothstep(.5,.15,d));\n#include <colorspace_fragment>\n}',
     });
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(4, 64), floorMat); this.floor.rotation.x = -Math.PI / 2; s.add(this.floor);
-    const shadowCatcher = new THREE.Mesh(new THREE.CircleGeometry(4, 64), new THREE.ShadowMaterial({ opacity: 0.45 }));
+    const shadowCatcher = new THREE.Mesh(new THREE.CircleGeometry(4, 64), new THREE.ShadowMaterial({ opacity: 0.2 }));
     shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = 0.001; shadowCatcher.receiveShadow = true; s.add(shadowCatcher);
     this.studioFloorGroup = new THREE.Group(); this.studioFloorGroup.add(this.floor, shadowCatcher);
     s.add(this.studioFloorGroup);
-    const grid = new THREE.PolarGridHelper(3, 16, 12, 64, 0x2a3340, 0x1d242e); grid.position.y = 0.002; this.studioFloorGroup.add(grid);
+    const grid = new THREE.PolarGridHelper(3, 16, 12, 64, 0xb9c8d1, 0xc9d5dc); grid.position.y = 0.002; this.studioFloorGroup.add(grid);
     this.key = key;
   }
 
@@ -83,8 +86,8 @@ export class Stage {
     sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; s.add(sun); s.add(sun.target);
     // ground: procedural grass with mowing stripes
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-    g.fillStyle = '#4f7a3a'; g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 9000; i++) { const v = 60 + Math.random() * 50; g.fillStyle = `rgba(${v * 0.6 | 0},${v + 40 | 0},${v * 0.4 | 0},0.35)`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+    g.fillStyle = '#7f9474'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) { const v = 60 + Math.random() * 50; g.fillStyle = `rgba(${v + 48 | 0},${v + 70 | 0},${v + 36 | 0},0.3)`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
     for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'; g.fillRect(i * 64, 0, 64, 512); }
     const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(160, 160); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
@@ -93,7 +96,7 @@ export class Stage {
     const pc = document.createElement('canvas'); pc.width = pc.height = 512; const p = pc.getContext('2d');
     p.fillStyle = '#2b2f36'; p.beginPath(); p.arc(256, 256, 250, 0, Math.PI * 2); p.fill();
     p.strokeStyle = '#f2c230'; p.lineWidth = 16; p.beginPath(); p.arc(256, 256, 220, 0, Math.PI * 2); p.stroke();
-    p.fillStyle = '#f5f5f5'; p.font = 'bold 300px Inter, sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.fillText('H', 256, 270);
+    p.fillStyle = '#f5f5f5'; p.font = 'bold 300px Barlow, sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.fillText('H', 256, 270);
     const padTex = new THREE.CanvasTexture(pc); padTex.colorSpace = THREE.SRGBColorSpace;
     const pad = new THREE.Mesh(new THREE.CircleGeometry(3, 64), new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.8, transparent: true }));
     pad.rotation.x = -Math.PI / 2; pad.position.y = 0.01; pad.receiveShadow = true; s.add(pad);
@@ -118,7 +121,7 @@ export class Stage {
     this.windSock.add(sock); this.windSock.position.set(8, 6, -8); s.add(this.windSock);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 6, 8), poleM); mast.position.set(8, 3, -8); s.add(mast);
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600 * 3), 3)); tg.setDrawRange(0, 0);
-    this.trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.8 }));
+    this.trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: 0xc9430a, transparent: true, opacity: 0.8 }));
     this.trail.frustumCulled = false; this.trailPts = []; s.add(this.trail);
     this.shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
     this.shadowBlob.rotation.x = -Math.PI / 2; this.shadowBlob.position.y = 0.015; s.add(this.shadowBlob);
@@ -129,7 +132,7 @@ export class Stage {
   invalidate(ms = 1200) { this.dirtyUntil = Math.max(this.dirtyUntil || 0, performance.now() + ms); }
 
   setMode(mode) {
-    this.mode = mode;
+    this.mode = mode; this.renderer.toneMappingExposure = mode === 'build' ? INDOORS : OUTDOORS;
     if (mode === 'build') { this.controls.enabled = true; this.camera.near = 0.02; this.camera.far = 50; }
     else { this.camera.near = 0.05; this.camera.far = 4000; }
     this.camera.updateProjectionMatrix();

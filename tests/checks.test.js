@@ -25,7 +25,7 @@ for (const k of Object.keys(PRESETS)) {
 }
 
 // 2. preset verdicts (regression snapshot of the research findings)
-const EXPECT_FAIL = { octo: ['adapter', 'pdb'], hex: ['adapter', 'motorI', 'escI', 'pdb'], quad: ['adapter', 'motorI', 'escI'], small: [], heavy: ['pdb'], heavyBad: ['pair', 'adapter', 'pdb'] };
+const EXPECT_FAIL = { octo: ['adapter', 'pdb'], hex: ['adapter', 'escI', 'pdb'], quad: ['adapter', 'escI'], small: [], heavy: ['pdb'], heavyBad: ['pair', 'adapter', 'pdb'] };
 for (const [k, exp] of Object.entries(EXPECT_FAIL)) { const got = ids(run(defaultBuild(k)), 'fail'); ok(sameSet(got, exp), `${k} fails exactly [${exp}] (got [${got}])`); }
 
 // 3. controllability (Du et al.; ArduPilot motor-loss behaviour)

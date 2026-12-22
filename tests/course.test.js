@@ -1,11 +1,10 @@
 // The course: starter data, the checks behind each choice, wiring answers and lesson structure. Run: node tests/course.test.js
 import fs from 'node:fs';
-import { FRAMES, MOTORS, defaultBuild } from '../js/data/components.js';
+import { defaultBuild, PRESETS } from '../js/data/components.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-ok(!FRAMES.x500 && !MOTORS['2216-920'], 'the workbench catalogue does not carry the course-only starter parts');
 
 // the lesson modules expect a page around them
 globalThis.document ||= { createElement: () => ({ style: {} }) };
@@ -17,7 +16,10 @@ const { wiring, whyNot } = await import('../course/wires.js');
 const { CHAPTERS, LESSONS } = await import('../course/chapters.js');
 const { WORDS } = await import('../course/words.js');
 const { trainer } = await import('../course/flight.js');
-const { workbenchable } = await import('../course/plan.js');
+const { teachable } = await import('../course/data.js');
+const { fullAnalysis } = await import('../js/pipeline.js');
+const { wiringPlan } = await import('../js/wiring.js');
+const { buildGuide } = await import('../js/assemble.js');
 const { store: saved } = await import('../course/ui.js');
 
 // starter drone against the maker's published figure
@@ -53,7 +55,20 @@ ok(CHAPTERS.length === 7 && new Set(LESSONS.map((l) => l.id)).size === LESSONS.l
 ok(LESSONS.every((l) => l.title && l.learned && typeof l.Body === 'function'), 'every lesson has a title, an exercise and a summary');
 ok(LESSONS.every((l) => (l.src || []).every(([t, u]) => t && u.startsWith('https://'))), 'every source is a secure link');
 ok(WORDS.every(([, , id]) => !id || LESSONS.some((l) => l.id === id)), 'glossary links lead to lessons');
-ok(!workbenchable(SETS.x500()) && workbenchable(SETS.zd550()), 'only builds the workbench can load offer to open there');
+
+// one drone, two views: the lessons and the workbench must agree about it
+for (const f of Object.keys(SETS)) {
+  const b = SETS[f](), here = evaluate(b), there = fullAnalysis(b);
+  ok(teachable(b) && !there.checks.some((c) => c.level === 'fail'), `${f}: no failed check in the workbench either`);
+  ok(here.checks.every((c) => { const t = there.checks.find((x) => x.id === c.id && x.title === c.title); return t && t.value === c.value; }), `${f}: both show the same numbers`);
+}
+{
+  const { a, checks } = fullAnalysis(defaultBuild('starter')), plan = wiringPlan(a), text = JSON.stringify(buildGuide(a, checks, null).stages);
+  ok(PRESETS.starter && plan.carrier.id === 'pix6c' && plan.links.find((l) => l.id === 'here4').toPort === 'GPS1', 'the starter drone wires to a Pixhawk 6C, GPS on GPS1');
+  ok(!/Cube|PM07|Here4|KDE/.test(text), 'its build guide names only its own parts');
+  ok(plan.params.some(([k, v]) => k === 'BATT_VOLT_PIN' && v === 8), 'and uses the Pixhawk battery pins');
+}
+ok(!teachable(defaultBuild('octo')) && !teachable(defaultBuild('small')) && !teachable(null), 'designs outside the lessons stay in the workbench');
 ok(saved.get().build.frameId === 'x500', 'a new learner starts with the starter drone');
 
 // the practice flight can be flown on every frame: up, hold, along, down
@@ -62,6 +77,9 @@ for (const f of Object.keys(SETS)) {
   s.arm(true); go(3, { thr: 1 }); const up = h(); go(4, {}); const held = Math.abs(h() - up); go(3, { pitch: 0.8 }); const along = -s.pos[2]; go(3, {}); go(8, { thr: 0 });
   ok(up > 2 && held < 0.5 && along > 4 && s.landed && !s.crashed, `${f}: climbs to ${up.toFixed(1)} m, holds, moves ${along.toFixed(0)} m and lands`);
 }
-ok(defaultBuild('small').frameId !== 'x500', 'workbench defaults are unchanged');
+// the shared drone
+store['ldb.build.v1'] = JSON.stringify(defaultBuild('octo'));
+saved.set({ build: SETS.zd550() });
+ok(JSON.parse(store['ldb.build.v1']).frameId === 'zd550' && JSON.parse(store['ldb.build.mine']).frameId === 'd130x8', 'changing the drone in a lesson updates the workbench and sets an untaught design aside');
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

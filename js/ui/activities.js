@@ -10,7 +10,7 @@ import { bomRows } from '../export.js';
 const copy = b => ({ ...structuredClone({ ...b, printed: [] }), printed: b.printed });
 const money = n => '$'+Math.round(n).toLocaleString();
 const option = (label,value) => h('option', { value }, label);
-const heading = (step,title) => [h('small', {}, step), h('h1', {}, title)];
+const heading = (title) => [h('h1', {}, title)];
 const metric = (label,a,b,unit,precision=1) => {
   const max = Math.max(a,b,0.01);
   const row = (x,cls) => h('div', { class: 'ws-bar '+cls },
@@ -37,7 +37,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
     ...Object.entries(choices).map(([k,[l]]) => option(l,k)));
   const area = h('div');
   if (practice) experiment.value='camera';
-  pane.append(...(practice ? [] : heading('05  /  EXPERIMENT','What changes?')), experiment, area);
+  pane.append(...(practice ? [] : heading('What changes?')), experiment, area);
   let clearGoal=()=>{};
   if(!practice){
     const goals=h('div',{class:'ws-pills goal-picks'});
@@ -113,7 +113,7 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
       results.replaceChildren(h('h2', {}, (answer === guess ? '✓ You got it! ' : '')+answer+' · '+variants[select.value].label),
         note(choices[k][1]),
         ...(k==='capacity' && start.battery.mass_g_override!=null ? [note('This pack uses estimated weight. Keeping it clears your measured battery weight.')] : []),
-        h('small', {}, 'GREY · BEFORE     /     MINT · AFTER'),
+        h('small', {}, 'Grey: before. Blue: after.'),
         metric('Estimated hover',air(a),air(m),' min'), metric('Weight',a.auw,m.auw,' kg',2),
         ...more(metric('Peak hover throttle',a.hover*100,m.hover*100,'%',0),
         metric('Lift vs weight',a.tw,m.tw,'×',2), metric('Estimated cost',a.cost,m.cost,' USD',0),
@@ -121,13 +121,13 @@ export function experiments({preview,ctx,pane,button,note,close,reward,show,prac
         ...(k==='frame' ? [h('div',{class:'ws-row'},h('b',{},'What if one motor stops?'),
           note('Full control in the model · '+a.survivable+' of '+a.n+' failures before, '+m.survivable+' of '+m.n+' after.'),
           note('Each test removes a different motor. Extra arms alone cannot guarantee a safe landing.'))] : []),
-        ...m.fails.map(c => h('p',{class:'ws-error'},'✕ '+c.title)), ...m.warns.map(c => note('△ '+c.title))),
+        ...m.fails.map(c => h('p',{class:'ws-error'},''+c.title)), ...m.warns.map(c => note(''+c.title))),
         ...(practice ? [button('Try another prediction',setup)] : [note('Preview only. Discard to return to your original.'),
-        button(k === 'wind' ? 'Apply and fly →' : 'Keep this change', () => close(() => {
+        button(k === 'wind' ? 'Apply and fly' : 'Keep this change', () => close(() => {
           ctx.applyBuild(b, choices[k][0]); ctx.goMode(k === 'wind' ? 'fly' : 'build');
-        }), 'primary'), button('Discard preview',()=>experiment.onchange()), button('Explore my parts →', () => show('My parts'))]));
+        }), 'primary'), button('Discard preview',()=>experiment.onchange()), button('Explore my parts', () => show('My parts'))]));
       practice?.(answer);
-      if(practice && m.fails.length) results.prepend(note('⚠ This combination failed '+m.fails.length+' design checks.'));
+      if(practice && m.fails.length) results.prepend(note('This combination failed '+m.fails.length+' design checks.'));
       results.scrollIntoView({block:'start'});
       if (guess === answer) reward('Prediction pro');
     }
@@ -176,10 +176,10 @@ export function inventory({ctx,pane,guide,button,note,close,alive}) {
   const list = h('div');
   const search = button('Find builds for my shelf', find, 'primary');
   const owned = h('input',{type:'checkbox',onchange: refresh});
-  pane.append(...heading('06  /  MY PARTS','What can I build?'), note('Enter quantities you own. Your shelf is shared across designs on this device.'),
+  pane.append(...heading('What can I build?'), note('Enter quantities you own. Your shelf is shared across designs on this device.'),
     h('select', { 'aria-label':'Drone quantity', onchange: e => { copies = +e.target.value; refresh(); } }, option('One drone',1),option('Two identical drones · shared tools and ground gear',2)),
     summary, h('label',{},owned,' Only show builds I can make now'),search,matches,list,
-    button('Shopping list & hardware guide →', () => close(() => ctx.goAssemble('prep-kit'))));
+    button('Shopping list & hardware guide', () => close(() => ctx.goAssemble('prep-kit'))));
   for (const group of new Set(items.map(i => i.group))) {
     const section = h('details',{open: group === 'Drone parts'},h('summary',{},group));
     if (group === 'Other catalog items') section.append(h('input',{type:'search',placeholder:'Find a part…','aria-label':'Search other parts', oninput:e=>{
@@ -238,7 +238,7 @@ export function inventory({ctx,pane,guide,button,note,close,alive}) {
 }
 
 export function challenges({alive,preview,ctx,pane,button,note,close,progress,reward,show}) {
-  pane.append(...heading('07  /  CHALLENGES','Fix this drone'), note('Diagnose a practice quad. Your own design stays unchanged.'));
+  pane.append(...heading('Fix this drone'), note('Diagnose a practice quad. Your own design stays unchanged.'));
   const badges = h('div',{class:'ws-awards'});
   const cases = [
     ['Missing controller', b => { b.avionics.cube = 0; }, 'Flight controller', (_,x) => x.avionics.cube ? 'present' : 'missing', 'Restore the controller', 'Add a GPS mast', b => { b.avionics.cube = 1; }, 'The flight controller coordinates the speed controllers. GPS alone cannot balance a drone.'],
@@ -250,7 +250,7 @@ export function challenges({alive,preview,ctx,pane,button,note,close,progress,re
   function refreshBadges() {
     badges.replaceChildren(...awards.map(label=>{
       const got = progress.badges.includes(label);
-      return h('span',{class:got?'earned':''},h('b',{},got?'★':'☆'),label,got?' · earned':'');
+      return h('span',{class:got?'earned':''},label,got?' · earned':'');
     }));
   }
   refreshBadges();
@@ -270,5 +270,5 @@ export function challenges({alive,preview,ctx,pane,button,note,close,progress,re
       ...m.fails.slice(0,2).map(c=>note(c.title)),...actions,result));
   });
   pane.append(h('h2',{},'Your badges'),badges, milestoneList() || '',
-    button('Practice assembly',()=>show('Build')),button('Flight missions',()=>close(()=>ctx.openMissions())),button('Fly my drone →',()=>close(()=>ctx.goMode('fly')),'primary'));
+    button('Practice assembly',()=>show('Build')),button('Flight missions',()=>close(()=>ctx.openMissions())),button('Fly my drone',()=>close(()=>ctx.goMode('fly')),'primary'));
 }

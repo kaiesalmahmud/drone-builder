@@ -25,6 +25,13 @@ export function payloadClearance(p, gearHeight) {
 const ECALC = 'https://ecalc.ch/calcinclude/help/xcoptercalchelp.htm';
 const pct = (x) => `${(x * 100).toFixed(0)}%`;
 
+/** Worst-case current: full throttle on a fresh battery, at the voltage the pack holds under that load. */
+export function loadedMax(a) {
+  let volts = a.r.pack.vFull, op;
+  for (let i = 0; i < 12; i++) { op = a.unit.max(volts); volts = (volts + a.r.pack.solve(op.power * a.rotors.length, 1).V) / 2; }
+  return { current: op.current, power: op.power, total: op.current * a.rotors.length, volts };
+}
+
 export function runChecks(a, printedReport = []) {
   const out = [];
   const add = (c) => out.push(c);
@@ -52,10 +59,10 @@ export function runChecks(a, printedReport = []) {
 
   // ---------- Propulsion compatibility
   const exact = findTable(motor.id, prop.id, pack.S), anyT = tablesFor(motor.id, prop.id);
-  if (exact) add({ id: 'pair', cat: 'Compatibility', level: 'pass', title: 'Motor + prop + voltage tested by KDE', value: `${pack.S}S`, detail: 'Operating points come straight from the KDE dynamometer sweep.', src: motor.src });
-  else if (anyT.length) add({ id: 'pair', cat: 'Compatibility', level: 'warn', title: 'Voltage not tested with this prop', value: `${pack.S}S`, detail: `KDE tested ${motor.id} + ${prop.id} only at ${anyT.map((t) => t.cells + 'S').join(', ')}. Results are extrapolated from that sweep${a.unit.otherVoltage ? '' : ''}.`, src: motor.src });
-  else add({ id: 'pair', cat: 'Compatibility', level: 'fail', title: 'Unsupported motor + prop pairing', value: 'no KDE data',
-    detail: `KDE publishes no test data for ${motor.id} + ${prop.id}. Results use the calibrated physics model (confidence L).${motor.minPropIn && prop.d < motor.minPropIn ? ` ${motor.id} is specified for ${motor.minPropIn}–${motor.maxPropIn}" props.` : ''}`, src: motor.src });
+  if (exact) add({ id: 'pair', cat: 'Compatibility', level: 'pass', title: `Motor + prop + voltage tested by ${exact.source || 'KDE'}`, value: `${pack.S}S`, detail: `Operating points come straight from the ${exact.source ? exact.source + ' test table' : 'KDE dynamometer sweep'}.`, src: motor.src });
+  else if (anyT.length) add({ id: 'pair', cat: 'Compatibility', level: 'warn', title: 'Voltage not tested with this prop', value: `${pack.S}S`, detail: `${motor.source || 'KDE'} tested ${motor.id} + ${prop.id} only at ${anyT.map((t) => t.cells + 'S').join(', ')}. Results are extrapolated from that sweep${a.unit.otherVoltage ? '' : ''}.`, src: motor.src });
+  else add({ id: 'pair', cat: 'Compatibility', level: 'fail', title: 'Unsupported motor + prop pairing', value: motor.source ? 'no test data' : 'no KDE data',
+    detail: `${motor.source || 'KDE'} publishes no test data for ${motor.id} + ${prop.id}. Results use the calibrated physics model (confidence L).${motor.minPropIn && prop.d < motor.minPropIn ? ` ${motor.id} is specified for ${motor.minPropIn}–${motor.maxPropIn}" props.` : ''}`, src: motor.src });
   if (prop.d > motor.maxPropIn) add({ id: 'propsize', cat: 'Compatibility', level: 'fail', title: 'Prop larger than motor maximum', value: `${prop.d}" > ${motor.maxPropIn}"`, detail: 'Exceeds the KDE-recommended prop range; overheating risk.', src: motor.src });
 
   if (adapter) {
@@ -77,14 +84,14 @@ export function runChecks(a, printedReport = []) {
     detail: bad.length ? bad.map(([n, rg]) => `${n}: ${rg[0]}–${rg[1]}S`).join('; ') : vChecks.map(([n, rg]) => `${n.split(' ').slice(-1)[0]} ${rg[0]}–${rg[1]}S`).join(' · '), src: '' });
   if (pdb.id === 'pm07') add({ id: 'pm07label', cat: 'Electrical', level: 'info', title: 'PM07 voltage range', value: '2–12S', detail: 'Holybro documents the PM07 for 2–12S packs. Check the label on your unit, since listings sometimes differ.', src: pdb.src });
 
-  const iMaxMotor = max.opFull.current, iHoverMotor = hover.motorCurrentMax;
+  const loaded = loadedMax(a), iMaxMotor = loaded.current, iHoverMotor = hover.motorCurrentMax;
   const mRatio = iMaxMotor / motor.iCont;
   add({ id: 'motorI', cat: 'Electrical', level: mRatio < 0.7 ? 'pass' : mRatio <= 1 ? 'warn' : 'fail', title: 'Motor current at full throttle', value: `${iMaxMotor.toFixed(1)} / ${motor.iCont} A`,
-    detail: `Full-charge (${pack.vFull.toFixed(1)} V) 100% throttle vs ${motor.id} continuous rating (180 s, ≥5 mph airflow). Power ${max.opFull.power.toFixed(0)} W vs ${motor.pCont} W.${mRatio > 1 ? ' Limit with MOT_SPIN_MAX / lower voltage, or accept bursts < 2 s only.' : ''}`, src: motor.src });
+    detail: `Fresh battery at 100% throttle, ${loaded.volts.toFixed(1)} V under that load, vs ${motor.id} continuous rating (180 s, ≥5 mph airflow). Power ${loaded.power.toFixed(0)} W vs ${motor.pCont} W.${mRatio > 1 ? ' Limit with MOT_SPIN_MAX / lower voltage, or accept bursts < 2 s only.' : ''}`, src: motor.src });
   const eRatio = iMaxMotor / esc.iCont;
   add({ id: 'escI', cat: 'Electrical', level: eRatio <= 0.85 ? 'pass' : eRatio <= 1 ? 'warn' : 'fail', title: 'ESC current at full throttle', value: `${iMaxMotor.toFixed(1)} / ${esc.iCont} A`,
     detail: `eCalc warns above 85% of continuous; recommend ESC continuous ≥ 1.2× max motor current (${(1.2 * iMaxMotor).toFixed(0)} A). Peak ${esc.iPeak} A for 5 s.`, src: esc.src });
-  const iTot = max.currentFull, iHov = hover.current;
+  const iTot = loaded.total, iHov = hover.current;
   const pdbLvl = iTot <= pdb.iCont ? 'pass' : iHov <= pdb.iCont * 0.8 && iTot <= pdb.iSurge ? 'warn' : 'fail';
   add({ id: 'pdb', cat: 'Electrical', level: pdbLvl, title: `${pdb.name} current`, value: `${iTot.toFixed(0)} A max / ${iHov.toFixed(0)} A hover`,
     detail: `Rated ${pdb.iCont} A continuous, ${pdb.iSurge} A surge. Full throttle is ${(iTot / pdb.iCont).toFixed(1)}× continuous.${pdb.id === 'kore' ? ' Confirm whether ESC current actually routes through the Kore sense path.' : ''}`, src: pdb.src });
@@ -97,7 +104,7 @@ export function runChecks(a, printedReport = []) {
     const er = a.endurance.endReason;
     add({ id: 'sag', cat: 'Electrical', level: er === 'capacity' ? 'pass' : 'warn', title: 'Voltage sag at end of flight', value: `${(a.endurance.vEnd / pack.S).toFixed(2)} V/cell`, detail: er === 'capacity' ? 'Flight ends on capacity, not on cut-off voltage.' : `Flight ends early on ${er}.`, src: '' });
   }
-  add({ id: 'escproto', cat: 'Electrical', level: 'info', title: 'ESC protocol', value: 'PWM', detail: 'KDE documents no DShot or telemetry: set MOT_PWM_TYPE=0, use a throttle-based harmonic notch (no RPM telemetry).', src: esc.src });
+  add({ id: 'escproto', cat: 'Electrical', level: 'info', title: 'ESC protocol', value: 'PWM', detail: esc.id === 'BLS-20A' ? 'BLHeli_S also accepts DShot. The plan uses normal PWM on the main outputs (MOT_PWM_TYPE=0) because it works on every board.' : 'KDE documents no DShot or telemetry: set MOT_PWM_TYPE=0, use a throttle-based harmonic notch (no RPM telemetry).', src: esc.src });
 
   // ---------- Geometry
   const wb = frame.wheelbase, Dmm = prop.d * 25.4;

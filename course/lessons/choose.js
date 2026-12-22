@@ -3,6 +3,7 @@ import { html, useState, useMemo, useEffect, store, useStore, useDesign, Btn, Sa
 import { Drone3D } from '../view3d.js';
 import { TopView } from '../topview.js';
 import { Split, useLesson } from '../frame.js';
+import { Plot } from '../plot.js';
 import { BOARDS, partLabel } from '../data.js';
 import { JOBS, options, withFrame, withJob, withPart, evaluate, issues, maxPropIn, batterySweep, partsList, CAPACITIES } from '../model.js';
 import { FRAMES } from '../../js/data/components.js';
@@ -51,27 +52,23 @@ function Prop() {
 function Motor() {
   const { build } = useStore(), { m, a } = useDesign();
   const opts = useMemo(() => options('motor', build), [JSON.stringify(build)]), cur = opts.find((o) => o.id === build.motorId);
-  const each = m.liftKg * 1000 / a.rotors.length, need = m.kg * 1000 / a.rotors.length;
+  const each = m.liftKg * 1000 / a.rotors.length, need = m.kg * 1000 / a.rotors.length, curve = useMemo(() => a.unit.curve(a.hover.V, 40), [a]);
   return html`<${Split} stage=${html`<${Drone3D} build=${build} focus=${['motor', 'prop']} spin=${0.6} alt="Your motors and propellers" /><div class="stage-foot"><${Meter} label="Most one motor can lift" value=${each} max=${need * 4} lo=${need * 1.8} text=${Math.round(each) + ' g'} tone=${cur?.why ? 'bad' : ''} /><p class="soft">Each motor holds up ${Math.round(need)} g in a hover. The green area is about twice that or more.</p></div>`}>
     <p>Your propeller is <b>${a.r.prop.d} inches</b>. The motor has to turn it without overheating, and lift about <b>twice</b> the drone’s weight at full power. You hover on half and keep the rest for wind and climbing.</p>
     <p>The <b>Kv</b> number is how fast a motor spins for each volt. Small propellers want a high number. Big propellers want a low one.</p>
     <div class="opts">${opts.map((o) => html`<${Choice} key=${o.id} on=${o.id === build.motorId} bad=${!!o.why} title=${partLabel(o.id)} line=${`${o.part.kv} Kv, ${o.part.mass_g} g, up to ${o.part.iCont} A`} note=${o.why} side=${!o.why && html`<${RowSide} o=${o} />`} onClick=${() => save(o.build)} />`)}</div>
+    <${Plot} alt="Thrust and current of one motor against throttle" height=${300} series=${[{ points: curve.map((q) => [q.throttle * 100, q.thrust_g]) }, { points: curve.map((q) => [q.throttle * 100, q.current]), axis: 'right', color: '#d9540f' }]}
+      xLabel="Throttle (%)" yLabel="Thrust of one motor (g)" y2Label="Current of one motor (A)" xMin=${0} xMax=${100} markers=${[{ x: a.hover.throttleMax * 100, label: 'hover', color: '#c9430a' }, { y: a.r.motor.iCont, axis: 'right', label: `limit ${a.r.motor.iCont} A`, color: '#c22f2f' }]} />
     ${!cur?.why && html`<${Say} tone="ok">This motor has been tested with your propeller. Together they lift ${m.lift.toFixed(1)} times the drone’s weight.</${Say}>`}
     <${Keep} ok=${cur && !cur.why} />
   </${Split}>`;
 }
 
 function Curve({ sweep, cap, target }) {
-  const W = 520, H = 250, L = 44, B = 36, maxM = Math.max(target * 1.2, ...sweep.map((s) => (s.flies ? s.minutes : 0))), X = (i) => L + i / (sweep.length - 1) * (W - L - 16), Y = (v) => H - B - v / maxM * (H - B - 34);
-  const fly = sweep.map((s, i) => [X(i), Y(s.flies ? s.minutes : 0), s]), i = sweep.findIndex((s) => s.capacity === cap);
-  return html`<svg class="curve" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label="Hover time for each battery size">
-    <line x1=${L} x2=${W - 16} y1=${Y(target)} y2=${Y(target)} class="cv-goal" /><text x=${W - 16} y=${Y(target) - 6} text-anchor="end" class="cv-t goal">Your job: ${target} min</text>
-    <polyline points=${fly.map(([x, y]) => x + ',' + y).join(' ')} class="cv-line" />
-    ${fly.map(([x, y, s]) => html`<circle cx=${x} cy=${y} r=${s.capacity === cap ? 9 : 4} class=${'cv-dot' + (s.lift < 1.6 ? ' bad' : '') + (s.capacity === cap ? ' on' : '')} />`)}
-    <text x=${L} y="20" class="cv-t">Hover time (minutes)</text><text x=${L - 8} y=${Y(0) + 4} text-anchor="end" class="cv-t">0</text><text x=${L - 8} y=${Y(Math.floor(maxM / 5) * 5) + 4} text-anchor="end" class="cv-t">${Math.floor(maxM / 5) * 5}</text>
-    ${[0, sweep.length - 1].map((k) => html`<text x=${X(k)} y=${H - 12} text-anchor=${k ? 'end' : 'start'} class="cv-t">${sweep[k].capacity.toLocaleString('en-US')} mAh</text>`)}
-    ${i > 0 && i < sweep.length - 1 && html`<text x=${X(i)} y=${H - 12} text-anchor="middle" class="cv-t on">${cap.toLocaleString('en-US')}</text>`}
-  </svg>`;
+  const pts = (list) => list.map((s) => [s.capacity / 1000, s.flies ? s.minutes : 0]), now = sweep.find((s) => s.capacity === cap), weak = sweep.filter((s) => s.lift < 1.6);
+  return html`<div class="plot-wide"><${Plot} alt=${`Hover time for each battery size. Yours, ${cap} mAh, gives ${now ? now.minutes.toFixed(0) : 'an unknown number of'} minutes.`} height=${300}
+    series=${[{ name: 'Lifts at least 1.6 times its weight', points: pts(sweep), dots: true }, ...(weak.length ? [{ name: 'Too heavy to be safe', points: pts(weak), scatter: true, color: '#c22f2f', r: 4 }] : [])]}
+    xLabel="Battery size (Ah)" yLabel="Hover time (min)" xMin=${0} xMax=${22} yLeft=${[0, Math.max(target * 1.2, ...pts(sweep).map((q) => q[1]))]} markers=${[{ y: target, label: `your job: ${target} min`, color: '#1d7a4c' }]} point=${{ x: cap / 1000 }} /></div>`;
 }
 function Battery() {
   const { build, job } = useStore(), { m, a, checks } = useDesign(), S = build.battery.cells, cap = build.battery.capacity, target = JOBS[job].minutes;
@@ -142,7 +139,7 @@ function Review() {
       <li><b>${Math.round(m.hover * 100)}% throttle to hover.</b> ${m.hover < 0.65 ? 'That leaves room to climb and correct.' : 'That leaves little room to climb and correct.'}</li>
       <li><b>${fmt.min(m.minutes)} minutes of hover,</b> landing with a fifth of the battery left. ${J.name} needs about ${J.minutes}.</li>
     </ul>
-    ${list.length > 0 && html`<h2>${ok ? 'Good to know' : 'Fix these'}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX[x.id] && html`<a href=${'#/' + FIX[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
+    ${list.length > 0 && html`<h2>${ok ? 'Good to know' : 'Fix these'}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}.</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX[x.id] && html`<a href=${'#/' + FIX[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
     <details class="real"><summary>Parts list, about ${fmt.usd(m.cost)}</summary><${Parts} rows=${rows} /></details>
     ${!done && ok && html`<${Btn} kind="go" onClick=${finish}>This is my drone</${Btn}>`}
   </${Split}>`;

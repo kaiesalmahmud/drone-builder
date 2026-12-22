@@ -9,7 +9,7 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
     ['batt','Power','Find the missing supply to the power board.','Battery','Board offline','Board powered'],
     ['batt','Voltage','Your design uses '+cells+' cells in series. Which pack matches?','Pack','Voltage mismatch · blocked','Matches this design'],
     ['here4','Compass','Heading shifts when power cables are near the compass. What should you investigate first?','Check','Interference remains','Interference reduced','Sensor placement','Map zoom','Keep the compass away from high-current wiring.'],
-    ['batt','Monitor','Voltage disagrees with a reference meter. Which sensor should you check in this build?','Monitor','Reading still differs','Correct sensor selected',carrier==='kore'?'Kore onboard':'PM07 power board',carrier==='kore'?'PM07 power board':'Kore onboard','Verify the monitor type and calibration against an independent reading.'],
+    ['batt','Monitor','Voltage disagrees with a reference meter. Which sensor should you check in this build?','Monitor','Reading still differs','Correct sensor selected',carrier==='kore'?'Kore onboard':carrier==='pix6c'?'PM02 power module':'PM07 power board',carrier==='kore'?'PM07 power board':'Kore onboard','Verify the monitor type and calibration against an independent reading.'],
     ...(carrier==='std'?[['batt','ADS-B','No traffic messages in the simulator. Where is the built-in receiver connected?','Inspect','No internal link','Receiver link found','Internal Serial 5','TELEM1','Check receiver configuration and message routing. A quiet sky alone does not prove a fault.']]:[])
   ].filter(([id])=>links.some(l=>l.id===id));
   let index=0;
@@ -28,7 +28,7 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
     const status=h('div',{class:'diagnostic',role:'status'});
     const strip=h('div',{class:'ws-pills'});
     const action=button('Run test',()=>run(true),'primary run-test');
-    const next=button('Next fault →',()=>{
+    const next=button('Next fault',()=>{
       index=cases.findIndex(c=>!solved.has(c[1]));
       render();
     },'primary');
@@ -47,9 +47,9 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
       status.classList.toggle('ok',ok);
       status.replaceChildren(ok?'✓ '+pass:'✕ '+fail);
       if(id==='rx')status.append(h('progress',{value:ok?+stick.value:0,max:100,'aria-label':'Received channel'}));
-      else if(id==='sig1')status.append(h('div',{class:'test-motors'},...[1,2].map(n=>h('span',{class:n===(ok?1:2)?'spinning':''},'✣ '+n))));
+      else if(id==='sig1')status.append(h('div',{class:'test-motors'},...[1,2].map(n=>h('span',{class:n===(ok?1:2)?'spinning':''},''+n))));
       else if(reason)status.append(h('p',{},reason));
-      else if(!voltage)status.append(h('b',{},ok?'● ONLINE':'○ OFFLINE'));
+      else if(!voltage)status.append(h('b',{},ok?'Online':'Offline'));
       say(ok?'✓ Test passed':voltage?'S counts cells in series':reason?'Review the clue and try again':({rx:'Look for a receiver input',sig1:'Check the motor assignment',here4:'Find the CAN bus in the plan',batt:'Find the main battery input'})[id]);
       next.hidden=!ok;
       action.hidden=ok;
@@ -69,9 +69,9 @@ export function faultBoard({carrier,links,cells,button,pane,say,highlight,back,r
       }
       if(reveal)(next.hidden?status:next).scrollIntoView({block:'nearest'});
     }
-    pane.replaceChildren(h('small',{},'SIMULATED FAULTS · '+(index+1)+' / '+cases.length),
+    pane.replaceChildren(h('small',{},'Simulated faults · '+(index+1)+' / '+cases.length),
       h('h2',{},title+' test'),h('details',{class:'fault-list'},h('summary',{},'Choose a fault · '+solved.size+' solved'),h('div',{class:'ws-pills'},...cases.map((c,i)=>button((solved.has(c[1])?'✓ ':'')+c[1],()=>{index=i;render();},i===index?'on':'')))),
-      h('p',{},prompt),h('strong',{},label+' →'),strip,...(id==='rx'?[stick]:[]),status,action,next,button('Back to wiring',back));
+      h('p',{},prompt),h('strong',{},label+''),strip,...(id==='rx'?[stick]:[]),status,action,next,button('Back to wiring',back));
     highlight(title==='ADS-B'?['cube']:[link.slot,id==='batt'?'pdb':'cube']);
     pane.scrollTop=0;say(voltage?'S counts cells in series':'Choose an answer, then run the test');
   }
