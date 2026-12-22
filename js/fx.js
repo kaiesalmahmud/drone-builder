@@ -46,14 +46,13 @@ export class PropWash {
       const tw = T / Math.max(1e-6, f.m * 9.81 / f.n); // thrust relative to a hover share
       this.acc[i] = (this.acc[i] || 0) + dt * 90 * Math.min(2.2, tw);
       mesh.getWorldPosition(this._v);
-      const sign = f.rotors[i].lower ? 1 : 1;
       while (this.acc[i] >= 1) {
         this.acc[i] -= 1; if (this.n >= this.max) break;
         const k = this.n++, a = Math.random() * Math.PI * 2, rr = R * (0.35 + 0.6 * Math.sqrt(Math.random()));
         const ox = Math.cos(a) * rr, oz = Math.sin(a) * rr, j = 0.75 + Math.random() * 0.5;
         for (let c = 0; c < 3; c++) {
           const ax = c === 0 ? this._ax.x : c === 1 ? this._ax.y : this._ax.z, az = c === 0 ? this._az.x : c === 1 ? this._az.y : this._az.z, up = c === 0 ? this._up.x : c === 1 ? this._up.y : this._up.z;
-          this.p[k * 3 + c] = (c === 0 ? this._v.x : c === 1 ? this._v.y : this._v.z) + ax * ox + az * oz - up * 0.02 * sign;
+          this.p[k * 3 + c] = (c === 0 ? this._v.x : c === 1 ? this._v.y : this._v.z) + ax * ox + az * oz - up * 0.02;
           this.v[k * 3 + c] = -up * vi * j + f.vel[c] * 0.6 + (Math.random() - 0.5) * 0.6;
         }
         this.age[k] = 0; this.life[k] = 0.45 + Math.random() * 0.35; this.dust[k] = 0;

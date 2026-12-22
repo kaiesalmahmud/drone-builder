@@ -49,14 +49,14 @@ const cards={
     i=>route(i?['GPS','Controller','Motors']:['Receiver','Controller','Motors'],i?violet:blue),[['rx','cube'],['here4','gpsmast','cube']]],
   wiring:['Trace a connection', ['Power','Signal','Data'], ['Battery energy passes through a power board to each motor controller (ESC).','The flight controller sends speed commands. In this example MAIN 3 controls motor 3 through its ESC.','CAN is a shared data connection. Here4 GPS and CubeID can send messages to the flight controller on it.'],
     i=>route([['Battery','Board','ESC'],['MAIN 3','ESC 3','Motor 3'],['Here4','CAN','Controller']][i],[gold,blue,violet][i]),[['battery','pdb','esc'],['cube','esc','motor'],['here4','cubeid','cube']]],
-  balance:['Move the camera', ['Centered','Right'], ['The yellow dot marks the balance point, also called the center of gravity. Keep it near the middle.','Move weight right and the right motors lift harder. Moving it forward makes the front motors work harder.'],
+  balance:['Move the camera', ['Centered','Right'], ['The dot marks the balance point, also called the center of gravity. Keep it near the middle.','Move weight right and the right motors lift harder. Moving it forward makes the front motors work harder.'],
     i=>side(i*54,true)+dot(136+i*15,41,6,'#14212e')+arrow(29,i?23:40)+arrow(243,i?69:40),['payload','battery']],
   redundancy:['Lose one motor', ['All six','One stops'], ['Six motors provide lift and control. Their spin directions help cancel twisting forces.','In this simulated layout, five motors can still lift the drone but may lose control of yaw. Extra motors never guarantee a safe landing.'],
     i=>overhead(6,false,i)+label(200,44,i?'5 running':'6 running',i?gold:mint,16)+label(200,66,i?'May spin':'Stable heading'),['motor','prop']],
   printed:['Can a mast vibrate too much?', ['At rest','Vibrating'], ['A printed mount holds a sensor in place. Its shape and stiffness affect how easily it shakes.','A mast can shake strongly when its natural frequency matches the rotor speed. 3,600 turns per minute equals 60 per second.'],
     i=>box(54,85,164,12,blue)+[...(i?[-18,18]:[]),0].map(d=>line(136,85,136+d,25,d?'#d5dee4':violet,6)+box(114+d,18,44,10,d?'#d5dee4':mint)).join('')+label(212,54,i?'60 Hz':'Still',gold,14),['gpsmast','printed']],
-  verify:['Ready for the next step?', ['Design','Practice','Hardware'], ['Start with the design checks. Resolve blocking issues before trying a guided hover.','Practice a hover and landing in the simulator. A prediction can’t confirm the real drone is ready.','Use the Build Guide for the physical steps. Check actual parts, wiring and calibration against the hardware instructions.'],
-    i=>['Checks','Simulator','Build Guide'].map((s,j)=>dot(46+90*j,37,17,i===j?mint:'#a3b1bc')+label(46+90*j,42,j+1,i===j?ink:'white',15)+label(46+90*j,78,s)).join(''),[]]
+  verify:['Ready for the next step?', ['Design','Practice','Hardware'], ['Start with the design checks. Resolve blocking issues before trying a guided hover.','Practice a hover and landing in the simulator. A prediction can’t confirm the real drone is ready.','Use the build guide for the physical steps. Check actual parts, wiring and calibration against the hardware instructions.'],
+    i=>['Checks','Simulator','Build guide'].map((s,j)=>dot(46+90*j,37,17,i===j?mint:'#a3b1bc')+label(46+90*j,42,j+1,i===j?ink:'white',15)+label(46+90*j,78,s)).join(''),[]]
 };
 
 export function activity(ctx,id) {

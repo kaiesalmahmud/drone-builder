@@ -25,7 +25,7 @@ export function metricDefs(ctx) {
     { k: 'auw', label: 'All-up weight', term: 'auw', v: m.auw.toFixed(2), unit: 'kg', better: -1, fmtD: (d) => d.toFixed(2), sub: `frame MTOW ${mt.toFixed(1)} kg`, lvl: lv('mtow'),
       gauge: { min: 0, max: mt * 1.15, val: m.auw, bands: [[0, mt * 0.9, 'pass'], [mt * 0.9, mt, 'warn'], [mt, 1e9, 'fail']] } },
     { k: 'gpw', label: 'Efficiency', term: 'gpw', v: m.gpw.toFixed(2), unit: 'g/W', better: 1, fmtD: (d) => d.toFixed(2), sub: `${a.hover.power.toFixed(0)} W to hover`, lvl: lv('eff') },
-    { k: 'cost', label: 'Hardware cost', v: `$${(m.cost / 1000).toFixed(1)}k`, unit: '', better: -1, fmtD: (d) => `$${Math.abs(d).toFixed(0)}`, sub: 'list prices + est. battery', lvl: '' },
+    { k: 'cost', label: 'Hardware cost', v: `$${Math.round(m.cost).toLocaleString('en-US')}`, unit: '', better: -1, fmtD: (d) => `$${Math.abs(d).toFixed(0)}`, sub: 'list prices + est. battery', lvl: '' },
     { k: 'maxI', label: 'Max current', term: 'crate', v: m.maxI.toFixed(0), unit: 'A', better: -1, fmtD: (d) => d.toFixed(0), sub: `${m.motorI.toFixed(1)} A per motor · hover ${a.hover.current.toFixed(0)} A`, lvl: [lv('pdb'), lv('motorI'), lv('escI')].includes('fail') ? 'fail' : [lv('motorI'), lv('escI')].includes('warn') ? 'warn' : '' },
     { k: 'survivable', label: 'Motor-out', term: 'motorout', v: `${m.survivable}/${m.n}`, unit: '', better: 1, fmtD: (d) => d.toFixed(0), sub: m.yawOnly ? `${m.yawOnly} more if yaw is sacrificed` : m.n <= 4 ? 'quads cannot survive one' : 'full control after any failure', lvl: lv('motorout') },
     { k: 'cg', label: 'CG offset', term: 'cg', v: m.cg.toFixed(1), unit: 'mm', better: -1, fmtD: (d) => d.toFixed(1), sub: `${(a.mp.cg[1] * 1000).toFixed(0)} mm vertical vs hub`, lvl: lv('cg') },
@@ -156,7 +156,7 @@ function renderChecksSimple(ctx) {
   for (const c of fails) el.append(checkCard(ctx, c, { plain: true }));
   if (warns.length) {
     const open = !!ctx.ui.simpleNotes;
-    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} to read before you build`, h('span', {}, warns.some((c) => BUILD_ACTION.has(c.id)) ? 'not blockers, but marks one that needs a change when you build' : 'not blockers, but worth knowing')));
+    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} to read before you build`, h('span', {}, warns.some((c) => BUILD_ACTION.has(c.id)) ? 'not blockers, but at least one needs a change when you build' : 'not blockers, but worth knowing')));
     if (open) for (const c of warns) el.append(checkCard(ctx, c, { plain: true }));
   }
 }

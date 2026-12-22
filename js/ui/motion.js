@@ -19,10 +19,10 @@ const topics={
   motors:['Speed','Compare unloaded speed at 10 volts. Rotation is slowed down to make the difference visible.'],
   battery:['Battery','Two packs add charge and mass. Compare estimated hover time for this sample.'],
   avionics:['GPS','The sensor sends position data to the controller. The mast separates it from power wiring.'],
-  balance:['Balance','Slide the camera. The yellow dot is the center of gravity. Watch it move toward the load.'],
+  balance:['Balance','Slide the camera. The orange dot is the center of gravity. Watch it move toward the load.'],
   redundancy:['Motor loss','One motor stops. Watch its lift disappear. This shows the lost force, not a predicted landing.'],
   printed:['Mount','Compare a stationary sensor mast with exaggerated vibration. The sensor moves with its mount.'],
-  verify:['Hover','Follow the model through lift, hover and descent. Practice the controls in Simulator.']
+  verify:['Hover','Follow the model through lift, hover and descent. Practice the controls in Fly.']
 };
 const starts={wiring:'signal',anatomy:'anatomy'};
 const groups={frame:['Quad','Hexa','X8'],battery:['One pack','Two packs'],mission:['Empty','300 g camera'],motors:['400 Kv','800 Kv'],props:['12.5″','15.5″'],printed:['Still','Vibrating'],redundancy:['All running','Stop one']};
@@ -147,7 +147,7 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
       extra.append('Camera',slider,center);
     }
     load();if(id==='balance')camera(0,.45,1);else if(motions.includes(id)||id==='redundancy')camera(0,.82,1);
-    say(mode==='balance'?'Yellow dot = balance point':motions.includes(id)?'Longer arrow = more lift · blue nose points forward':'Illustration · drag to orbit');
+    say(mode==='balance'?'Orange dot = balance point':motions.includes(id)?'Longer arrow = more lift · blue nose points forward':'Illustration · drag to orbit');
     sync();pane.scrollTop=0;
   }
   function draw(){

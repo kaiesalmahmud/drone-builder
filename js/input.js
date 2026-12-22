@@ -7,10 +7,14 @@ const DEFAULT_MAP = {
 };
 const TARANIS_MAP = { thr: { axis: 2, invert: false }, yaw: { axis: 3, invert: false }, pitch: { axis: 1, invert: false }, roll: { axis: 0, invert: false } };
 
+const savedMap = () => {
+  try { const m = JSON.parse(localStorage.getItem(KEY)); return Object.keys(DEFAULT_MAP).every((ch) => Number.isInteger(m?.[ch]?.axis)) ? m : null; } catch { return null; }
+};
+
 export class PilotInput {
   constructor() {
     this.keys = new Set(); this.thrStab = 0; this.state = { thr: 0, roll: 0, pitch: 0, yaw: 0 };
-    this.map = JSON.parse(localStorage.getItem(KEY) || 'null') || structuredClone(DEFAULT_MAP);
+    this.map = savedMap() || structuredClone(DEFAULT_MAP);
     this.deadband = 0.04; this.expo = 0.3;
     this.onAction = null;
     window.addEventListener('keydown', (e) => {

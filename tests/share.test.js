@@ -37,5 +37,15 @@ ok(sanitizeBuild(structuredClone(mesh), { keepSTL: true }).printed[0].stlPositio
 mesh.printed[0].stlPositions = [0, 0, 'x', 1, 0, 0, 0, 1, 0];
 ok(!sanitizeBuild(structuredClone(mesh), { keepSTL: true }).printed[0].stlPositions, 'invalid mesh data dropped');
 
+{
+  const base = defaultBuild('quad'), raw = JSON.parse(JSON.stringify(base));
+  Object.assign(raw, { motorId: 'toString', escId: 'constructor', hexPattern: 'x', bladeScrew: 7 });
+  Object.assign(raw.battery, { chem: 'valueOf', cells: 1e9, packs: 0, capacity: -5 }); raw.customFrame.layout = 'nope'; raw.customFrame.wheelbase = 0;
+  const c = sanitizeBuild(raw);
+  ok(c.motorId === base.motorId && c.escId === base.escId && c.battery.chem === base.battery.chem, 'built-in object names are not accepted as part ids');
+  ok(c.hexPattern === base.hexPattern && c.bladeScrew === base.bladeScrew && c.customFrame.layout === base.customFrame.layout, 'unknown list values replaced');
+  ok(c.battery.cells === 14 && c.battery.packs === 1 && c.battery.capacity === 100 && c.customFrame.wheelbase === 100, 'battery and frame numbers held to a workable range');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

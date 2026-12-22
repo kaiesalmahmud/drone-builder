@@ -34,6 +34,7 @@ function silhouette(a){
     motors.map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+radius+'" ry="'+radius*.39+'" fill="#1d5fb814" stroke="#1d5fb8"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="#14212e"/>').join('')+'</svg>'});
 }
 const purpose={
+ starter:'The drone from the lessons. A 50 cm kit that is easy to buy, build and repair.',
  small:'Start here · four motors and a compact frame for practicing your first hover.',
  quad:'More room for propellers. Try fixing the adapter before flying.',
  hex:'Six motors spread the load. Explore how motor order affects control.',

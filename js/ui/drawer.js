@@ -107,7 +107,7 @@ export class Drawer {
       this.line().set({ series: [{ name: 'Flight time (min)', points: pts.map((p) => [p.c / 1000, p.e]), color: PALETTE[0] }, { name: 'Hover throttle (%)', points: pts.map((p) => [p.c / 1000, p.hov]), axis: 'right', color: PALETTE[1] }],
         xLabel: 'Capacity per pack (Ah)', yLabel: 'Flight time (min)', y2Label: 'Hover throttle (%)', xMin: 0, xMax: 40, yLeft: null, yRight: [0, 100],
         markers: [{ x: ctx.state.build.battery.capacity / 1000, label: 'yours', color: TONE.power }, { y: 65, axis: 'right', label: '65% limit', color: TONE.bad }, ...(best.c ? [{ x: best.c / 1000, label: `longest ${(best.c / 1000).toFixed(0)} Ah`, color: TONE.ok }] : []), ...(firstHeavy ? [{ x: firstHeavy.c / 1000, label: 'too heavy', color: TONE.bad }] : []), ...(lastWeak ? [{ x: lastWeak.c / 1000, label: 'C rating too low', color: TONE.warn }] : [])] });
-      this.side([['Your pack', `${(ctx.state.build.battery.packs || 1) > 1 ? ctx.state.build.battery.packs + ' × ' : ''}${(ctx.state.build.battery.capacity / 1000).toFixed(0)} Ah → ${ctx.metrics.endurance.toFixed(1)} min`], ['Longest within limits', best.c ? `${(best.c / 1000).toFixed(0)} Ah → ${best.e.toFixed(1)} min` : '—'], ['Doubling 8→16 Ah', (() => { const p8 = pts.find((p) => p.c === 8000), p16 = pts.find((p) => p.c === 16000); return p8 && p16 ? `+${((p16.e / p8.e - 1) * 100).toFixed(0)}% time` : '—'; })()]], 'Diminishing returns',
+      this.side([['Your pack', `${(ctx.state.build.battery.packs || 1) > 1 ? ctx.state.build.battery.packs + ' × ' : ''}${+(ctx.state.build.battery.capacity / 1000).toFixed(1)} Ah → ${ctx.metrics.endurance.toFixed(1)} min`], ['Longest within limits', best.c ? `${(best.c / 1000).toFixed(0)} Ah → ${best.e.toFixed(1)} min` : '—'], ['Doubling 8→16 Ah', (() => { const p8 = pts.find((p) => p.c === 8000), p16 = pts.find((p) => p.c === 16000); return p8 && p16 ? `+${((p16.e / p8.e - 1) * 100).toFixed(0)}% time` : '—'; })()]], 'Diminishing returns',
         'Each extra amp-hour adds weight, which raises hover power. The curve flattens and hover throttle climbs. Pick a pack before the knee, with throttle comfortably under 65% and the drone within the frame\'s MTOW and the pack\'s C rating.');
     } else if (id === 'discharge') {
       const e = a.endurance; if (!e) return;
@@ -130,12 +130,12 @@ export class Drawer {
         'Green = still fully controllable. Amber = holds attitude and altitude but spins. Red = crash. Try it in Fly mode: hover and press <kbd>F</kbd>.');
     } else if (id === 'validate') {
       const tbl = findTable(a.r.motor.id, a.r.prop.id, a.r.pack.S) || u.table;
-      if (!tbl) { this.line().set({ series: [] }); this.side([['Status', 'No KDE sweep for this pairing']], 'Model accuracy', 'This motor and prop combination has no measured data, so every number is a physics-model estimate. Test it on a thrust stand.'); return; }
+      if (!tbl) { this.line().set({ series: [] }); this.side([['Status', 'No test data for this pairing']], 'Model accuracy', 'This motor and prop combination has no measured data, so every number is a physics-model estimate. Test it on a thrust stand.'); return; }
       const v = validateAgainstTable(a.r.motor, a.r.prop, tbl);
       this.line().set({ series: [{ name: 'Measured', points: v.map((r) => [r.thr * 100, r.W]), color: TONE.ink, scatter: true }, { name: 'Model', points: v.map((r) => [r.thr * 100, r.WModel]), color: PALETTE[0] }, { name: 'Measured', points: v.map((r) => [r.thr * 100, r.g / 1000]), axis: 'right', color: TONE.ink, scatter: true }, { name: 'Model', points: v.map((r) => [r.thr * 100, r.gModel / 1000]), axis: 'right', color: PALETTE[1] }],
         xLabel: 'Throttle (%)', yLabel: 'Electrical power (W)', y2Label: 'Thrust (kgf)', xMin: 0, xMax: 100, yLeft: null, yRight: null, markers: [] });
       const mT = Math.max(...v.map((r) => Math.abs(r.errT))), mP = Math.max(...v.filter((r) => r.thr >= 0.5).map((r) => Math.abs(r.errP)));
-      this.side([['Sweep', `${tbl.cells}S`], ['Max thrust error', `${(mT * 100).toFixed(1)}%`], ['Max power error', `${(mP * 100).toFixed(1)}%`]], 'Physics model vs measurement', 'How far to trust the model on <i>untested</i> pairings: it is checked here against a pairing KDE did measure.');
+      this.side([['Sweep', `${tbl.cells}S`], ['Max thrust error', `${(mT * 100).toFixed(1)}%`], ['Max power error', `${(mP * 100).toFixed(1)}%`]], 'Physics model vs measurement', 'How far to trust the model on <i>untested</i> pairings: it is checked here against a pairing that was measured.');
     } else if (id === 'tradeoff') {
       const sw = ctx.sweep || [];
       const ok = sw.filter((r) => !r.fails), bad = sw.filter((r) => r.fails);

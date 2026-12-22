@@ -11,13 +11,13 @@ globalThis.document ||= { createElement: () => ({ style: {} }) };
 const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 const { loadTables, SETS, BOARDS } = await import('../course/data.js');
 loadTables(JSON.parse(read('js/data/kde_tables.json')));
-const { evaluate, withFrame, withPart, options, JOBS, issues, batterySweep } = await import('../course/model.js');
+const { evaluate, withFrame, withPart, hasRemoteId, options, JOBS, issues, batterySweep } = await import('../course/model.js');
 const { wiring, whyNot } = await import('../course/wires.js');
 const { CHAPTERS, LESSONS } = await import('../course/chapters.js');
 const { WORDS } = await import('../course/words.js');
 const { trainer } = await import('../course/flight.js');
 const { teachable } = await import('../course/data.js');
-const { fullAnalysis } = await import('../js/pipeline.js');
+const { fullAnalysis, metricsOf } = await import('../js/pipeline.js');
 const { wiringPlan } = await import('../js/wiring.js');
 const { buildGuide } = await import('../js/assemble.js');
 const { store: saved } = await import('../course/ui.js');
@@ -76,6 +76,26 @@ for (const f of Object.keys(SETS)) {
   const s = trainer(evaluate(withFrame(f, 'learn')).a), go = (sec, o) => s.advance(sec, { thr: 0.5, roll: 0, pitch: 0, yaw: 0, mode: 'loiter', ...o }), h = () => s.pos[1] + s.footY;
   s.arm(true); go(3, { thr: 1 }); const up = h(); go(4, {}); const held = Math.abs(h() - up); go(3, { pitch: 0.8 }); const along = -s.pos[2]; go(3, {}); go(8, { thr: 0 });
   ok(up > 2 && held < 0.5 && along > 4 && s.landed && !s.crashed, `${f}: climbs to ${up.toFixed(1)} m, holds, moves ${along.toFixed(0)} m and lands`);
+}
+// no dead ends: every choice the lessons allow leads to a design with nothing left to fix
+{
+  let designs = 0; const bad = [];
+  const walk = (b, kinds, path) => {
+    if (!kinds.length) { designs++; const f = evaluate(b).checks.filter((c) => c.level === 'fail'); if (f.length) bad.push(`${path.join('/')}: ${f.map((c) => c.id)}`); return; }
+    const open = options(kinds[0], b).filter((o) => !o.why);
+    if (!open.length && kinds[0] !== 'motor') bad.push(`${path.join('/')}: no ${kinds[0]} to choose`); // the motor page explains this case and links back
+    for (const o of open) walk(o.build, kinds.slice(1), [...path, o.id]);
+  };
+  for (const j of Object.keys(JOBS)) for (const f of Object.keys(SETS)) walk(withFrame(f, j), ['prop', 'motor', 'esc', 'board'], [j, f]);
+  ok(designs > 100 && !bad.length, `all ${designs} designs the lessons allow pass every check ${bad.slice(0, 3).join('; ')}`);
+}
+{
+  const off = withFrame('x500', 'learn'); off.avionics.ruko = 0; off.avionics.cubeid = 0;
+  ok(!hasRemoteId(withPart(off, 'board', 'kore')) && hasRemoteId(withPart(withFrame('x500', 'learn'), 'board', 'kore')), 'changing the board keeps the Remote ID choice');
+}
+for (const f of Object.keys(SETS)) {
+  const b = withFrame(f, 'learn'), e = evaluate(b), w = metricsOf(fullAnalysis(b));
+  ok(e.m.cost === w.cost && Math.abs(e.m.minutes - w.endurance) < 0.01, `${f}: same price and flight time in the lessons and the workbench`);
 }
 // the shared drone
 store['ldb.build.v1'] = JSON.stringify(defaultBuild('octo'));

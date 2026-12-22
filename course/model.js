@@ -1,5 +1,5 @@
 // Turns the learner's choices into a checked design. Pure logic, shared by the lessons, the build plan and the tests.
-import { FRAMES, MOTORS, ESCS, PROPS, LAYOUTS, AVIONICS, avionicsFor } from '../js/data/components.js';
+import { FRAMES, MOTORS, ESCS, PROPS, LAYOUTS, AVIONICS, PROP_SET_PRICE, avionicsFor } from '../js/data/components.js';
 import { analyze } from '../js/physics/analysis.js';
 import { runChecks, loadedMax } from '../js/physics/checks.js';
 import { tablesFor } from '../js/physics/propulsion.js';
@@ -22,11 +22,14 @@ export const evaluate = (build) => {
     kg: a.mp.mass, lift: a.max.tw, liftKg: a.max.thrustN / 9.80665, hover: a.hover.throttleMax, minutes: a.endurance.time_s / 60,
     motorA: op.current, totalA: op.current * a.rotors.length, hoverA: a.hover.current, cost: cost(a),
   };
-  return { a, m, checks: runChecks(a).map((c) => (SOFT(c, m, a.r) ? { ...c, level: 'pass' } : c)) };
+  return { a, m, checks: runChecks(a).map((c) => (SOFT(c, m, a.r) ? { ...c, level: 'pass' } : LEGAL(c) ? { ...c, level: 'warn' } : c)) };
 };
 
 // The workbench also flags a motor that runs close to its rating. For a beginner, inside the rating is a pass.
 const SOFT = (c, m, r) => c.id === 'motorI' && c.level === 'warn' && m.motorA <= r.motor.iCont;
+
+// Whether Remote ID is needed depends on the country, so the lessons advise it and do not block the design.
+const LEGAL = (c) => c.id === 'rid' && c.level === 'fail';
 
 // List prices, plus an estimate for the battery (about $0.80 per watt-hour).
 export function partsList(a) {
@@ -34,7 +37,7 @@ export function partsList(a) {
   const add = (slot, role, name, qty, price, src, est = false) => rows.push({ slot, role, name, qty, total: price == null ? null : price * qty, src, est });
   add('frame', 'Frame', r.frame.name, 1, r.frame.price, r.frame.src);
   add('motor', 'Motor', partLabel(r.motor.id), n, r.motor.price, r.motor.src, r.motor.unverified?.includes('price'));
-  add('prop', 'Propeller', `${partLabel(r.prop.id)}, ${r.prop.d}-inch`, n, null, r.prop.src);
+  add('prop', 'Propeller pair', `${partLabel(r.prop.id)}, ${r.prop.d}-inch`, Math.ceil(n / 2), PROP_SET_PRICE[r.prop.id] ?? null, r.prop.src);
   if (r.adapter?.price) add('prop', 'Propeller adapter', r.adapter.id, n, r.adapter.price, r.adapter.src);
   add('esc', 'Speed controller', partLabel(r.esc.id), n, r.esc.price, r.esc.src, r.esc.unverified?.includes('price'));
   add('battery', 'Battery', `${r.pack.S}S ${build.battery.capacity} mAh LiPo`, r.pack.P, r.pack.Wh * 0.8 / r.pack.P, '', true);
@@ -60,19 +63,23 @@ export function withJob(build, jobId) {
 }
 export const withFrame = (frameId, jobId) => withJob(SETS[frameId](), jobId);
 
+export const hasRemoteId = (b) => !!(b.avionics.ruko || b.avionics.cubeid);
+
 // Swap a part, then fix the small hardware that follows from it (blade screws, adapter).
 export function withPart(build, kind, id) {
   const b = structuredClone(build);
   if (kind === 'prop') { b.propId = id; b.bladeScrew = id === 'T1045' ? 'lock' : PROPS[id].d <= 12.5 ? 'M3' : 'M4'; }
   if (kind === 'motor') b.motorId = id;
   if (kind === 'esc') b.escId = id;
-  if (kind === 'board') { b.pdb = id; const kit = id === 'pm02'; b.avionics.ruko = kit ? 1 : 0; b.avionics.cubeid = kit ? 0 : 1; }
+  if (kind === 'board') { b.pdb = id; const kit = id === 'pm02', rid = hasRemoteId(b); b.avionics.ruko = kit && rid ? 1 : 0; b.avionics.cubeid = !kit && rid ? 1 : 0; }
   autoAdapter(b, true);
   return b;
 }
 
-// Largest propeller that keeps a 5% gap to its neighbour.
-export const maxPropIn = (frameId) => { const f = FRAMES[frameId]; return Math.sin(Math.PI / LAYOUTS[f.layout].arms) * f.wheelbase / 1.05 / 25.4; };
+// Largest propeller that keeps a 5% gap to its neighbour and stays off the centre plate.
+const tipLimit = (f) => Math.sin(Math.PI / LAYOUTS[f.layout].arms) * f.wheelbase / 1.05 / 25.4;
+const hubLimit = (f) => (f.wheelbase - f.hubDia) / 25.4;
+export const maxPropIn = (frameId) => { const f = FRAMES[frameId]; return Math.min(tipLimit(f), hubLimit(f)); };
 
 // Options for one part, each with its result on this drone and a plain reason when it does not work.
 export function options(kind, build) {
@@ -92,9 +99,10 @@ export function options(kind, build) {
 }
 function reasonAgainst(kind, p, b, { m, checks, a }) {
   const f = FRAMES[b.frameId], motor = MOTORS[b.motorId], prop = PROPS[b.propId], S = b.battery.cells;
+  const failed = (id) => checks.some((c) => c.id === id && c.level === 'fail');
   if (kind === 'prop') {
-    if (p.d > maxPropIn(b.frameId)) return `The blades would hit each other. This frame takes up to ${Math.floor(maxPropIn(b.frameId) * 2) / 2} inches.`;
-    if (f.wheelbase / 2 - f.hubDia / 2 - p.d * 12.7 < 0) return 'The blades would reach over the centre plate and hit the electronics.';
+    if (p.d > tipLimit(f)) return `The blades would hit each other. This frame takes up to ${Math.floor(maxPropIn(b.frameId) * 2) / 2} inches.`;
+    if (p.d > hubLimit(f)) return 'The blades would reach over the centre plate and hit the electronics.';
     return '';
   }
   if (kind === 'motor') {
@@ -111,9 +119,10 @@ function reasonAgainst(kind, p, b, { m, checks, a }) {
     if (m.motorA > p.iCont * 0.85) return `No headroom. ${m.motorA.toFixed(0)} A of ${p.iCont} A leaves it running hot.`;
   }
   if (kind === 'board') {
-    const c = checks.find((x) => x.id === 'pdb');
-    if (c.level === 'fail') return `Too small. Your motors can draw ${m.totalA.toFixed(0)} A together and it handles ${a.r.pdb.iCont} A.`;
+    if (failed('pdb')) return `Too small. Your motors can draw ${m.totalA.toFixed(0)} A together and it handles ${a.r.pdb.iCont} A.`;
+    if (failed('xt60')) return `Its battery plug is made for ${a.r.pdb.connectorA} A. Your drone pulls ${m.hoverA.toFixed(0)} A just to hover.`;
   }
+  if ((kind === 'esc' || kind === 'board') && failed('mtow')) return `Too heavy. With this the drone weighs ${m.kg.toFixed(2)} kg and the frame takes ${+(f.mtow_g / 1000).toFixed(2)} kg.`;
   return '';
 }
 

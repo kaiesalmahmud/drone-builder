@@ -16,6 +16,7 @@ export const TOUR = [
   ['rx', 'Radio receiver', 'Listens to the transmitter in your hands and passes your stick movements to the brain.', 'If it loses your signal, the brain takes over and brings the drone home or lands it.'],
 ];
 const name = (p) => TOUR.find(([k]) => k === p)?.[1];
+const PLURAL = ['motor', 'prop', 'esc'], low = (p) => name(p).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()); // GPS keeps its capitals
 const alias = (p) => ({ deck: 'frame', gear: 'frame', gpsmast: 'here4' }[p] || p);
 
 function Tour() {
@@ -46,7 +47,7 @@ function Paths() {
   const pick = (raw) => {
     const p = alias(raw); if (over || !name(p)) return;
     if (p === C.chain[n]) { setMsg(['ok', C.says[n]]); setN(n + 1); if (n + 1 === C.chain.length && c === 1 && !done) finish(); }
-    else if (!C.chain.slice(0, n).includes(p)) setMsg(['bad', C.wrong[p] || `Not the ${name(p).toLowerCase()} yet. Something comes before it.`]);
+    else if (!C.chain.slice(0, n).includes(p)) setMsg(['bad', C.wrong[p] || (C.chain.includes(p) ? `Not the ${low(p)} yet. Something comes before.` : `The ${low(p)} ${PLURAL.includes(p) ? 'are' : 'is'} not on this path.`)]);
   };
   return html`<${Split} stage=${html`<${Drone3D} build=${build} pad=${1.25} explode=${0.55} focus=${C.chain.slice(0, n)} labels=${C.chain.slice(0, n)} onPick=${pick} alt=${'Parts reached so far: ' + C.chain.slice(0, n).map(name).join(', ')} />`}>
     <p>Two things travel through a drone. <b class="t-power">Power</b> does the work. <b class="t-signal">Signals</b> say what to do. Keep them apart in your mind and wiring gets easy.</p>
@@ -69,7 +70,7 @@ function Find() {
   const { finish, done } = useLesson(), { build } = demoDrone();
   const [i, setI] = useState(0), [msg, setMsg] = useState(null), [hit, setHit] = useState(false);
   const [want, clue] = FIND[i];
-  const pick = (raw) => { if (hit) return; const p = alias(raw); if (!name(p)) return; if (p === want) { setHit(true); setMsg(['ok', `Yes, the ${name(p).toLowerCase()}.`]); if (i === FIND.length - 1 && !done) finish(); } else setMsg(['bad', `That is the ${name(p).toLowerCase()}. ${TOUR.find((t) => t[0] === p)[2]}`]); };
+  const pick = (raw) => { if (hit) return; const p = alias(raw); if (!name(p)) return; if (p === want) { setHit(true); setMsg(['ok', `Yes, the ${low(p)}.`]); if (i === FIND.length - 1 && !done) finish(); } else setMsg(['bad', `${PLURAL.includes(p) ? 'Those are' : 'That is'} the ${low(p)}. ${TOUR.find((t) => t[0] === p)[2]}`]); };
   return html`<${Split} stage=${html`<${Drone3D} build=${build} pad=${1.25} explode=${0.55} focus=${hit ? [want] : null} labels=${hit ? [want] : []} onPick=${pick} alt="The drone spread apart. Pick the part that fits the clue." /><p class="stage-tip">Tap the part on the drone.</p>`}>
     <p>Can you find a part from the job it does? Tap it on the drone or choose its name.</p>
     <p class="count">Clue ${i + 1} of ${FIND.length}</p>

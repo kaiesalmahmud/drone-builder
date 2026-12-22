@@ -147,6 +147,9 @@ export const PROPS = {
   'KDE-CF305-TP': prop('KDE-CF305-TP', 30.5, 9.7, 3, 52.0, { unverified: ['bladeMass_g'] }),
 };
 
+// KDE list price of one clockwise and counterclockwise set, where known (USD).
+export const PROP_SET_PRICE = { 'KDE-CF215-TP': 275, 'KDE-CF185-DP': 155, 'KDE-CF125-TP': 145, 'KDE-CF215-DP': 185, 'KDE-CF275-DP': 315 };
+
 // Prop adapters. screw: blade-root screw the adapter is made for. blades: 2|3.
 // propRange inches, motors: list of compatible motor ids (null = any non-heavy-lift).
 export const ADAPTERS = {
@@ -240,7 +243,7 @@ export const PRESETS = {
 };
 
 export function defaultBuild(presetKey = 'quad') {
-  const p = structuredClone(PRESETS[presetKey]);
+  const { minutes = 20, ...p } = structuredClone(PRESETS[presetKey]);
   return {
     schema_version: 1,
     ...p,
@@ -252,7 +255,7 @@ export function defaultBuild(presetKey = 'quad') {
     usableFrac: 0.8,
     wiringFrac: 0.06,
     printed: [],
-    mission: { purpose: 'general', payload_g: 0, endurance_min: 20, redundancy: 'any', maxSize_mm: 0 },
+    mission: { purpose: 'general', payload_g: 0, endurance_min: minutes, redundancy: 'any', maxSize_mm: 0 },
   };
 }
 

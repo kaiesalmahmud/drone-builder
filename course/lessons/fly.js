@@ -68,7 +68,9 @@ function Steer() {
   const tick = (view, dt) => {
     const s = st.current, v = live.current, k = Math.min(1, dt * 4);
     s.p += (v.fwd * 0.14 - s.p) * k; s.r += (v.right * 0.14 - s.r) * k; s.yaw -= (Math.abs(v.turn) > 1 ? v.turn : 0) * 0.45 * dt; s.up = (s.up || 0) + ((v.up ? 0.5 : 0.25) - (s.up || 0)) * k;
-    s.z += (-v.fwd * 0.22 - s.z) * dt * 1.2; s.x += (v.right * 0.22 - s.x) * dt * 1.2;
+    // it slides the way it leans, whichever way the nose points by now
+    const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw);
+    s.z += ((-v.fwd * cos - v.right * sin) * 0.22 - s.z) * dt * 1.2; s.x += ((v.right * cos - v.fwd * sin) * 0.22 - s.x) * dt * 1.2;
     view.place(s.x, s.up, s.z, new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.p, s.yaw, -s.r, 'YXZ')));
     view.thrust(a.rotors.map((q) => (fast.includes(q.n) ? 0.75 : 0.35)));
   };
@@ -117,7 +119,7 @@ function Balance() {
     ${!fc ? html`
       <p class="task"><b>Try it yourself.</b> Hold a button to push that side down. Use the arrow keys if you have a keyboard.</p>
       ${run === 'go' ? html`<div class="row hold"><button class="btn big" ...${push(-1)}>Tip left</button><button class="btn big" ...${push(1)}>Tip right</button></div><${Say}>${x.t.toFixed(0)} seconds</${Say}>`
-      : html`<${Say} tone=${run === 'held' ? 'ok' : ''}>${run === 'fell' ? `It flipped after ${best.toFixed(0)} seconds. That is normal. People are too slow for this job.` : run === 'held' ? 'Twelve seconds! Now imagine doing that in every direction at once.' : 'How long can you keep it level?'}</${Say}>
+      : html`<${Say} tone=${run === 'held' ? 'ok' : ''}>${run === 'fell' ? `It flipped after ${x.t.toFixed(0)} seconds.${best > x.t + 0.5 ? ` Your best is ${best.toFixed(0)}.` : ''} That is normal. People are too slow for this job.` : run === 'held' ? 'Twelve seconds! Now imagine doing that in every direction at once.' : 'How long can you keep it level?'}</${Say}>
         <div class="row"><${Btn} kind=${run === 'ready' ? 'go' : ''} onClick=${start}>${run === 'ready' ? 'Start' : 'Try again'}</${Btn}><${Btn} kind=${run === 'ready' ? '' : 'go'} onClick=${() => { setFc(true); start(); }}>Let the flight controller do it</${Btn}></div>`}`
     : html`<p class="task"><b>The flight controller is on.</b> It measures the tilt hundreds of times a second and changes the motor speeds before you would notice. Push the drone three times.</p>
       <div class="row"><${Btn} kind="go" onClick=${poke}>Push it</${Btn}><${Btn} onClick=${() => { setFc(false); setRun('ready'); }}>Fly it by hand again</${Btn}></div>

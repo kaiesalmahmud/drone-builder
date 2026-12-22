@@ -28,4 +28,5 @@ export const COURSE_FRAMES = Object.keys(SETS);
 
 // The lessons can teach a design when all its main parts are among the ones they explain.
 export const teachable = (b) => COURSE_FRAMES.includes(b?.frameId) && b.pdb in BOARDS && b.motorId in MOTORS && b.escId in ESCS
-  && PROPS[b.propId]?.blades === 2 && PROPS[b.propId].d < 24 && (MOTORS[b.motorId].minPropIn || 0) < 24 && !b.printed?.length;
+  && PROPS[b.propId]?.blades === 2 && PROPS[b.propId].d < 24 && (MOTORS[b.motorId].minPropIn || 0) < 24 && !b.printed?.length
+  && !(b.frameId === 'tarotx6' && b.hexPattern === 'PPNNPN'); // the motor-order lesson teaches the standard pattern

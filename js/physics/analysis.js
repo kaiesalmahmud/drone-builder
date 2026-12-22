@@ -19,6 +19,13 @@ function allocate(B, W) {
   return Array.from({ length: n }, (_, k) => B.reduce((s, row, i) => s + row[k] * lam[i], 0));
 }
 
+/** Worst-case current: full throttle on a fresh battery, at the voltage the pack holds under that load. */
+export function fullThrottle(unit, pack, n) {
+  let volts = pack.vFull, op;
+  for (let i = 0; i < 12; i++) { op = unit.max(volts); volts = (volts + pack.solve(op.power * n, 1).V) / 2; }
+  return { ...op, volts };
+}
+
 export function analyze(build, { printedItems = [], dischargeCurve = true } = {}) {
   const r = resolve(build);
   const rotors = rotorLayout(build, r);
@@ -66,7 +73,7 @@ export function analyze(build, { printedItems = [], dischargeCurve = true } = {}
   }
   const thrustMaxN = rotors.reduce((s, q) => s + mx.op.thrustN * (q.lower ? kLower : 1), 0);
   // full-charge max (worst-case current)
-  const opFull = unit.max(r.pack.vFull);
+  const opFull = fullThrottle(unit, r.pack, rotors.length);
   mx.opFull = opFull; mx.currentFull = opFull.current * rotors.length;
   mx.thrustN = thrustMaxN; mx.tw = thrustMaxN / W;
   mx.tipMach = unit.tipMach(opFull.rpm, build.env?.temp_C ?? 15);

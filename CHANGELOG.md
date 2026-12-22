@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.0.1 (2026-12-22)
+A review of the whole tool. No new features.
+* **Lessons:** no choice leads to a dead end any more. The speed controller and board pages now say when a part makes the drone too heavy or its plug too small, and the motor page says so and links back when nothing fits a propeller. The Remote ID choice is kept when the board changes, and it no longer blocks a design where the law does not ask for it.
+* **Same price and current everywhere.** Propellers are priced per pair, and maximum current is worked out at the voltage a loaded battery holds, in the lessons, checks, charts, exports and printouts.
+* **Simulator:** wind now blows from the direction shown and the windsock follows it. The horizon tilts the right way. The low battery warning works again after a reset. The landing pad and the shadow no longer vanish.
+* **On a phone** the flight readout and the current task no longer overlap.
+* **Workbench:** undo, redo and loaded designs are saved. Example links set your own build aside instead of replacing it. Turning the 3D view no longer opens a part's guide. Number boxes refuse empty or impossible values. Applying a sweep result also brings the screws and battery it was worked out with.
+* **ArduPilot file:** the current sensor setting is now spelled `BATT_AMP_PERVLT`, as ArduPilot expects. The old spelling was not a real setting, so load the file again if you used one.
+* Damaged saved data, share links or files no longer stop the page.
+* The cost is shown in whole dollars everywhere. Wording fixes, and new tests that guard the main fixes.
+
 ## 5.0.0 (2026-12-22)
 The lessons and the workbench become one tool.
 * **One menu everywhere:** Learn, Design, Analyze, Build and Fly, with your build plan, the glossary and your progress beside it.

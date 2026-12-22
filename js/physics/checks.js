@@ -25,12 +25,8 @@ export function payloadClearance(p, gearHeight) {
 const ECALC = 'https://ecalc.ch/calcinclude/help/xcoptercalchelp.htm';
 const pct = (x) => `${(x * 100).toFixed(0)}%`;
 
-/** Worst-case current: full throttle on a fresh battery, at the voltage the pack holds under that load. */
-export function loadedMax(a) {
-  let volts = a.r.pack.vFull, op;
-  for (let i = 0; i < 12; i++) { op = a.unit.max(volts); volts = (volts + a.r.pack.solve(op.power * a.rotors.length, 1).V) / 2; }
-  return { current: op.current, power: op.power, total: op.current * a.rotors.length, volts };
-}
+/** Worst-case current (see fullThrottle in analysis.js): the one figure every check, export and screen uses. */
+export const loadedMax = ({ max: { opFull, currentFull } }) => ({ current: opFull.current, power: opFull.power, total: currentFull, volts: opFull.volts });
 
 export function runChecks(a, printedReport = []) {
   const out = [];
@@ -54,16 +50,16 @@ export function runChecks(a, printedReport = []) {
   add({ id: 'eff', cat: 'Performance', level: gw >= 6 ? 'pass' : gw >= 4 ? 'warn' : 'fail', title: 'Specific thrust at hover', value: `${gw.toFixed(2)} g/W`, detail: 'Propulsion efficiency at the hover point (excludes avionics).', src: ECALC });
   if (r.frame.mtow_g) {
     const mt = a.mp.mass * 1000 / r.frame.mtow_g;
-    add({ id: 'mtow', cat: 'Structure', level: mt <= 0.9 ? 'pass' : mt <= 1 ? 'warn' : 'fail', title: 'Frame MTOW', value: `${(a.mp.mass).toFixed(1)} / ${(r.frame.mtow_g / 1000).toFixed(0)} kg`, detail: `Manufacturer max take-off weight (${r.frame.conf === 'H' ? 'manufacturer' : 'reseller'} figure).`, src: r.frame.src });
+    add({ id: 'mtow', cat: 'Structure', level: mt <= 0.9 ? 'pass' : mt <= 1 ? 'warn' : 'fail', title: 'Frame MTOW', value: `${a.mp.mass.toFixed(2)} / ${+(r.frame.mtow_g / 1000).toFixed(2)} kg`, detail: `Manufacturer max take-off weight (${r.frame.conf === 'H' ? 'manufacturer' : 'reseller'} figure).`, src: r.frame.src });
   }
 
   // ---------- Propulsion compatibility
   const exact = findTable(motor.id, prop.id, pack.S), anyT = tablesFor(motor.id, prop.id);
   if (exact) add({ id: 'pair', cat: 'Compatibility', level: 'pass', title: `Motor + prop + voltage tested by ${exact.source || 'KDE'}`, value: `${pack.S}S`, detail: `Operating points come straight from the ${exact.source ? exact.source + ' test table' : 'KDE dynamometer sweep'}.`, src: motor.src });
-  else if (anyT.length) add({ id: 'pair', cat: 'Compatibility', level: 'warn', title: 'Voltage not tested with this prop', value: `${pack.S}S`, detail: `${motor.source || 'KDE'} tested ${motor.id} + ${prop.id} only at ${anyT.map((t) => t.cells + 'S').join(', ')}. Results are extrapolated from that sweep${a.unit.otherVoltage ? '' : ''}.`, src: motor.src });
+  else if (anyT.length) add({ id: 'pair', cat: 'Compatibility', level: 'warn', title: 'Voltage not tested with this prop', value: `${pack.S}S`, detail: `${motor.source || 'KDE'} tested ${motor.id} + ${prop.id} only at ${anyT.map((t) => t.cells + 'S').join(', ')}. Results are extrapolated from that sweep.`, src: motor.src });
   else add({ id: 'pair', cat: 'Compatibility', level: 'fail', title: 'Unsupported motor + prop pairing', value: motor.source ? 'no test data' : 'no KDE data',
     detail: `${motor.source || 'KDE'} publishes no test data for ${motor.id} + ${prop.id}. Results use the calibrated physics model (confidence L).${motor.minPropIn && prop.d < motor.minPropIn ? ` ${motor.id} is specified for ${motor.minPropIn}–${motor.maxPropIn}" props.` : ''}`, src: motor.src });
-  if (prop.d > motor.maxPropIn) add({ id: 'propsize', cat: 'Compatibility', level: 'fail', title: 'Prop larger than motor maximum', value: `${prop.d}" > ${motor.maxPropIn}"`, detail: 'Exceeds the KDE-recommended prop range; overheating risk.', src: motor.src });
+  if (prop.d > motor.maxPropIn) add({ id: 'propsize', cat: 'Compatibility', level: 'fail', title: 'Prop larger than motor maximum', value: `${prop.d}" > ${motor.maxPropIn}"`, detail: 'Exceeds the prop range the motor maker recommends; overheating risk.', src: motor.src });
 
   if (adapter) {
     const problems = [];
@@ -72,8 +68,8 @@ export function runChecks(a, printedReport = []) {
     if (prop.d < adapter.propRange[0] || prop.d > adapter.propRange[1]) problems.push(`prop ${prop.d}" outside adapter range ${adapter.propRange.join('–')}"`);
     if (adapter.motors && !adapter.motors.includes(motor.id)) problems.push(`not listed for ${motor.id}`);
     add({ id: 'adapter', cat: 'Compatibility', level: problems.length ? 'fail' : 'pass', title: `Prop adapter ${adapter.id}`, value: problems.length ? 'mismatch' : 'ok',
-      detail: problems.length ? problems.join('; ') + '. KDE moved 15.5–21.5" blades from M3 to M4 screws; check the physical blades.' : 'Blade count, screw size, prop range and motor all match.', src: adapter.src });
-  } else add({ id: 'adapter', cat: 'Compatibility', level: 'fail', title: 'No prop adapter selected', value: '—', detail: 'KDE blades need a matching adapter.', src: '' });
+      detail: problems.length ? problems.join('; ') + (/^KDE/.test(prop.id) ? '. KDE moved 15.5–21.5" blades from M3 to M4 screws; check the physical blades.' : '.') : 'Blade count, screw size, prop range and motor all match.', src: adapter.src });
+  } else add({ id: 'adapter', cat: 'Compatibility', level: 'fail', title: 'No prop adapter selected', value: '—', detail: 'The blades need a matching adapter.', src: '' });
 
   // ---------- Electrical
   const inRange = (cells, rng) => cells >= rng[0] && cells <= rng[1];
@@ -93,7 +89,7 @@ export function runChecks(a, printedReport = []) {
     detail: `eCalc warns above 85% of continuous; recommend ESC continuous ≥ 1.2× max motor current (${(1.2 * iMaxMotor).toFixed(0)} A). Peak ${esc.iPeak} A for 5 s.`, src: esc.src });
   const iTot = loaded.total, iHov = hover.current;
   const pdbLvl = iTot <= pdb.iCont ? 'pass' : iHov <= pdb.iCont * 0.8 && iTot <= pdb.iSurge ? 'warn' : 'fail';
-  add({ id: 'pdb', cat: 'Electrical', level: pdbLvl, title: `${pdb.name} current`, value: `${iTot.toFixed(0)} A max / ${iHov.toFixed(0)} A hover`,
+  add({ id: 'pdb', cat: 'Electrical', level: pdbLvl, title: `${pdb.short || pdb.name} current`, value: `${iTot.toFixed(0)} A max / ${iHov.toFixed(0)} A hover`,
     detail: `Rated ${pdb.iCont} A continuous, ${pdb.iSurge} A surge. Full throttle is ${(iTot / pdb.iCont).toFixed(1)}× continuous.${pdb.id === 'kore' ? ' Confirm whether ESC current actually routes through the Kore sense path.' : ''}`, src: pdb.src });
   if (pdb.connectorA) add({ id: 'xt60', cat: 'Electrical', level: iHov <= pdb.connectorA ? (iTot <= pdb.connectorA ? 'pass' : 'warn') : 'fail', title: 'PM07 pre-soldered XT60', value: `${pdb.connectorA} A cont.`, detail: `Hover ${iHov.toFixed(0)} A, max ${iTot.toFixed(0)} A. Replace with XT90/AS150 for this build.`, src: pdb.src });
   const cr = iTot / pack.iMaxC;
