@@ -4,13 +4,8 @@ import { faultBoard } from './faults.js';
 import { motionLab } from './motion.js';
 import { koreGuide } from './koreMap.js';
 import { connectionView } from './connection.js';
-import { path, loadJourney, resumeStep } from '../learn/journey.js';
-import { startJourney } from './journey.js';
-import { defaultBuild } from '../data/components.js';
-import { fullAnalysis, metricsOf } from '../pipeline.js';
 import { h } from './panels.js';
 import { GUIDE } from '../learn/content.js';
-import { PARTS } from '../learn/basics.js';
 import { currentGuide } from './assemble.js';
 import { wiringRounds, readSaved, designKey } from '../workshop.js';
 import { experiments, inventory, challenges } from './activities.js';
@@ -39,7 +34,8 @@ const facts = {
   here4: ['Above the frame', 'Flight controller', 'Satellite position is unavailable.'],
 };
 const alias = s => s === 'gear' ? 'frame' : s;
-const name = s => PARTS.find(x => x[0] === s)?.[1] || GUIDE[s]?.name || s;
+const names = { frame:'Frame', motor:'Motors', prop:'Propellers', battery:'Battery', pdb:'Power board', esc:'Speed controllers', cube:'Flight controller', here4:'GPS and compass', rx:'Radio receiver' };
+const name = s => names[s] || GUIDE[s]?.name || s;
 // Small part silhouettes for the tray and the component cards.
 const shapes = {
   here4: '<ellipse cx="40" cy="20" rx="24" ry="10"/><path d="M16 20v9a24 10 0 0 0 48 0v-9M40 40v10m-8 0h16"/>',
@@ -58,30 +54,16 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   if (document.querySelector('.workshop')) return;
   if (ctx.state.mode === 'fly') ctx.goMode('build');
-  const guided = initial === 'Journey';
-  const original = ctx.getModel(), build = guided && defaultBuild('small');
-  const sample = guided && fullAnalysis(build), trial = guided && ctx.previewModel(sample);
-  const { stage } = ctx, model = guided ? trial.model : original, canvas = stage.renderer.domElement;
+  const model = ctx.getModel();
+  const { stage } = ctx, canvas = stage.renderer.domElement;
   const home = stage.container, inset = stage.inset, oldClick = stage.clickCb, oldHover = stage.hoverCb;
   const printedOnly = ctx.state.toggles.printedOnly;
   ctx.state.toggles.printedOnly = false;
   const previous = ctx.state.highlight ? [...ctx.state.highlight] : null;
-  const key = guided ? 'ldb.firstDrone.bench.v1' : 'ldb.practice.' + designKey(ctx.state.build);
-  const practiceCtx = guided && {state:{build},analysis:sample.a,checks:sample.checks,printed:sample.printed,metrics:metricsOf(sample)};
-  if (guided) {
-    original.group.visible=false;
-    stage.pickRoot=model.group;
-    model.cg.visible=false;
-  }
+  const key = 'ldb.practice.' + designKey(ctx.state.build);
   const progress = readSaved(key, { seen: [], fitted: 0, wired: 0, badges: [] });
   const save = () => { try {localStorage.setItem(key, JSON.stringify(progress));} catch {} };
-  const guide = currentGuide(practiceCtx || ctx), rounds = wiringRounds(guide.plan.links);
-  // Older guided sessions included a separate PM07 power cable as step two.
-  if(guided && !progress.carrier){
-    if(progress.wired>1)progress.wired--;
-    progress.carrier=guide.plan.carrier.id;
-    save();
-  }
+  const guide = currentGuide(ctx), rounds = wiringRounds(guide.plan.links);
   if(guide.plan.carrier.id==='kore' && !progress.numberedOutputs){
     // Old sessions practiced MAIN 1 once for all motors. Preserve later steps.
     const first=rounds.findIndex(r=>r.link.motor);
@@ -107,8 +89,8 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const notice = h('div', { class: 'ws-notice', role: 'status' });
   const controls = h('div', { class: 'ws-controls' });
   let active, selected = alias(focus), split = true, target, place, token = 0, audio;
-  const dialog = h('dialog', { class: guided ? 'workshop journey' : 'workshop', 'aria-label': guided ? 'Guided practice' : 'Practice with your design', onkeydown: e => e.stopPropagation() },
-    h('header', {}, h('b', {}, guided ? 'Guided practice' : '✦ Practice'), nav, button('Close ✕', () => dialog.close())),
+  const dialog = h('dialog', { class: 'workshop', 'aria-label': 'Practice with your design', onkeydown: e => e.stopPropagation() },
+    h('header', {}, h('b', {}, 'Practice'), nav, button('Close ✕', () => dialog.close())),
     h('div',{class:'ws-stage'},controls,view,notice), pane);
   document.body.append(dialog);
   dialog.showModal();
@@ -142,7 +124,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     diagram?.root.remove(); diagram=null;
     target?.remove(); target = place = null;
     for (const part of model.parts) part.visible = true;
-    if (!guided) ctx.highlight(null);
+    ctx.highlight(null);
     model.markers.visible = false;
   };
   const close = fn => {
@@ -156,21 +138,15 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     observer.disconnect();
     reset();
     model.markers.visible = true;
-    if (guided) {
-      localStorage.removeItem('ldb.learning');
-      trial();
-      original.group.visible=true;
-      stage.pickRoot=original.group;
-    }
     stage.container = home;
     home.append(canvas);
     stage.clickCb = oldClick; stage.hoverCb = oldHover;
     stage.setBottomInset(inset || 0);
-    original.setExplode(ctx.state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
+    model.setExplode(ctx.state.explode * Math.max(0.6, ctx.analysis.r.frame.wheelbase / 1000));
     ctx.state.toggles.printedOnly = printedOnly;
     ctx.highlight(previous);
     stage.camera.position.copy(stage.controls.target).add(cameraHome);
-    stage.resize(); stage.frameObject(original.group);
+    stage.resize(); stage.frameObject(model.group);
     ctx.workshopFrame = null;
     audio?.close();
     dialog.remove();
@@ -195,7 +171,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
   const soundLabel = () => { sound.textContent = 'Sound ' + (localStorage.getItem('ldb.practiceSound') === '1' ? 'on' : 'off'); };
   soundLabel();
   controls.append(button('Recenter', resize), sound);
-  if (!guided) controls.append(button('Guided practice',()=>close(()=>ctx.workshop('Journey',resumeStep(loadJourney()) || 'frame'))));
   function animateSpread(to) {
     const start = performance.now(), id = token;
     function tick(t) {
@@ -207,7 +182,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tick(start);
   }
   function show(tab) {
-    if (guided) return resumeJourney();
     const id = ++token;
     active = tab;
     reset(); say('Drag the drone to rotate · pinch or scroll to zoom');
@@ -233,7 +207,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     if (tab === 'Challenges') challenges(api);
     stage.invalidate();
   }
-  const next = (text, tab) => button(text + ' →', () => show(tab), 'primary');
+  const next = (text, tab) => button(text + '', () => show(tab), 'primary');
   const meter = (n,total) => h('div', { class: 'ws-meter' }, h('progress', { value: n, max: total }), ' '+n+' / '+total);
   function discover() {
     if (!groups.has(selected)) selected = slots[0];
@@ -255,10 +229,10 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       focusAnchor = model.anchorObjs[selected] || groups.get(selected)[0];
       view.append(focusTag);
       const info = GUIDE[selected], fact = facts[selected];
-      const role = PARTS.find(x => x[0] === selected)?.[2] || info?.role || 'This accessory is part of your design.';
+      const role = info?.role || 'This accessory is part of your design.';
       card.replaceChildren(h('h2', {}, glyph(selected), name(selected)), note(role),
         ...(fact ? ['Where it sits', 'Connects to', 'Without it'].map((title,i) => h('div', { class: 'ws-row' }, h('strong', {}, title), note(fact[i]))) : []),
-        info ? button('More about this part ↗', () => close(() => ctx.openGuide(selected))) : document.createTextNode(''),
+        info ? button('More about this part', () => close(() => ctx.openGuide(selected))) : document.createTextNode(''),
         h('h3', {}, 'Explore five parts'), meter(Math.min(5,progress.seen.length), 5),
         h('div', { class: 'ws-pills' }, ...slots.map(k => button((progress.seen.includes(k) ? '✓ ' : '') + name(k), () => pick(k), k === selected ? 'on' : ''))));
     }
@@ -279,7 +253,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
           if(step>=ask.length)return;
           if(alias(slot)!==goal){say('That’s the '+name(alias(slot))+'. Try again.');return;}
           ctx.highlight([goal]);say('✓ '+name(goal));
-          pane.replaceChildren(h('h2',{},'✓ '+name(goal)),note(GUIDE[goal]?.role||facts[goal][1]),button('Continue →',()=>{step++;question();},'primary'));
+          pane.replaceChildren(h('h2',{},'✓ '+name(goal)),note(GUIDE[goal]?.role||facts[goal][1]),button('Continue',()=>{step++;question();},'primary'));
           stage.clickCb=null;
         };
         stage.clickCb=hit=>guess(hit.info.slot);
@@ -291,7 +265,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       };
       animateSpread(.68);question();
     }
-    pane.append(h('small', {}, '01  /  DISCOVER'), h('h1', {}, 'Meet your drone'),
+    pane.append(h('h1', {}, 'Meet your drone'),
       note('Tap a part on the drone or choose one here.'), chooser,
       button('Find the part',findParts,'find-part'),
       button(split ? 'Bring parts together' : 'Spread parts apart', () => { split = !split; show(active); }),
@@ -359,22 +333,17 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     tile.onpointercancel = () => { over?.classList.remove('drop-here');over=null;ghost?.remove(); ghost = start = null; };
     tile.addEventListener('click', e => { if (dragged && e.detail) { e.stopImmediatePropagation(); dragged=false; } }, true);
   }
-  function assemble(end = pieces.length, min = 0, finish) {
+  function assemble(end = pieces.length, min = 0) {
     const i = Math.min(progress.fitted,end), part = pieces[i];
     pieces.forEach((p,j) => p.objects.forEach(o => { o.visible = j < i; }));
-    if (guided && i>=end) {
-      pane.append(note('✓ Parts fitted. Rotate the model to inspect your work.'),button('↶ Undo last fit',()=>advance(i-1)));
-      finish();
-      return;
-    }
-    if(!guided) pane.append(h('small', {}, '02  /  PRACTICE ONLY'));
-    if(!guided) pane.append(h('h1', {}, part ? 'Fit ' + name(part.slot).toLowerCase() : 'Drone assembled!'));
+    pane.append(h('small', {}, 'Practice only'));
+    pane.append(h('h1', {}, part ? 'Fit ' + name(part.slot).toLowerCase() : 'Drone assembled!'));
     pane.append(meter(i-min,end-min));
     function advance(n) {
       progress.fitted = n; save(); show(active);
       if (n === pieces.length) reward('Apprentice builder');
       else if (n > i) {
-        if(!guided) say('✓ ' + name(part.slot) + ' fitted');
+        say('✓ ' + name(part.slot) + ' fitted');
         if (!reduced()) snap(part.objects);
       }
     }
@@ -389,35 +358,33 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       }
       const label = name(slot) + (number ? ' · '+number+' of '+groups.get(slot).length : '');
       const tile = button('＋  '+label, fit, 'ws-part');
-      tile.replaceChildren(glyph(slot),guided?'Fit '+label:label);
-      if(guided) say(i===0?'Tap + to place the frame':'Tap + or the part below');
+      tile.replaceChildren(glyph(slot),label);
       place = part.objects[0];
       target = button('＋', fit, 'ws-target');
       target.setAttribute('aria-label','Fit '+label);
       draggable(tile, () => [target]);
       view.append(target);
-      if(!guided) pane.append(note('Drag the part onto the glowing + or tap either one to snap it into place.'));
+      pane.append(note('Drag the part onto the glowing + or tap either one to snap it into place.'));
       pane.append(tile,
-        note(PARTS.find(x => x[0] === slot)?.[2] || GUIDE[slot]?.role || 'Fit the accessory to your model.'));
-      if (facts[slot] && !guided) pane.append(note('📍 '+facts[slot][0]+' · Connects to '+facts[slot][1]));
+        note(GUIDE[slot]?.role || 'Fit the accessory to your model.'));
+      if (facts[slot]) pane.append(note(''+facts[slot][0]+' · Connects to '+facts[slot][1]));
       if (number > 1 && number<groups.get(slot).length) pane.append(button('Fit all remaining ('+(groups.get(slot).length-number+1)+')', () => advance(i+groups.get(slot).length-number+1)));
-      if(guided && facts[slot]) pane.append(h('details',{},h('summary',{},'Where does it go?'),note(facts[slot][0]+' · Connects to '+facts[slot][1])));
-      else pane.append(button('💡 Hint', () => say(facts[slot]?.[0] || 'Look for the + on the model.')));
-      if (!guided) pane.append(h('h3', {}, 'Parts tray'), ...slots.map(s => {
+      else pane.append(button('Hint', () => say(facts[slot]?.[0] || 'Look for the + on the model.')));
+      pane.append(h('h3', {}, 'Parts tray'), ...slots.map(s => {
         const all = pieces.filter(x => x.slot === s);
         return h('div', { class: 'ws-count' }, name(s), h('b', {}, pieces.slice(0,i).filter(x => x.slot === s).length+' / '+all.length));
       }));
     } else pane.append(note('The virtual parts are in place. Next, learn how they communicate.'), next('Practice wiring','Wire'));
-    if (i>min) pane.append(button('↶ Undo', () => advance(i-1)));
-    if (!guided && i>min) pane.append(button('Start over', () => advance(min)));
+    if (i>min) pane.append(button('Undo', () => advance(i-1)));
+    if (i>min) pane.append(button('Start over', () => advance(min)));
   }
 
-  function wire(finish,continueWith) {
+  function wire() {
     const i = progress.wired, round = rounds[i];
     const bar=h('progress',{value:i,max:rounds.length,'aria-label':'Connections completed'});
     const caption=h('strong',{},round?'Wire '+(i+1)+' of '+rounds.length:'Wiring complete');
     pane.append(h('div',{class:'wire-heading'},caption,bar));
-    if(!guided)pane.append(h('div',{class:'wire-tools'},button('Explore board',()=>{
+    pane.append(h('div',{class:'wire-tools'},button('Explore board',()=>{
       token++;reset();model.setExplode(.38);resize();
       exploreBoard({progress,save,draggable,plan:guide.plan,pane,button,highlight:ctx.highlight,say,back:()=>show('Wire')});
     },'open-board'),button('Diagnose a fault',()=>{
@@ -430,7 +397,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       completed:rounds.slice(0,i).map(r=>r.link),onConnect:()=>choose(round.link.to)});
     view.append(diagram.root);
     if(round)pane.append(diagram.referenceInfo);
-    if (!round && guided) { pane.append(note('✓ All connections matched. Next, tell the controller which drone it’s on.')); finish(); return; }
     if (!round) {
       say('Select a connection to inspect its function');
       pane.append(note('Next, set up the flight controller in Mission Planner.'), next('Set up Mission Planner','Setup'),
@@ -460,7 +426,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
     function choose(t) {
       if (t !== link.to) {
         diagram.update(false);
-        const alternate=(link.kind==='can' && /^CAN/.test(t)) || (link.id==='sik' && t==='TELEM2') || (link.id==='pm07fmu' && t==='Cube POWER2') || (link.motor && /^MAIN /.test(t));
+        const alternate=(link.kind==='can' && /^CAN/.test(t)) || (link.id==='sik' && t==='TELEM2') || (link.id==='pm07fmu' && / POWER2$/.test(t)) || (link.motor && /^MAIN /.test(t));
         const why=alternate?'Same connector family, different assignment. This plan uses '+link.to+'.':
           t==='SBUS OUT'?'Two outputs cannot receive stick commands. Find the Kore input labelled PPM.':
           t==='GPS1'?'This device uses DroneCAN. GPS1 is a serial port.':
@@ -483,7 +449,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
       options.get(link.to).classList.remove('wrong');
       options.get(link.to).classList.add('on');
       const last=i+1===rounds.length;
-      const label=last?'Finish wiring ✓':guided?'Next wire →':'Next connection →';
+      const label=last?'Finish wiring':'Next connection';
       function advance(){
         progress.wired=i+1;
         progress.matchedWire=null;
@@ -493,13 +459,7 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         if(last)reward('Wiring wizard');
       };
       const match=h('b',{},'✓ Matched · '+(target?.name||link.to));
-      if(guided){
-        response.replaceChildren(match);
-        if(last){
-          advance();
-          finish('All wires matched');
-        } else continueWith(label,run);
-      } else response.replaceChildren(match,h('div',{class:'wire-actions'},button(label,run,'primary'),button('Undo',undoWire)));
+      response.replaceChildren(match,h('div',{class:'wire-actions'},button(label,run,'primary'),button('Undo',undoWire)));
       save();
       if(diagram.onBoard())pane.scrollTop=0;
       else reveal();
@@ -537,60 +497,6 @@ export function openWorkshop(ctx, initial = 'Discover', focus = 'motor') {
         ...(!target?[note('Arrows show how the connection works. Check the hardware manual for pin order.')]:[]),
         ...(link.src?[manual('Device reference',link.src)]:[])));
     if(progress.matchedWire===link.id)choose(link.to);
-  }
-  let resumeJourney;
-  if (guided) {
-    const splitAt = pieces.findIndex(p=>p.slot==='esc');
-    const end = pieces.findIndex(p=>p.slot==='prop');
-    const journey = startJourney({
-      initial:path.includes(focus)?focus:'frame',
-      ctx:practiceCtx, model, stage, nav, dialog, pane, button, note, say, groups, glyph, close, resize,
-      explore(slot,alone) {
-        const objects=groups.get(slot);
-        if (!objects) return;
-        if(closeup || alone) for (const part of model.parts) part.visible=!alone || part===objects[0];
-        closeup=alone ? objects[0] : null;
-        focusTag?.remove();
-        focusTag=h('div',{class:alone?'j-caption':'ws-focus'},name(slot));
-        focusAnchor=objects[0];
-        view.append(focusTag);
-        resize();
-      },
-      resetStep(){
-        token++; reset(); stage.clickCb=null;
-        model.group.rotation.set(0,0,0);
-        model.group.position.y=-model.footY;
-        model.setExplode(0);
-        resize();
-        say('Drag to rotate · pinch or scroll to zoom');
-      },
-      restart(key){
-        if(key==='wire') {progress.wired=0;progress.matchedWire=null;}
-        else progress.fitted=key==='frame'?0:splitAt;
-        save();
-      },
-      fit(first,finish,replay) {
-        const min=first?0:splitAt, max=first?splitAt:end;
-        if(replay || progress.fitted<min) {progress.fitted=min; save();}
-        assemble(max,min,finish);
-      },
-      markMotor(n){
-        focusAnchor=model.motors[model.rotors.findIndex(r=>r.q.n===n)];
-        focusTag=h('div',{class:'ws-focus'},'Motor '+n);
-        view.append(focusTag);
-      },
-      trace(finish,replay,continueWith){
-        if(replay) {progress.wired=0;progress.matchedWire=null;save();}
-        groups.get('prop').forEach(p=>p.visible=false);
-        wire(finish,continueWith);
-      },
-      compare:practice=>experiments({preview,ctx:practiceCtx,pane,button,note,reward,practice}),
-      graduate:()=>close(()=>ctx.openGuided())
-    });
-    resumeJourney=journey;
-    active='Journey';
-    journey();
-    return;
   }
   show(initial);
   resize();

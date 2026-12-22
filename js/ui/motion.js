@@ -51,7 +51,7 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
     ...Object.entries(topics).filter(([id])=>!flows.includes(id)&&!motions.includes(id)).map(([id,[label]])=>h('option',{value:id},label)));
   const scrub=h('input',{type:'range',min:0,max:1000,value:0,'aria-label':'Animation position',oninput:()=>{pause();time=+scrub.value/1000;draw();}});
   const play=button('',()=>{playing=!playing;sync();});
-  function sync(){play.textContent=playing?'Ⅱ Pause':'▶ Play';stage.invalidate();}
+  function sync(){play.textContent=playing?'Pause':'Play';stage.invalidate();}
   function pause(){playing=false;sync();}
   function step(by){pause();time=(time+1+by)%1;draw();}
   const rate=h('select',{'aria-label':'Playback speed',onchange:()=>speed=+rate.value},
@@ -60,7 +60,7 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
   pane.append(h('small',{},preset?PRESETS[preset].name:'3D DEMO · SAMPLE DRONE'),...(preset?[]:[switches,picker]),extra,readout,
     h('div',{class:'motion-options transport'},button('−5%',()=>step(-.05)),play,button('+5%',()=>step(.05)),rate),scrub,
     description,h('div',{class:'motion-options'},drawing,button('Top',()=>camera(0,1,.001)),button('Side',()=>camera(1,.06,0)),button('3/4',()=>camera(.6,.55,1))),
-    preset ? button('Back to examples',()=>close(()=>ctx.openGallery()),'primary') : topic in topics || topic==='wiring' ? button('Back to lesson',()=>close(),'primary') : button('Explore the parts →',()=>show('Discover'),'primary'));
+    preset ? button('Back to examples',()=>close(()=>ctx.openGallery()),'primary') : topic in topics || topic==='wiring' ? button('Back to lesson',()=>close(),'primary') : button('Explore the parts',()=>show('Discover'),'primary'));
   for(const [i,title] of [[0,'Step back'],[2,'Step forward']])pane.querySelector('.transport').children[i].setAttribute('aria-label',title);
   function camera(x,y,z){
     stage.camera.position.copy(stage.controls.target).add(new V(x,y,z));
@@ -182,13 +182,13 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
     }
     const part=id=>parts.find(p=>p[1]===id)?.[0];
     // Trace the same branch as the numbered callouts.
-    if(mode==='power')path([part('battery'),part('pdb'),trial.escs[0],trial.motors[0]],'#ffc359');
-    if(mode==='signal')path([part('rx'),part('cube'),trial.escs[0]],'#72ceff');
-    if(mode==='avionics')path([part('here4'),part('cube')],'#ca96ff');
+    if(mode==='power')path([part('battery'),part('pdb'),trial.escs[0],trial.motors[0]],'#c9430a');
+    if(mode==='signal')path([part('rx'),part('cube'),trial.escs[0]],'#1d5fb8');
+    if(mode==='avionics')path([part('here4'),part('cube')],'#7a48b0');
     const lift=motions.includes(mode)||['redundancy','air','verify'].includes(mode);
     if(motions.includes(mode)){
       const a=project(new V(0,.045,0)),b=project(new V(0,.045,-.20));
-      line(a,b,'#62baff',4);dot(b,6,'#62baff');
+      line(a,b,'#1d5fb8',4);dot(b,6,'#1d5fb8');
     }
     trial.rotors.forEach(({mesh,q},i)=>{
       const bias=mode==='roll'?-Math.sign(q.x):mode==='pitch'?Math.sign(q.z):mode==='yaw'?(q.spin==='CW'?-1:1):mode==='throttle'?1:0;
@@ -199,15 +199,15 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
       if(mode==='props'){
         pen.beginPath();
         for(let k=0;k<=48;k++){const ang=tau*k/48,r=(choice?15.5:12.5)*.0127;pen.lineTo(...project(mesh.position.clone().add(new V(Math.cos(ang)*r,0,Math.sin(ang)*r))));}
-        pen.fillStyle='#69baff55';pen.fill();
+        pen.fillStyle='#1d5fb833';pen.fill();
       }
-      if(off){dot(a,11,'#a62040');pen.fillStyle='white';pen.font='bold 16px sans-serif';pen.fillText('×',a[0]-5,a[1]+5);}
+      if(off){dot(a,11,'#c22f2f');pen.fillStyle='white';pen.font='bold 16px sans-serif';pen.fillText('×',a[0]-5,a[1]+5);}
       else if(lift){
         const b=project(mesh.position.clone().add(new V(0,.11*(1+bias*amt*.75),0)));
-        line(a,b,'#64ffd0',3);const angle=Math.atan2(a[1]-b[1],a[0]-b[0]);
-        for(const d of [-.5,.5])line(b,[b[0]+8*Math.cos(angle+d),b[1]+8*Math.sin(angle+d)],'#64ffd0',3);
+        line(a,b,'#1d7a4c',3);const angle=Math.atan2(a[1]-b[1],a[0]-b[0]);
+        for(const d of [-.5,.5])line(b,[b[0]+8*Math.cos(angle+d),b[1]+8*Math.sin(angle+d)],'#1d7a4c',3);
         if(mode==='air')for(let j=-1;j<=1;j++)for(let k=0;k<4;k++){
-          const f=(time+k/4)%1;dot(project(mesh.position.clone().add(new V(j*.06,-.29*f,0))),3,'#67cfff');
+          const f=(time+k/4)%1;dot(project(mesh.position.clone().add(new V(j*.06,-.29*f,0))),3,'#1d5fb8');
         }
       }
     });
@@ -225,9 +225,9 @@ export function motionLab({ctx,pane,view,preview,button,say,show,topic,frame,clo
         if(!obj)return;
         const a=pos(obj),width=pen.measureText(title).width+31;
         const right=i>=2,x=right?w-width-6:6,y=H*(i%2 ? .72 : .25);
-        line(a,[right?x:x+width,y],'#bbd5e7aa',1.25);
-        pen.fillStyle='#142235';pen.beginPath();pen.roundRect(x,y-12,width,24,7);pen.fill();
-        pen.fillStyle='#cbe7ff';pen.fillText((i+1)+'  '+title,x+7,y+4);
+        line(a,[right?x:x+width,y],'#475766aa',1.25);
+        pen.fillStyle='#ffffff';pen.beginPath();pen.roundRect(x,y-12,width,24,4);pen.fill();pen.strokeStyle='#a3b1bc';pen.lineWidth=1;pen.stroke();
+        pen.fillStyle='#14212e';pen.fillText((i+1)+'  '+title,x+7,y+4);
       });
     }
   }

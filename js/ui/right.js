@@ -5,6 +5,7 @@ import { BUILD_ACTION, stepForCheck } from '../assemble.js';
 import { summarize } from '../physics/checks.js';
 import { CHECK_HELP, PRINTED_HELP, GUIDE } from '../learn/content.js';
 import { AUTOFIX } from '../learn/engine.js';
+import { LESSON_FOR_CHECK, LESSON_NAMES, lessonURL } from '../links.js';
 import { targetsFor } from '../data/purposes.js';
 
 const $ = (s) => document.querySelector(s);
@@ -120,10 +121,10 @@ export function renderMetrics(ctx) {
   if (!more && el.children.length % 2) el.lastChild.classList.add('wide');
   if (simple) return;
   const hidden = defs.length - core.length;
-  el.append(h('button', { class: 'metrics-more', onclick: () => { ctx.ui.moreMetrics = !more; renderMetrics(ctx); } }, more ? 'Fewer numbers ▴' : `More numbers (${hidden}): efficiency, cost, current, CG… ▾`));
+  el.append(h('button', { class: 'metrics-more', onclick: () => { ctx.ui.moreMetrics = !more; renderMetrics(ctx); } }, more ? 'Fewer numbers' : `More numbers (${hidden}): efficiency, cost, current, CG`));
   if (!more) return;
   const a = ctx.analysis;
-  const src = a.unit.mode === 'table' ? (a.unit.otherVoltage ? 'KDE dyno data, extrapolated to this voltage' : 'Measured KDE dyno data') : 'Physics model, untested pairing (low confidence)';
+  const src = a.unit.mode === 'table' ? (a.unit.otherVoltage ? 'Test data, extrapolated to this voltage' : `Measured ${a.r.motor.source || 'KDE'} test data`) : 'Physics model, untested pairing (low confidence)';
   el.append(h('div', { class: `metric wide datasrc ${a.unit.mode === 'table' && !a.unit.otherVoltage ? 'pass' : 'warn'}` }, h('div', { class: 'k' }, 'Propulsion numbers come from'), h('div', { class: 's' }, src)));
 }
 
@@ -155,7 +156,7 @@ function renderChecksSimple(ctx) {
   for (const c of fails) el.append(checkCard(ctx, c, { plain: true }));
   if (warns.length) {
     const open = !!ctx.ui.simpleNotes;
-    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} to read before you build`, h('span', {}, warns.some((c) => BUILD_ACTION.has(c.id)) ? 'not blockers, but 🔧 marks one that needs a change when you build' : 'not blockers, but worth knowing')));
+    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} to read before you build`, h('span', {}, warns.some((c) => BUILD_ACTION.has(c.id)) ? 'not blockers, but marks one that needs a change when you build' : 'not blockers, but worth knowing')));
     if (open) for (const c of warns) el.append(checkCard(ctx, c, { plain: true }));
   }
 }
@@ -163,7 +164,7 @@ function checkCard(ctx, c, { plain = false } = {}) {
   const key = c.id + c.title, open = ctx.ui.openCheck === key;
   const help = CHECK_HELP[c.id] || (c.cat === 'Printed parts' ? PRINTED_HELP : null);
   const card = h('div', { class: `check ${c.level} ${open ? 'open' : ''}`, onclick: (e) => { if (e.target.closest('button,a')) return; ctx.ui.openCheck = open ? null : key; renderChecks(ctx); } },
-    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info' ? h('span', { class: 'bt', title: 'Needs a change when you build it' }, '🔧') : null, plain ? null : h('span', { class: 'v' }, c.value)),
+    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info' ? h('span', { class: 'bt', title: 'Needs a change when you build it' }, 'when building') : null, plain ? null : h('span', { class: 'v' }, c.value)),
     h('div', { class: 'd' }, plain && help ? help.why : c.detail));
   if (open) {
     const ex = h('div', { class: 'ck-more' });
@@ -179,13 +180,14 @@ function checkCard(ctx, c, { plain = false } = {}) {
           h('p',{},'For the same voltage, capacity and pack count, this meets the simulator’s current margin. Verify the pack specifications and weight. Enter only the rating printed on the replacement.')));
       }
       const af = help.autofix && AUTOFIX[help.autofix];
-      if (af && c.level !== 'pass' && (!af.when || af.when(ctx.analysis))) row.append(h('button', { class: 'primary', onclick: () => { ctx.set((B) => af.run(B, ctx.analysis)); ctx.toast(`Fixed: ${af.label}`); } }, `⚡ ${af.label}`));
-      if (BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info') row.append(h('button', { onclick: () => ctx.goAssemble?.(stepForCheck(c.id)) }, '🔧 Show the build step'));
-      if (help.slot && GUIDE[help.slot]) row.append(h('button', { onclick: () => ctx.focusSlot(help.slot) }, 'Show me ↗'), h('button', { class: 'ghost', onclick: () => ctx.openGuide(help.slot) }, `About ${GUIDE[help.slot].name.toLowerCase()}`));
-      if (c.src) row.append(h('a', { class: 'src', href: c.src, target: '_blank', rel: 'noopener' }, 'source ↗'));
+      if (af && c.level !== 'pass' && (!af.when || af.when(ctx.analysis))) row.append(h('button', { class: 'primary', onclick: () => { ctx.set((B) => af.run(B, ctx.analysis)); ctx.toast(`Fixed: ${af.label}`); } }, `${af.label}`));
+      if (BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info') row.append(h('button', { onclick: () => ctx.goAssemble?.(stepForCheck(c.id)) }, 'Show the build step'));
+      if (help.slot && GUIDE[help.slot]) row.append(h('button', { onclick: () => ctx.focusSlot(help.slot) }, 'Show me'), h('button', { class: 'ghost', onclick: () => ctx.openGuide(help.slot) }, `About ${GUIDE[help.slot].name.toLowerCase()}`));
+      if (c.src) row.append(h('a', { class: 'src', href: c.src, target: '_blank', rel: 'noopener' }, 'source'));
+      const L = LESSON_FOR_CHECK[c.id]; if (L) row.append(h('a', { class: 'to-lesson', href: lessonURL(L) }, `Lesson: ${LESSON_NAMES[L]}`));
       ex.append(row);
-    } else if (c.src) ex.append(h('a', { class: 'src', href: c.src, target: '_blank', rel: 'noopener' }, 'source ↗'));
+    } else if (c.src) ex.append(h('a', { class: 'src', href: c.src, target: '_blank', rel: 'noopener' }, 'source'));
     card.append(ex);
-  } else if (help && c.level !== 'pass' && c.level !== 'info') card.append(h('div', { class: 'ck-hint' }, plain ? 'How to fix ▾' : 'Why & how to fix ▾'));
+  } else if (help && c.level !== 'pass' && c.level !== 'info') card.append(h('div', { class: 'ck-hint' }, plain ? 'How to fix' : 'Why & how to fix'));
   return card;
 }

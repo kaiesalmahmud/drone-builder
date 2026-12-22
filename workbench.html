@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workbench · Drone Builder</title>
 <meta name="description" content="Learn how drones work, design one from real parts, follow a step-by-step build guide and practise flying it, all in your browser. Real KDE motor test data, live design checks, wiring plans and a course for beginners.">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Drone Builder">
 <meta property="og:description" content="Learn, design, build and fly custom multirotor drones. Real motor test data, live checks, a step-by-step build guide and a flight simulator.">
@@ -13,35 +13,41 @@
 <meta property="og:image" content="https://YOUR-SITE/drone-builder/assets/social.png">
 <meta property="og:url" content="https://YOUR-SITE/drone-builder/"> -->
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="vendor/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/workshop.css">
-<link rel="stylesheet" href="css/journey.css">
 <link rel="stylesheet" href="css/radio.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg fill=%22none%22 stroke=%22%234ea1ff%22 stroke-width=%223%22%3E%3Ccircle cx=%227%22 cy=%227%22 r=%225%22/%3E%3Ccircle cx=%2225%22 cy=%227%22 r=%225%22/%3E%3Ccircle cx=%227%22 cy=%2225%22 r=%225%22/%3E%3Ccircle cx=%2225%22 cy=%2225%22 r=%225%22/%3E%3Cpath d=%22M10 10l12 12M22 10L10 22%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg fill=%22none%22 stroke=%22%23c9430a%22 stroke-width=%223%22%3E%3Ccircle cx=%227%22 cy=%227%22 r=%225%22/%3E%3Ccircle cx=%2225%22 cy=%227%22 r=%225%22/%3E%3Ccircle cx=%227%22 cy=%2225%22 r=%225%22/%3E%3Ccircle cx=%2225%22 cy=%2225%22 r=%225%22/%3E%3Cpath d=%22M10 10l12 12M22 10L10 22%22/%3E%3C/g%3E%3C/svg%3E">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/", "preact": "./vendor/preact/preact.js", "preact/hooks": "./vendor/preact/hooks.js", "htm": "./vendor/preact/htm.js" } }
 </script>
 </head>
 <body>
-<header id="topbar">
-  <a class="brand" href="./" title="Back to the course"><svg viewBox="0 0 32 32" width="22" height="22"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="4.5"/><circle cx="25" cy="7" r="4.5"/><circle cx="7" cy="25" r="4.5"/><circle cx="25" cy="25" r="4.5"/><path d="M10 10l12 12M22 10L10 22"/></g><rect x="13" y="13" width="6" height="6" rx="1.5" fill="currentColor"/></svg><span>Drone Builder</span></a>
-  <button id="btnParts" class="paneltog" title="Show the parts panel" aria-label="Parts panel">☰ Parts</button>
-  <label class="preset"><select id="preset" title="Open an example drone"></select></label>
-  <input id="buildName" class="buildname" spellcheck="false" title="Build name">
-  <nav class="modes"><button data-mode="learn" title="Explore lessons and try interactive experiments"><span class="ti">🎓</span> Lessons</button><button data-mode="build" class="active" title="Choose the parts and check the design">Design</button><button data-mode="analyze" title="Compare designs and test performance">Analyze</button><button data-mode="assemble" title="Follow the real hardware checklist" aria-label="Build guide"><span class="long-mode">Build </span>Guide</button><button data-mode="fly" title="Fly your design in the simulator" aria-label="Simulator"><span class="long-mode">Simulator</span><span class="short-mode">Fly</span></button></nav>
-  <div class="actions">
-    <button id="btnResults" class="paneltog" title="Show results and checks" aria-label="Results and checks"><i></i> Results</button><button id="btnGuided" class="newbuild" title="Choose a goal and compare simulated builds" aria-label="Design assistant">✦ Design assistant</button><button id="btnHome" title="Start screen" aria-label="Start screen">⌂</button><button id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-    <button id="btnSimple" class="simple-tog">Advanced controls</button><div class="menu"><button>File ▾</button><div class="menu-items">
-      <button id="actSimple">⊞ Advanced controls</button><button id="actPalette">⌘ Command palette <kbd>Ctrl K</kbd></button><button id="actMissions">🏁 Missions…</button><button id="actGallery">🖼 Gallery…</button><hr><button id="actShare">🔗 Copy share link</button><button id="actCard">🖼 Share image (.png)</button><button id="actSave">Save build (.json)</button><button id="actLoad">Open build…</button><button id="actCompareAdd">Pin build to compare</button>
-      <hr><button id="actGuide">🔧 Build guide and build book</button><button id="actWiring">Wiring sheet…</button><button id="actReport">Design report</button>
-      <div class="sub"><button class="subtog">Export ▸</button><div class="menu-items">
-        <button id="actBOM">Parts list (.csv)</button><button id="actParams">ArduPilot params (.param)</button><button id="actShot">Screenshot (.png)</button>
-        <hr><button id="act3MF">Printed parts (.3mf)</button><button id="actSTL">Printed parts (.stl each)</button>
-      </div></div>
-      <hr><button id="actAbout">About, privacy &amp; credits</button>
+<header class="site"><a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8l16 16M24 8L8 24" /><circle cx="7" cy="7" r="5" /><circle cx="25" cy="7" r="5" /><circle cx="7" cy="25" r="5" /><circle cx="25" cy="25" r="5" /></svg><span>Drone Builder</span></a>
+  <nav class="site-nav" aria-label="Main"><a href="./#/">Learn</a><a href="#design" data-mode="build">Design</a><a href="#analyze" data-mode="analyze">Analyze</a><a href="#guide" data-mode="assemble">Build</a><a href="#fly" data-mode="fly">Fly</a></nav>
+  <div class="site-side"><a href="./#/plan">My build plan</a><a href="./#/words">Glossary</a><span class="prog" title="Lessons finished"></span></div></header>
+<div id="toolbar">
+  <button id="btnParts" title="Show the parts panel">Parts</button>
+  <input id="buildName" type="text" spellcheck="false" aria-label="Name of this design" title="Name of this design">
+  <select id="preset" class="tb-w" aria-label="Open an example drone"></select>
+  <span class="gap"></span>
+  <button id="btnWorkshop" class="plain tb-w" title="Practice assembly, wiring and setup on your design">Practice bench</button>
+  <button id="btnGuided" class="plain tb-w" title="Answer four questions and compare simulated designs">Design assistant</button>
+  <button id="btnSimple" class="plain tb-w">Advanced controls</button>
+  <button id="btnUndo" class="plain" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h8a5 5 0 010 10H8" /></svg></button>
+  <button id="btnRedo" class="plain" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4M17 8H9a5 5 0 000 10h3" /></svg></button>
+  <button id="btnResults" title="Show results and checks"><i></i>Results</button>
+  <div class="menu"><button>More</button><div class="menu-items">
+    <button id="actSimple">Advanced controls</button><button id="actPalette">Find anything <kbd>Ctrl K</kbd></button><a href="#topics">In-depth topics</a><button id="actMissions">Missions…</button><button id="actGallery">Gallery…</button><hr><button id="actShare">Copy share link</button><button id="actCard">Share image (.png)</button><button id="actSave">Save build (.json)</button><button id="actLoad">Open build…</button><button id="actCompareAdd">Pin build to compare</button>
+    <hr><button id="actGuide">Build guide and build book</button><button id="actWiring">Wiring sheet…</button><button id="actReport">Design report</button>
+    <div class="sub"><button class="subtog">Export</button><div class="menu-items">
+      <button id="actBOM">Parts list (.csv)</button><button id="actParams">ArduPilot params (.param)</button><button id="actShot">Screenshot (.png)</button>
+      <hr><button id="act3MF">Printed parts (.3mf)</button><button id="actSTL">Printed parts (.stl each)</button>
     </div></div>
-  </div>
-</header>
+    <hr><button id="actAbout">About, privacy &amp; credits</button>
+  </div></div>
+</div>
 
 <main id="app">
   <aside id="left" class="panel">
@@ -52,26 +58,24 @@
   <section id="viewport">
     <div id="canvasHost"></div>
     <div id="viewTools" class="glass">
-      <button id="btnStartMobile" aria-label="Start screen">⌂</button>
-      <button id="btnWorkshop" title="Practice with your design in 3D">✦ Practice</button>
       <button class="tog" data-tog="labels" title="Label the main parts">Labels</button>
-      <button class="tog on" data-tog="cg" title="Show the centre of gravity">CG</button>
-      <button id="btnFrame" title="Reset the view" aria-label="Reset the view">⤢</button>
-      <div class="viewmore"><button id="btnViewMore" title="More view options" aria-haspopup="true">View ▾</button>
+      <button class="tog on" data-tog="cg" title="Show the centre of gravity">Centre of gravity</button>
+      <button id="btnFrame" title="Reset the view" aria-label="Reset the view">Reset view</button>
+      <div class="viewmore"><button id="btnViewMore" title="More view options" aria-haspopup="true">More views</button>
         <div class="viewpop glass">
-          <button id="btnMotion">▷ Power, airflow & flight</button>
+          <button id="btnMotion">Power, airflow and flight</button>
           <label title="Pull the parts apart to see inside">Explode <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
           <button class="tog on" data-tog="thrust" title="Arrows: hover thrust per rotor (red = working hard)">Thrust arrows</button>
           <button class="tog on" data-tog="spin" title="Spin the props">Spin props</button>
           <button class="tog" data-tog="printedOnly" title="Highlight 3D-printed parts">Printed parts only</button>
         </div></div>
     </div>
-    <div id="navHint" class="glass hidden"><span id="navHintText">🖱 Drag to orbit · right-drag to pan · scroll to zoom · click a part to learn what it does</span> <button aria-label="Dismiss">✕</button></div>
+    <div id="navHint" class="glass hidden"><span id="navHintText">Drag to orbit · right-drag to pan · scroll to zoom · click a part to learn what it does</span> <button aria-label="Dismiss">✕</button></div>
     <div id="callouts"></div>
     <div id="tooltip" class="glass hidden"></div>
     <div id="flightHud" class="hidden"></div>
     <div id="toast" class="hidden"></div>
-    <div id="loading" role="status">Loading KDE dynamometer data…</div>
+    <div id="loading" role="status">Loading motor test data…</div>
     <noscript><div id="loading">This tool needs JavaScript to run.</div></noscript>
   </section>
 
@@ -90,63 +94,45 @@
   </section>
 </main>
 
-<div id="welcome" class="hidden"></div>
 <input type="file" id="fileInput" accept=".json" hidden>
 <input type="file" id="stlInput" accept=".stl" hidden>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Drone Builder","applicationCategory":"EducationalApplication","operatingSystem":"Any web browser with WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0"},"description":"Learn, design, build and fly custom multirotor drones made from real parts: live engineering checks, a beginner course, a step-by-step build guide, missions and a flight simulator."}</script>
 <!-- modulepreload:start (generated by tools/site.mjs) -->
-<link rel="modulepreload" href="js/learn/journey.js">
-<link rel="modulepreload" href="js/data/components.js">
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
-<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/addons/loaders/STLLoader.js">
+<link rel="modulepreload" href="vendor/three/addons/exporters/STLExporter.js">
 <link rel="modulepreload" href="js/physics/math.js">
+<link rel="modulepreload" href="js/physics/propulsion.js">
+<link rel="modulepreload" href="js/data/components.js">
+<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="js/physics/massprops.js">
 <link rel="modulepreload" href="js/geometry/printed.js">
-<link rel="modulepreload" href="js/physics/propulsion.js">
-<link rel="modulepreload" href="js/compat.js">
-<link rel="modulepreload" href="js/config.js">
-<link rel="modulepreload" href="js/learn/content.js">
-<link rel="modulepreload" href="js/data/purposes.js">
-<link rel="modulepreload" href="js/physics/checks.js">
-<link rel="modulepreload" href="js/ui/panels.js">
-<link rel="modulepreload" href="js/ui/hardware.js">
-<link rel="modulepreload" href="js/ui/koreMap.js">
-<link rel="modulepreload" href="js/wiring.js">
-<link rel="modulepreload" href="js/ui/board.js">
-<link rel="modulepreload" href="js/ui/faults.js">
 <link rel="modulepreload" href="js/physics/battery.js">
 <link rel="modulepreload" href="js/physics/vehicle.js">
 <link rel="modulepreload" href="js/physics/acai.js">
 <link rel="modulepreload" href="js/physics/analysis.js">
+<link rel="modulepreload" href="js/data/purposes.js">
+<link rel="modulepreload" href="js/physics/checks.js">
+<link rel="modulepreload" href="js/wiring.js">
 <link rel="modulepreload" href="js/export.js">
 <link rel="modulepreload" href="js/pipeline.js">
-<link rel="modulepreload" href="js/ui/motion.js">
-<link rel="modulepreload" href="js/ui/connection.js">
-<link rel="modulepreload" href="js/learn/basics.js">
-<link rel="modulepreload" href="js/ui/radioLab.js">
-<link rel="modulepreload" href="js/sim/flight.js">
+<link rel="modulepreload" href="js/compat.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/learn/content.js">
+<link rel="modulepreload" href="js/ui/panels.js">
 <link rel="modulepreload" href="js/assemble.js">
-<link rel="modulepreload" href="js/learn/practice.js">
-<link rel="modulepreload" href="js/ui/journey.js">
-<link rel="modulepreload" href="js/ui/wiring.js">
-<link rel="modulepreload" href="js/workshop.js">
-<link rel="modulepreload" href="js/ui/assemble.js">
 <link rel="modulepreload" href="js/learn/engine.js">
-<link rel="modulepreload" href="js/milestones.js">
-<link rel="modulepreload" href="js/ui/activities.js">
-<link rel="modulepreload" href="js/ui/deviceLab.js">
-<link rel="modulepreload" href="js/ui/setup.js">
-<link rel="modulepreload" href="js/ui/workshop.js">
-<link rel="modulepreload" href="vendor/three/addons/loaders/STLLoader.js">
-<link rel="modulepreload" href="vendor/three/addons/exporters/STLExporter.js">
+<link rel="modulepreload" href="js/links.js">
 <link rel="modulepreload" href="js/ui/right.js">
 <link rel="modulepreload" href="js/ui/sharecard.js">
 <link rel="modulepreload" href="js/ui/charts.js">
 <link rel="modulepreload" href="js/learn/diagram.js">
+<link rel="modulepreload" href="js/ui/wiring.js">
 <link rel="modulepreload" href="js/ui/drawer.js">
 <link rel="modulepreload" href="js/ui/inspector.js">
 <link rel="modulepreload" href="js/ui/guided.js">
 <link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/milestones.js">
 <link rel="modulepreload" href="js/learn/puzzles.js">
 <link rel="modulepreload" href="js/learn/activities.js">
 <link rel="modulepreload" href="js/learn/ui.js">
@@ -156,6 +142,7 @@
 <link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
 <link rel="modulepreload" href="vendor/three/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/sim/flight.js">
 <link rel="modulepreload" href="js/input.js">
 <link rel="modulepreload" href="js/ui/touchsticks.js">
 <link rel="modulepreload" href="js/data/missions.js">
@@ -166,8 +153,23 @@
 <link rel="modulepreload" href="js/ui/crash.js">
 <link rel="modulepreload" href="js/sim/drills.js">
 <link rel="modulepreload" href="js/ui/palette.js">
+<link rel="modulepreload" href="js/workshop.js">
+<link rel="modulepreload" href="js/ui/assemble.js">
 <link rel="modulepreload" href="js/fx.js">
 <link rel="modulepreload" href="js/ui/drills.js">
+<link rel="modulepreload" href="js/ui/hardware.js">
+<link rel="modulepreload" href="js/ui/koreMap.js">
+<link rel="modulepreload" href="js/ui/board.js">
+<link rel="modulepreload" href="js/ui/faults.js">
+<link rel="modulepreload" href="js/ui/motion.js">
+<link rel="modulepreload" href="js/ui/connection.js">
+<link rel="modulepreload" href="js/ui/activities.js">
+<link rel="modulepreload" href="js/ui/deviceLab.js">
+<link rel="modulepreload" href="js/ui/radioLab.js">
+<link rel="modulepreload" href="js/ui/setup.js">
+<link rel="modulepreload" href="js/ui/workshop.js">
+<link rel="modulepreload" href="js/data/starter.js">
+<link rel="modulepreload" href="js/ui/header.js">
 <!-- modulepreload:end -->
 <script type="module" src="js/main.js"></script>
 </body>

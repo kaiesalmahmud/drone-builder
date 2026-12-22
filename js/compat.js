@@ -49,7 +49,7 @@ export function pickerOptions(kind, list, b, current, label, showAll, simple = t
   for (const x of list) {
     const why = incompat(kind, x.id, b), cur = x.id === current;
     if (why.length && !cur && !showAll && kind !== 'frame' && kind !== 'motor') { hidden++; continue; }
-    opts.push({ value: x.id, disabled: simple && !cur && why.length > 0, label: `${why.length ? '⚠ ' : ''}${label(x)}${why.length ? ` (${why.join(', ')})` : ''}` });
+    opts.push({ value: x.id, disabled: simple && !cur && why.length > 0, label: `${why.length ? '' : ''}${label(x)}${why.length ? ` (${why.join(', ')})` : ''}` });
   }
   opts.sort((a,b)=>Number(a.disabled)-Number(b.disabled));
   return { opts, hidden };

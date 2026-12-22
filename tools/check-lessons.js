@@ -24,7 +24,7 @@
   const stored=localStorage.getItem('ldb.build.v1');
   const answers=[1,1,0,2,1,0,2,0,2,0,1,2,0];
   const samples={4:'KDE-CF155-DP',5:'KDE4215XF-465',6:22000,7:'KDE-UAS95HVC',10:0,11:'PPNNPN'};
-  tap('.wl-close');tap('[data-mode=learn]');await pause(650);
+  window.__ldb.setMode('learn');await pause(650);
   for(n=1;n<=13;n++){
     check(+q('.course-head select').value===n-1,'wrong chapter');
     check(panel.scrollWidth<=panel.clientWidth+2,'panel overflow');

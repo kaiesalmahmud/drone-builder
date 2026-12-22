@@ -3,12 +3,16 @@ import { html, useState, useRef, useFrame, useEffect, useDesign, Btn, Say, Meter
 import { Drone3D, THREE } from '../view3d.js';
 import { TopView } from '../topview.js';
 import { Split, useLesson } from '../frame.js';
+import { Plot } from '../plot.js';
 import { SETS } from '../data.js';
 import { evaluate } from '../model.js';
 
 const G = 9.81;
-let demo; // chapters 1 and 2 use the starter drone, whatever the learner designs later
+let demo, curve; // chapters 1 and 2 use the starter drone, whatever the learner designs later
 export const demoDrone = () => (demo ||= (() => { const build = SETS.x500(); return { build, ...evaluate(build) }; })());
+
+// Total lift in kilograms at each throttle setting, from the motor's test data.
+const liftCurve = () => (curve ||= (() => { const { a } = demoDrone(); return Array.from({ length: 51 }, (_, i) => [i * 2, i ? a.unit.at(i / 50, a.r.pack.vNom).thrust_g * a.rotors.length / 1000 : 0]); })());
 
 function Lift() {
   const { finish, done } = useLesson(), { build, a, m } = demoDrone();
@@ -25,12 +29,13 @@ function Lift() {
     if (near && s.y > 0.12) { s.held += dt; if (s.held > 2 && !done) finish(); } else s.held = 0;
     const h = Math.min(2, Math.floor(s.held * 2) / 2); if (h !== held) setHeld(h);
   };
-  return html`<${Split} stage=${html`<${Drone3D} build=${build} pad=${1.55} spin=${thr ? 0.35 + thr / 100 : 0} tick=${tick} alt="The drone rises when lift is greater than weight" />
+  return html`<${Split} about=${a} stage=${html`<${Drone3D} build=${build} pad=${1.55} spin=${thr ? 0.35 + thr / 100 : 0} tick=${tick} alt="The drone rises when lift is greater than weight" />
       <div class="stage-foot"><${Meter} label="Lift from four propellers" value=${T.current} max=${m.liftKg} text=${T.current.toFixed(1) + ' kg'} lo=${m.kg * 0.965} hi=${m.kg * 1.035} /></div>`}>
     <p>A propeller is a spinning wing. It throws air down, and the air pushes back up. That push is <b>lift</b>.</p>
     <p>This drone weighs <b>${m.kg.toFixed(1)} kg</b>. Raise the throttle until it leaves the ground, then find the setting where it stays at one height.</p>
     <label class="slider"><span>Throttle</span><input type="range" min="0" max="100" value=${thr} onInput=${(e) => setThr(+e.target.value)} /><output>${thr}%</output></label>
     <div class="row"><${Btn} onClick=${() => setThr(Math.max(0, thr - 1))} aria-label="Lower the throttle by one percent">− 1%</${Btn}><${Btn} onClick=${() => setThr(Math.min(100, thr + 1))} aria-label="Raise the throttle by one percent">+ 1%</${Btn}></div>
+    <${Plot} alt=${`Lift against throttle. At ${thr}% the lift is ${T.current.toFixed(1)} kilograms and the drone weighs ${m.kg.toFixed(1)}.`} height=${200} series=${[{ points: liftCurve() }]} xLabel="Throttle (%)" yLabel="Lift (kg)" xMin=${0} xMax=${100} markers=${[{ y: m.kg, label: 'weight ' + m.kg.toFixed(1) + ' kg', color: '#14212e' }]} point=${thr ? { x: thr } : null} />
     <${Say} tone=${hovering ? 'ok' : ''}>${!thr ? 'The motors are off.' : hovering ? (sim.current.y > 0.12 || held ? 'Hovering. Lift and weight are equal.' : 'Lift matches weight, but it is still on the ground. Climb a little first.') : ratio < 1 ? (sim.current.y > 0.02 ? 'Less lift than weight. It sinks.' : 'Not enough lift to leave the ground.') : 'More lift than weight. It climbs.'}</${Say}>
   </${Split}>`;
 }
@@ -80,8 +85,8 @@ function Steer() {
 function Balance() {
   const { finish, done } = useLesson();
   const [fc, setFc] = useState(false), [run, setRun] = useState('ready'), [best, setBest] = useState(0), [pokes, setPokes] = useState(0);
-  const s = useRef({ th: 0, w: 0, u: 0, t: 0, gust: 0 }), [, draw] = useState(0), hold = useRef(0);
-  const start = () => { s.current = { th: 0.02, w: 0, u: 0, t: 0, gust: 0 }; setRun('go'); };
+  const s = useRef({ th: 0, w: 0, u: 0, t: 0, gust: 0 }), [, draw] = useState(0), hold = useRef(0), log = useRef([]);
+  const start = () => { s.current = { th: 0.02, w: 0, u: 0, t: 0, gust: 0 }; log.current = []; setRun('go'); };
   useEffect(() => {
     const dn = (e) => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d && !e.target.matches('input')) { hold.current = d; e.preventDefault(); } };
     const up = (e) => { if (e.key.startsWith('Arrow')) hold.current = 0; };
@@ -96,6 +101,7 @@ function Balance() {
     x.w += (x.u + x.gust + (fc ? 0 : 2.2 * Math.sin(x.th))) * dt; x.th += x.w * dt;
     if (!fc && Math.abs(x.th) > 1.2) { setBest(Math.max(best, x.t)); setRun('fell'); }
     if (!fc && x.t > 12) { setBest(12); setRun('held'); }
+    log.current.push([x.t, x.th * 57.3]); while (log.current[0][0] < x.t - 10) log.current.shift();
     draw((n) => n + 1);
   });
   const x = s.current, deg = x.th * 57.3, L = Math.max(4, Math.min(56, 30 + x.u * 1.6)), Rr = Math.max(4, Math.min(56, 30 - x.u * 1.6));
@@ -106,11 +112,11 @@ function Balance() {
       <g transform=${`rotate(${deg})`}>
         <line x1="-90" x2="90" y1="0" y2="0" class="bal-arm" /><rect x="-26" y="-13" width="52" height="26" rx="5" class="bal-body" /><path d="M-20 13 L-34 44 M20 13 L34 44" class="bal-leg" />
         ${[[-90, L], [90, Rr]].map(([px, len]) => html`<g><rect x=${px - 8} y="-14" width="16" height="16" rx="2" class="bal-motor" /><ellipse cx=${px} cy="-18" rx="38" ry="4" class="bal-prop" /><path d=${`M${px} -26 V${-26 - len} m-6 8 l6 -9 l6 9`} class="bal-up" /></g>`)}
-      </g></svg>`}>
+      </g></svg><div class="plot-wide"><${Plot} alt="Tilt over the last ten seconds" height=${170} series=${[{ points: log.current.length > 1 ? log.current : [[0, 0], [0.001, 0]], width: 1.75 }]} xLabel="Time (s)" yLabel="Tilt (°)" xMin=${Math.max(0, x.t - 10)} xMax=${Math.max(10, x.t)} yLeft=${[-45, 45]} markers=${[{ y: 0, label: 'level', color: '#1d7a4c' }]} /></div>`}>
     <p>Air is never still. Every gust tips the drone, and nothing pulls it back upright. Someone has to correct it, all the time.</p>
     ${!fc ? html`
       <p class="task"><b>Try it yourself.</b> Hold a button to push that side down. Use the arrow keys if you have a keyboard.</p>
-      ${run === 'go' ? html`<div class="row hold"><button class="btn big" ...${push(-1)}>◀ Tip left</button><button class="btn big" ...${push(1)}>Tip right ▶</button></div><${Say}>${x.t.toFixed(0)} seconds</${Say}>`
+      ${run === 'go' ? html`<div class="row hold"><button class="btn big" ...${push(-1)}>Tip left</button><button class="btn big" ...${push(1)}>Tip right</button></div><${Say}>${x.t.toFixed(0)} seconds</${Say}>`
       : html`<${Say} tone=${run === 'held' ? 'ok' : ''}>${run === 'fell' ? `It flipped after ${best.toFixed(0)} seconds. That is normal. People are too slow for this job.` : run === 'held' ? 'Twelve seconds! Now imagine doing that in every direction at once.' : 'How long can you keep it level?'}</${Say}>
         <div class="row"><${Btn} kind=${run === 'ready' ? 'go' : ''} onClick=${start}>${run === 'ready' ? 'Start' : 'Try again'}</${Btn}><${Btn} kind=${run === 'ready' ? '' : 'go'} onClick=${() => { setFc(true); start(); }}>Let the flight controller do it</${Btn}></div>`}`
     : html`<p class="task"><b>The flight controller is on.</b> It measures the tilt hundreds of times a second and changes the motor speeds before you would notice. Push the drone three times.</p>

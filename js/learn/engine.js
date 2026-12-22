@@ -74,6 +74,7 @@ export async function suggestBuilds(mission, base, onProgress = () => {}, rankIn
     if (mission.redundancy === 'motorout' && L.motors.length < 6) continue;
     for (const list of Object.values(T)) for (const t of list) {
       const p = PROPS[t.prop], m = MOTORS[t.motor]; if (!p || !m) continue;
+      if (m.kit && m.kit.frameId !== f.id) continue; // sold as a set with its frame
       if (p.d * 25.4 > maxD || p.d > m.maxPropIn || t.cells > f.maxCells) continue;
       combos.push({ f, t });
     }
@@ -88,13 +89,14 @@ export async function suggestBuilds(mission, base, onProgress = () => {}, rankIn
         Object.assign(b, { mission:goal, frameId: f.id, motorId: t.motor, propId: t.prop, bladeScrew: PROPS[t.prop].d <= 12.5 ? 'M3' : 'M4', hexPattern: 'PNPNPN', pdb: 'kore', escId: 'KDE-UAS95HVC' });
         b.battery = { ...b.battery, chem: 'lipo', cells: t.cells, capacity: cap, packs, mass_g_override: null, cRating: 25 };
         b.payload = { ...b.payload, mass_g: mission.payload_g, offset: [0, b.payload.offset[1], 0] };
+        const kit = MOTORS[t.motor].kit; if (kit) Object.assign(b, kit);
         autoAdapter(b, true);
         let res; evaluated++;
         try { res = fullAnalysis(b, { discharge: false }); } catch { break; }
-        AUTOFIX.esc.run(b, res.a);
+        if (!kit) AUTOFIX.esc.run(b, res.a);
         // The right-sized ESC changes both current limits and mass. Screen that
         // configuration, not the placeholder used to estimate motor current.
-        if (b.escId !== 'KDE-UAS95HVC') res = fullAnalysis(b, { discharge: false });
+        if (!kit && b.escId !== 'KDE-UAS95HVC') res = fullAnalysis(b, { discharge: false });
         const m = metricsOf(res);
         const blocking = m.fails;
         // heavier packs only make hover throttle, T/W and MTOW worse: stop this sweep once they fail

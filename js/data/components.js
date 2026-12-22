@@ -259,7 +259,7 @@ export function defaultBuild(presetKey = 'quad') {
 // The Cube module is shared. A Kore build already lists its carrier separately.
 export function avionicsFor(build,id) {
   const part=AVIONICS[id];
-  // A power board sold as a set can bring its own controller and GPS (see course/data/starter.js).
+  // A power board sold as a set can bring its own controller and GPS (see starter.js).
   const kit=PDBS[build.pdb]?.kit?.[id];
   if(kit) return {...part,...kit};
   return id==='cube' && build.pdb==='kore'

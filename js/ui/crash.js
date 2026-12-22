@@ -59,12 +59,12 @@ export function diagnose(f, a, rec, mode) {
 export function showCrashCard(ctx, { why, notes, hadReplay }, { onReplay, onReset, onBuild }) {
   document.querySelector('#crashCard')?.remove();
   const card = h('div', { id: 'crashCard', class: 'pd-card glass', role: 'alertdialog', 'aria-label': 'Crash report' },
-    h('div', { class: 'pd-k bad' }, '💥 Crashed'),
+    h('div', { class: 'pd-k bad' }, 'Crashed'),
     h('h3', {}, why[0].toUpperCase() + why.slice(1)),
     h('div', { class: 'pd-p' }, 'What went wrong:'),
     h('ul', { class: 'cr-notes' }, ...notes.map((t) => h('li', {}, t))),
     h('div', { class: 'pd-row end' },
-      hadReplay ? h('button', { onclick: () => { card.remove(); onReplay(); } }, '⏪ Replay in slow motion') : null,
+      hadReplay ? h('button', { onclick: () => { card.remove(); onReplay(); } }, 'Replay in slow motion') : null,
       h('button', { class: 'ghost', onclick: () => { card.remove(); onBuild(); } }, 'Back to the design'),
       h('button', { class: 'primary', onclick: () => { card.remove(); onReset(); } }, 'Fly again (R)')));
   document.querySelector('#viewport').append(card);

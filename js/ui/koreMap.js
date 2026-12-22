@@ -155,7 +155,7 @@ export function koreMap({link,completed,onConnect}){
       face.style.transform='translate('+shift(port.style.left)+','+shift(port.style.top)+') scale('+scale+')';
       root.classList.add('port-closeup');
     }
-    port.animate?.([{backgroundColor:'#ffcc55',boxShadow:'0 0 0 6px #ffce6377'},{}],{duration:1100});
+    port.animate?.([{backgroundColor:'#fdeee6',boxShadow:'0 0 0 6px #c9430a44'},{}],{duration:1100});
     message.textContent=target.action;
   }
   return {root,update,target,locate};

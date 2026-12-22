@@ -18,12 +18,13 @@ const hints={
   ADSB:['Aircraft messages','The built-in receiver uses internal Serial 5. No external telemetry socket is needed.','cube'],
   SBUS:['Output only','SBUS here is an output. Receiver input is PPM on Kore or RCIN on the rear of the ADS-B board.','cube']
 };
-export const manual=(label,url)=>h('a',{class:'ws-doc',href:url,target:'_blank',rel:'noopener'},label+' ↗');
+export const manual=(label,url)=>h('a',{class:'ws-doc',href:url,target:'_blank',rel:'noopener'},label+'');
 
 export const plug=cableEnd;
 
 export function exploreBoard({progress,save,draggable,plan,pane,button,highlight,say,back}){
-  let carrier=plan.carrier;
+  // only the two Cube carriers have a board drawing
+  let carrier=plan.carrier.id==='pix6c'?CARRIERS.std:plan.carrier;
   function draw(key){
     const kore=carrier.id==='kore', current=carrier.id===plan.carrier.id;
     const face=h('div',{class:'pcb '+carrier.id});
@@ -67,7 +68,7 @@ export function exploreBoard({progress,save,draggable,plan,pane,button,highlight
       practice(leads.find(l=>!matched.has(l.id)));
     },'try-lead');
     function updateStart(){
-      start.textContent=!matched.size?'Try a cable':matched.size===leads.length?'Play again':'Next cable →';
+      start.textContent=!matched.size?'Try a cable':matched.size===leads.length?'Play again':'Next cable';
     }
     updateStart();
     const score=h('small',{},count());
@@ -120,7 +121,7 @@ export function exploreBoard({progress,save,draggable,plan,pane,button,highlight
           updateStart();
         }
         const remaining=leads.find(l=>!matched.has(l.id));
-        const action=ok?button(remaining?'Next cable →':'Finish practice ✓',()=>remaining?practice(remaining):back(),'primary pcb-next'):
+        const action=ok?button(remaining?'Next cable':'Finish practice',()=>remaining?practice(remaining):back(),'primary pcb-next'):
           button('Show the port',()=>{
             const target=keys.get(active.toPort);
             target.classList.add('target-port');
@@ -158,14 +159,14 @@ export function exploreBoard({progress,save,draggable,plan,pane,button,highlight
       h('div',{class:'power-flow'},kore?'Battery → Kore carrier → Cube':'Battery → PM07 power board → Cube'),
       ...(current?(leads.length?[h('div',{class:'board-picker'},picker,start),dock]:[]):[
         h('div',{class:'board-preview'},h('small',{},'Preview only · Practice cables on '+(kore?'ADS-B':'Kore')+'.'),
-          button('Return to my board →',()=>{carrier=plan.carrier;draw('RCIN');}))]),
+          button('Return to my board',()=>{carrier=plan.carrier;draw('RCIN');}))]),
       h('div',{class:'board-direction'},h('span',{},'↑ Front · Rear ↓'),...(current && leads.length?[score]:[])),
       h('div',{class:'pcb-scroll'},face),info,
       h('small',{},'Top view · spacing enlarged. Wire colors are illustrative. Verify your board revision and pin order in the manual.'),
       manual('Compare with hardware',kore?'https://docs.spektreworks.com/carrier_board_v1_3_1/':'https://docs.px4.io/main/en/flight_controller/cubepilot_cube_orangeplus'),
       ...(reference.children.length?[h('details',{},h('summary',{},'Other board features'),reference)]:[]),
       h('p',{},kore?'Kore measures the battery on board. MAIN outputs sit at the corners.':'This design uses a separate power monitor. The ADS-B receiver is built into the carrier.'),
-      button('Return to wiring →',back,'primary'));
+      button('Return to wiring',back,'primary'));
     select(ports.find(p=>p.id===key)||ports[0]);pane.scrollTop=0;
   }
   draw('RCIN');

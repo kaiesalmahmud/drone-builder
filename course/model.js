@@ -1,7 +1,7 @@
 // Turns the learner's choices into a checked design. Pure logic, shared by the lessons, the build plan and the tests.
 import { FRAMES, MOTORS, ESCS, PROPS, LAYOUTS, AVIONICS, avionicsFor } from '../js/data/components.js';
 import { analyze } from '../js/physics/analysis.js';
-import { runChecks } from '../js/physics/checks.js';
+import { runChecks, loadedMax } from '../js/physics/checks.js';
 import { tablesFor } from '../js/physics/propulsion.js';
 import { incompat } from '../js/compat.js';
 import { autoAdapter } from '../js/ui/panels.js';
@@ -17,22 +17,16 @@ export const JOBS = {
 
 export const evaluate = (build) => {
   const a = analyze(build);
-  // Worst-case current: full throttle on a fresh battery, at the voltage it holds under that load.
-  let V = a.r.pack.vFull, op;
-  for (let i = 0; i < 12; i++) { op = a.unit.max(V); V = (V + a.r.pack.solve(op.power * a.rotors.length, 1).V) / 2; }
+  const op = loadedMax(a);
   const m = {
     kg: a.mp.mass, lift: a.max.tw, liftKg: a.max.thrustN / 9.80665, hover: a.hover.throttleMax, minutes: a.endurance.time_s / 60,
     motorA: op.current, totalA: op.current * a.rotors.length, hoverA: a.hover.current, cost: cost(a),
   };
-  return { a, m, checks: runChecks(a).map((c) => LOADED[c.id] ? { ...c, ...LOADED[c.id](m, a.r) } : c) };
+  return { a, m, checks: runChecks(a).map((c) => (SOFT(c, m, a.r) ? { ...c, level: 'pass' } : c)) };
 };
 
-// The engine grades currents at the unloaded pack voltage. Regrade the three current limits with the loaded figure.
-const LOADED = {
-  motorI: (m, r) => ({ level: m.motorA <= r.motor.iCont ? 'pass' : 'fail', value: `${m.motorA.toFixed(1)} of ${r.motor.iCont} A` }),
-  escI: (m, r) => ({ level: m.motorA <= r.esc.iCont * 0.85 ? 'pass' : m.motorA <= r.esc.iCont ? 'warn' : 'fail', value: `${m.motorA.toFixed(1)} of ${r.esc.iCont} A` }),
-  pdb: (m, r) => ({ level: m.totalA <= r.pdb.iCont ? 'pass' : m.totalA <= r.pdb.iSurge && m.hoverA <= r.pdb.iCont * 0.8 ? 'warn' : 'fail', value: `${m.totalA.toFixed(0)} A at full throttle, rated for ${r.pdb.iCont} A` }),
-};
+// The workbench also flags a motor that runs close to its rating. For a beginner, inside the rating is a pass.
+const SOFT = (c, m, r) => c.id === 'motorI' && c.level === 'warn' && m.motorA <= r.motor.iCont;
 
 // List prices, plus an estimate for the battery (about $0.80 per watt-hour).
 export function partsList(a) {

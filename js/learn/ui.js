@@ -1,10 +1,10 @@
 import { milestoneList } from '../milestones.js';
 import { puzzleBox } from './puzzles.js';
-import { basicsProgress } from './basics.js';
 import { activity } from './activities.js';
 // Learning UI: course panel, component guide sheet ("Why do I need this?"), compare-alternatives
 // tables, mission form + design assistant, quizzes.
 import { h } from '../ui/panels.js';
+import { LESSON_FOR_PART, LESSON_NAMES, lessonURL } from '../links.js';
 import { GUIDE, LESSONS, GLOSSARY, GLOSS_MATCH } from './content.js';
 import { COMPARE_SLOTS, compareSlot } from './engine.js';
 import { metricsOf } from '../pipeline.js';
@@ -57,10 +57,11 @@ export function guideBody(ctx, slot, { compact = false } = {}) {
   const g = GUIDE[slot]; if (!g) return h('div', {}, 'No guide for this part yet.');
   const need = NEED[g.need] || NEED.optional;
   const el = h('div', { class: 'guide' },
-    h('div', { class: 'g-head' }, h('span', { class: 'g-icon' }, g.icon), h('div', {}, h('h3', {}, g.name), h('span', { class: `need ${need[1]}` }, need[0]))),
+    h('div', { class: 'g-head' }, h('div', {}, h('h3', {}, g.name), h('span', { class: `need ${need[1]}` }, need[0]))),
     h('p', { class: 'g-role' }, g.role),
     h('div', { class: 'g-sec' }, h('h5', {}, 'Why it matters'), h('p', { html: g.why })));
-  if(!compact && g.tab && ctx.focusSlot) el.append(h('button',{class:'primary edit-part',onclick:()=>ctx.focusSlot(slot)},'Edit in Design →'));
+  const L = LESSON_FOR_PART[slot]; if (L) el.append(h('a', { class: 'to-lesson', href: lessonURL(L) }, `Lesson: ${LESSON_NAMES[L]}`));
+  if(!compact && g.tab && ctx.focusSlot) el.append(h('button',{class:'primary edit-part',onclick:()=>ctx.focusSlot(slot)},'Edit in Design'));
   if (g.choose?.length) el.append(h('div', { class: 'g-sec' }, h('h5', {}, 'How to choose'), h('ul', {}, ...g.choose.map((c) => h('li', { html: c })))));
   if (g.tradeoffs?.length) el.append(h('div', { class: 'g-sec' }, h('h5', {}, 'Trade-offs'), h('table', { class: 'trade' }, h('tr', {}, h('th', {}, 'Choice'), h('th', {}, 'You gain'), h('th', {}, 'You pay')), ...g.tradeoffs.map(([a, b, c]) => h('tr', {}, h('td', {}, a), h('td', { class: 'gain' }, b), h('td', { class: 'cost' }, c))))));
   if (g.mistakes?.length && !compact) el.append(h('div', { class: 'g-sec' }, h('h5', {}, 'Common mistakes'), h('ul', { class: 'mist' }, ...g.mistakes.map((c) => h('li', { html: c })))));
@@ -104,26 +105,23 @@ export function closeGuide() { document.querySelector('#guideSheet')?.remove(); 
 // --------------------------------------------------------------- course
 export function renderCourse(ctx) {
   const i = Math.min(progress.lesson || 0, LESSONS.length - 1), L = LESSONS[i];
-  const menu = h('select',{'aria-label':'Jump to lesson',onchange:e=>goLesson(ctx,Number(e.target.value))},
+  const menu = h('select',{'aria-label':'Jump to topic',onchange:e=>goLesson(ctx,Number(e.target.value))},
     ...LESSONS.map((x,k)=>h('option',{value:k,selected:k===i},(k+1)+'. '+x.title+(progress.done[x.id]?' ✓':''))));
   const count=LESSONS.filter(x=>progress.done[x.id]).length;
-  const header=h('div',{class:'course-head'},menu,
-    h('div',{class:'course-progress'},h('progress',{max:LESSONS.length,value:count,'aria-label':'Lessons complete'}),
+  const header=h('div',{class:'course-head'},h('p',{class:'topic-intro'},'In-depth topics on your own drone. New to this? ',h('a',{href:'./#/'},'Start with the lessons'),'.'),menu,
+    h('div',{class:'course-progress'},h('progress',{max:LESSONS.length,value:count,'aria-label':'Topics finished'}),
       h('span',{},count+' of '+LESSONS.length+' done')));
   const body=h('div',{class:'lesson'},activity(ctx,L.id));
   const details=(title,...kids)=>h('details',{class:'l-fold'},h('summary',{},title),...kids);
-  body.append(h('button',{class:'lesson-design lesson-motion',onclick:()=>ctx.workshop('Motion',L.id)},'▷ See it in 3D'));
-  if(!basicsProgress.done)body.prepend(h('button',{class:'basics-shortcut',onclick:()=>ctx.openBasics()},
-    basicsProgress.step?'Continue Drone basics →':'New to drones? Start with Basics →'));
+  body.append(h('button',{class:'lesson-design lesson-motion',onclick:()=>ctx.workshop('Motion',L.id)},'See it in 3D'));
   const puzzle=puzzleBox(ctx,L.id);
   if(puzzle) body.append(puzzle);
-  if(L.mission) body.append(h('button',{class:'lesson-design assistant-link',onclick:ctx.openGuided},'✦ Try the design assistant →'));
-  if(L.id==='wiring') body.append(h('button',{class:'lesson-design wiring-link',onclick:()=>ctx.openWiring()},'See my wiring sheet ↗'));
+  if(L.mission) body.append(h('button',{class:'lesson-design assistant-link',onclick:ctx.openGuided},'Try the design assistant'));
+  if(L.id==='wiring') body.append(h('button',{class:'lesson-design wiring-link',onclick:()=>ctx.openWiring()},'See my wiring sheet'));
   body.append(quiz(L));
   const more=details('How it works',glossify(h('div',{class:'lesson-text',html:L.body})));
-  if(L.tab) more.append(h('button',{onclick:()=>ctx.goBuild(L.tab)},'Try in Design ↗'));
-  if(L.chart) more.append(h('button',{onclick:()=>ctx.openChart(L.chart)},'View diagram ↗'));
-  if(!i && basicsProgress.done) more.append(h('button',{onclick:()=>ctx.openBasics()},'Replay drone basics'));
+  if(L.tab) more.append(h('button',{onclick:()=>ctx.goBuild(L.tab)},'Try in Design'));
+  if(L.chart) more.append(h('button',{onclick:()=>ctx.openChart(L.chart)},'View chart'));
   body.append(more);
   if(L.compare) body.append(details('Compare parts on my design',compareTable(ctx,L.compare)));
   if(L.id==='frame') body.append(details('Compare motor layouts',compareTable(ctx,'layout')));
@@ -133,10 +131,10 @@ export function renderCourse(ctx) {
     if(LESSONS.every(x=>progress.done[x.id])) ctx.milestone?.('course');
   };
   body.append(h('div',{class:'lesson-nav'},
-    i>0 && h('button',{onclick:()=>goLesson(ctx,i-1)},'← Back'),
-    h('button',{class:'primary',onclick:finish},L.final?'Finish · Build Guide →':'Next · '+LESSONS[i+1].title+' →')));
+    i>0 && h('button',{onclick:()=>goLesson(ctx,i-1)},'Back'),
+    h('button',{class:'primary',onclick:finish},L.final?'Finish · Open the build guide':'Next · '+LESSONS[i+1].title)));
   if(L.final){
-    body.append(h('button',{class:'lesson-design',onclick:()=>ctx.openMissions()},'Optional missions ↗'));
+    body.append(h('button',{class:'lesson-design',onclick:()=>ctx.openMissions()},'Optional missions'));
     const milestones=milestoneList();
     if(milestones) body.append(milestones);
   }

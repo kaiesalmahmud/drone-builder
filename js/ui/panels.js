@@ -20,12 +20,12 @@ export const h = (tag, attrs = {}, ...kids) => {
 };
 // Section heading with a "Why?" button that opens the component guide for that slot.
 function head(ctx, title, slot, extra) {
-  const el = h('h4', { 'data-part':slot }, h('span', {}, title), h('span', { class: 'h4r' }, extra || null, slot ? h('button', { class: 'why', title: 'What is this, why do I need it, how do I choose?', onclick: () => ctx.openGuide(slot) }, 'Why? ⓘ') : null));
+  const el = h('h4', { 'data-part':slot }, h('span', {}, title), h('span', { class: 'h4r' }, extra || null, slot ? h('button', { class: 'why', title: 'What is this, why do I need it, how do I choose?', onclick: () => ctx.openGuide(slot) }, 'Why?') : null));
   const role = isSimple() && slot && GUIDE[slot]?.role;
   return role ? h('div', { class: 'sec-hw' }, el, h('p', { class: 'sec-role' }, role)) : el;
 }
 const conf = (c) => h('span', { class: `conf ${c}`, title: { H: 'Manufacturer data', M: 'Reseller / third-party', L: 'Estimated / inferred', GAP: 'Unknown' }[c] }, c);
-const src = (url) => (url ? h('a', { class: 'src', href: url, target: '_blank', rel: 'noopener' }, 'source ↗') : null);
+const src = (url) => (url ? h('a', { class: 'src', href: url, target: '_blank', rel: 'noopener' }, 'source') : null);
 // shown only when the site has a GitHub repo configured (js/config.js)
 const wrong = (id) => { const u = issueURL('wrong-spec.yml', { title: `Wrong spec: ${id}`, part: id }); return u ? h('a', { class: 'src dim', href: u, target: '_blank', rel: 'noopener', title: 'Tell the site owner a number here is wrong' }, 'wrong?') : null; };
 
@@ -41,7 +41,7 @@ function picker(ctx, kind, list, current, label, onchange) {
   const wrap = h('div', { class: 'picker' }, select(current, opts, onchange));
   if (hidden || showAll) wrap.append(h('button', { class: 'linkbtn', title: 'Parts that would break this build are hidden', onclick: () => { ctx.ui.showAllParts = !showAll; ctx.rerenderLeft(); } }, showAll ? 'Hide parts that don\'t fit' : `${hidden} hidden that don't fit · show`));
   if(opts.some(o=>o.disabled)) wrap.append(h('small',{class:'part-help'},'Grey choices conflict with your design. Use Advanced controls to compare them.'));
-  else if(!isSimple() && opts.some(o=>o.label.startsWith('⚠'))) wrap.append(h('small',{class:'part-help'},'⚠ These options have conflicts. Select one to inspect the trade-off.'));
+  else if(!isSimple() && opts.some(o=>o.label.startsWith('⚠'))) wrap.append(h('small',{class:'part-help'},'These options have conflicts. Select one to inspect the trade-off.'));
   return wrap;
 }
 const fieldHelp={
@@ -111,7 +111,7 @@ function avionicsRows(ctx) {
         })}),
       h('span',{}, simple ? [h('b',{},roles[id] || GUIDE[id]?.name),h('small',{class:'part-help'},a.name)] : a.name),
       !simple && conf(a.conf),h('span',{class:'m'},a.mass_g+' g'),
-      h('button',{class:'why mini','aria-label':'About '+roles[id],onclick:e=>{e.preventDefault();ctx.openGuide(id);}},'ⓘ'));
+      h('button',{class:'why mini','aria-label':'About '+roles[id],onclick:e=>{e.preventDefault();ctx.openGuide(id);}},'i'));
   };
   if (!simple) return Object.keys(AVIONICS).map(row);
   const heading = text => h('h5',{class:'av-group'},text);
@@ -173,7 +173,7 @@ export function renderLeft(ctx, tab) {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Propeller', 'prop', h('span', { class: 'src' }, `${tested.size} tested`)),
       field('Prop', picker(ctx, 'prop', Object.values(PROPS), b.propId, (x) => `${tested.has(x.id) ? '● ' : '○ '}${x.id} ${x.d}×${x.p} ${x.blades}-blade`, (v) => set((B) => { B.propId = v; autoAdapter(B); }))),
       isSimple() && h('div',{class:'prop-key'},h('span',{},'● Tested with this motor'),h('span',{},'○ Estimated')),
-      !adapterVisible ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }], (v) => set((B) => { B.bladeScrew = v; }))),
+      !adapterVisible ? null : field('Blade screws', select(b.bladeScrew, [{ value: 'M4', label: 'M4 (current production)' }, { value: 'M3', label: 'M3 (legacy)' }, ...(b.bladeScrew === 'lock' ? [{ value: 'lock', label: 'Quick-lock hub' }] : [])], (v) => set((B) => { B.bladeScrew = v; }))),
       h('div', { class: 'card' }, h('b', {}, p.id), conf(p.conf), ' ', src(p.src), ' ', wrong(p.id),
         specList(p, [['Size', 'd', (v, r) => `${v}" × ${r.p}" · ${r.blades} blades`], ['Blade mass', 'bladeMass_g', (v) => `${v} g each`], ['C_T / C_Q', 'ct', () => { const c = ctx.analysis?.unit?.coef; return c ? `${c.ct.toFixed(4)} / ${c.cq.toFixed(5)}` : '—'; }], ['Coefficient source', 'id', () => ctx.analysis?.unit?.coef?.source ?? '—']]),
         tablesFor(b.motorId, b.propId).length ? h('div', { class: 'note' }, `KDE sweeps: ${tablesFor(b.motorId, b.propId).map((t) => t.cells + 'S').join(', ')}`) : h('div', { class: 'note warn engineering' }, 'No KDE test data for this motor and propeller. Performance is estimated.'))));
@@ -202,12 +202,13 @@ export function renderLeft(ctx, tab) {
       field('Usable capacity', range(b.usableFrac, { min: 0.5, max: 0.95, step: 0.01, fmt: (v) => `${(v * 100).toFixed(0)}%` }, (v) => set((B) => { B.usableFrac = v; }, { live: true }), () => set(() => {})))));
     const pd = PDBS[b.pdb];
     el.push(h('div', { class: 'sec' }, head(ctx, isSimple() ? 'Power board' : 'Power distribution & sensing', 'pdb'),
-      field('Board', select(b.pdb, [{value:'kore',label:'Kore carrier'}, {value:'pm07',label:'ADS-B + PM07'}], (v) => set((B) => { B.pdb = v; }))),
+      field('Board', select(b.pdb, [{value:'kore',label:'Kore carrier'}, {value:'pm07',label:'ADS-B + PM07'}, ...(PDBS.pm02 ? [{value:'pm02',label:'Pixhawk 6C + PM02'}] : [])], (v) => set((B) => { B.pdb = v; }))),
       h('p',{class:'part-help'},pd.id==='kore'
         ? 'Kore holds the Cube flight controller and distributes battery power on the same board.'
+        : pd.id==='pm02' ? 'A Pixhawk 6C with its own power module. The PM02 feeds the controller, and its board shares battery power between the speed controllers.'
         : 'The ADS-B carrier holds the Cube. A separate PM07 power board distributes battery power and measures voltage and current.'),
       h('div', { class: 'card' }, h('b', {}, pd.name), conf(pd.conf), ' ', src(pd.src), ' ', wrong(pd.id), specList(pd, [['Current', 'iCont', (v, r) => `${v} A cont. · ${r.iSurge} A surge`], ['Voltage', 'cells', (v) => `${v[0]}–${v[1]}S`], ['Mass', 'mass_g', (v) => `${v} g`]]), pd.notes ? h('div', { class: 'note warn' }, pd.notes) : null)));
-    el.push(h('div', { class: 'sec' }, h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));
+    el.push(h('div', { class: 'sec' }, h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, 'Open wiring sheet: ports, connectors, motor order')));
     el.push(h('div', { class: 'sec' }, h('h4', {}, 'Wiring allowance'),
       field('Wiring/fasteners', range(b.wiringFrac, { min: 0, max: 0.15, step: 0.005, fmt: (v) => `${(v * 100).toFixed(1)}%` }, (v) => set((B) => { B.wiringFrac = v; }, { live: true }), () => set(() => {})))));
   }
@@ -215,7 +216,7 @@ export function renderLeft(ctx, tab) {
   if (tab === 'avionics') {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Avionics & accessories', 'cube'),
       ...avionicsRows(ctx),
-      h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, '⌁ Open wiring sheet: ports, connectors, motor order')));
+      h('button', { class: 'wbtn', onclick: () => ctx.openWiring?.() }, 'Open wiring sheet: ports, connectors, motor order')));
     const p = b.payload;
     const grams=h('input',{id:'payloadGrams',type:'number',inputmode:'decimal',min:0,max:20000,step:'any',value:p.mass_g,
       'aria-label':'Payload mass in grams',onchange:()=>{
@@ -246,8 +247,8 @@ export function renderLeft(ctx, tab) {
     el.push(h('div', { class: 'sec' }, head(ctx, 'Add a printed part', 'printed'),
       h('div', { class: 'tplgrid' }, ...Object.entries(TEMPLATES).filter(([k]) => k !== 'stl').map(([k, t]) => h('button', { onclick: () => set((B) => { const part = newPart(k);
         if (k==='gpsMast') part.params.offsetZ = Math.round(ctx.analysis.r.mounts.avionics.gpsmast[2]*1000);
-        B.printed.push(part); }) }, h('span', {}, t.icon), t.name)),
-        h('button', { onclick: () => ctx.openSTL() }, h('span', {}, '📦'), 'Import STL…')),
+        B.printed.push(part); }) }, t.name)),
+        h('button', { onclick: () => ctx.openSTL() }, 'Import STL…')),
       h('div', { class: 'note' }, 'Mass uses a shell + infill model (Tier 1) from the mesh; inertia from exact polyhedral integrals. Strength checks are closed-form (cantilever, bolt preload, plate bending, resonance vs rotor/blade-pass frequency). Export 3MF/STL from the File menu.')));
     const sums = new Map((ctx.printed?.summaries || []).map((s) => [s.part.uid, s]));
     b.printed.forEach((part, idx) => {
@@ -268,7 +269,7 @@ export function renderLeft(ctx, tab) {
           h('button', { onclick: () => set((B) => { const c = structuredClone({ ...B.printed[idx], _stlGeometry: undefined }); c.uid = Math.random().toString(36).slice(2, 9); c._stlGeometry = B.printed[idx]._stlGeometry; B.printed.push(c); }) }, 'Duplicate'),
           h('button', { class: 'danger', onclick: () => set((B) => { B.printed.splice(idx, 1); }) }, 'Remove')));
       el.push(h('div', { class: `ppart${collapsed ? ' collapsed' : ''}` },
-        h('header', { onclick: () => { ctx.ui.collapsed = { ...ctx.ui.collapsed, [part.uid]: !collapsed }; ctx.rerenderLeft(); } }, h('span', {}, T.icon), h('b', {}, part.name || T.name), h('span', { class: 'm' }, s ? `${(s.est.mass_g * s.count).toFixed(0)} g` : part.enabled ? '' : 'off'), h('span', {}, collapsed ? '▸' : '▾')),
+        h('header', { onclick: () => { ctx.ui.collapsed = { ...ctx.ui.collapsed, [part.uid]: !collapsed }; ctx.rerenderLeft(); } }, h('b', {}, part.name || T.name), h('span', { class: 'm' }, s ? `${(s.est.mass_g * s.count).toFixed(0)} g` : part.enabled ? '' : 'off'), h('span', {}, collapsed ? '▸' : '▾')),
         body));
     });
   }
@@ -289,6 +290,10 @@ export function renderLeft(ctx, tab) {
 // Choose the first adapter compatible with motor, prop blade count/size and blade screw.
 export const compatibleAdapter=b=>Object.values(ADAPTERS).find(x=>!incompat('adapter',x.id,b).length);
 export function autoAdapter(B, force = false) {
+  // quick-lock propellers bring their own hub, everything else is screwed on
+  const lock = PROPS[B.propId]?.screw;
+  if (lock) B.bladeScrew = lock;
+  else if (B.bladeScrew === 'lock') B.bladeScrew = PROPS[B.propId]?.d <= 12.5 ? 'M3' : 'M4';
   if (!force && ADAPTERS[B.adapterId] && !incompat('adapter',B.adapterId,B).length) return;
   const pick=compatibleAdapter(B);
   if(pick) B.adapterId=pick.id;

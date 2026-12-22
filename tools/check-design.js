@@ -10,18 +10,18 @@
   const tap=s=>{
     const el=typeof s==='string'?q(s):s;
     check(el && !el.disabled,'Missing '+s);
-    el.scrollIntoView({block:'nearest',behavior:'instant'});
+    el.scrollIntoView({block:'center',behavior:'instant'});
     const r=el.getBoundingClientRect();
     const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
     check(el.contains(hit),'Covered '+el.textContent+' by '+hit?.className+' '+[r.x,r.y,r.width,r.height]);
     el.click();
   };
   const results=async()=>{if(q('#btnResults').offsetWidth&&!document.body.classList.contains('show-right')){tap('#btnResults');await wait();}};
-  const header=()=>check(q('#topbar').scrollWidth<=innerWidth+1,'header overflow '+q('#topbar').scrollWidth);
+  const header=()=>check(q('#toolbar').scrollWidth<=innerWidth+1,'header overflow '+q('#toolbar').scrollWidth);
   for(let i=0;i<100&&!window.__ldb;i++)await wait(100);
   const {state,ctx}=window.__ldb;
-  tap('.wl-close'); header();
-  tap('[data-mode=build]');await wait();
+   header();
+  location.hash='analyze';await wait();tap('[data-mode=build]');await wait();
   const panel=q('#leftBody');
   check(!all('.card .note').some(e=>e.offsetHeight),'vendor notes shown');
   check(getComputedStyle(q('#actCompareAdd')).display==='none','compare in Simple');
@@ -95,7 +95,7 @@
   check(q('#centerPayload').disabled,'already centered');
   check(state.build.payload.offset.join()==='0,-130,0','center changed height');
   choose('small');
-  tap('[data-mode=learn]');await wait();
+  window.__ldb.setMode('learn');await wait();
   const lessons=q('.course-head select');lessons.value='1';lessons.dispatchEvent(new Event('change'));await wait();
   await wait(650);
   const answer=q('.quiz-o button');

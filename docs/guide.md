@@ -2,13 +2,13 @@
 
 [Open the app](https://kaiesalmahmud.github.io/drone-builder/) · [Back to the overview](../README.md) · [Run locally](#run-locally) · [Tests](#tests)
 
-New to drones? Take [the course](https://kaiesalmahmud.github.io/drone-builder/). This page covers the [workbench](https://kaiesalmahmud.github.io/drone-builder/workbench.html), the full design tool.
+New to drones? Take [the course](https://kaiesalmahmud.github.io/drone-builder/). This page covers the tools behind **Design**, **Analyze**, **Build** and **Fly**. They share one drone with the course.
 
 ## Try the workshop
 
-Under **Explore independently**, choose **Drone basics**, then **Start building**. Assemble the practice quadcopter, connect the wires, set up the controller and fly. The step menu includes optional activities and **Retry** repeats a step. To work with your own design, open **Explore independently → Practice** or choose **Practice** above the 3D view.
+Choose **Practice bench** in the toolbar. It uses your own design.
 
-**Motion** opens animated samples. Follow the numbered paths for power and control signals. In Airflow, blue dots show moving air and green arrows show lift. Try a turn, pause, step or drag the timeline. Use **Outline** for an engineering drawing and **Top**, **Side** or **3/4** to change the camera. These are teaching illustrations. Use the **Simulator** to practice flying your design.
+**Motion** opens animated samples. Follow the numbered paths for power and control signals. In Airflow, blue dots show moving air and green arrows show lift. Try a turn, pause, step or drag the timeline. Use **Outline** for an engineering drawing and **Top**, **Side** or **3/4** to change the camera. These are teaching illustrations. Use **Fly** to practice flying your design.
 
 1. **Discover** spreads the drone apart. Tap a part or use the named buttons to discover its job and connections. Choose **Find the part** to practice identifying five components.
 2. **Build** starts with an empty virtual workbench. Drag the highlighted part to the glowing target, or activate either button. After fitting the first motor you can fit the rest together. Undo and repeat freely.
@@ -26,15 +26,17 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 
 **Simple view** uses everyday names for key numbers, shows blocking issues first and explains each part before listing specifications. Tap or hover over technical terms for definitions. **Advanced controls** opens the full designer. Simple view disables conflicting picker options. Switch to Advanced controls to inspect a conflicting combination. In either view, tap a part and choose **Edit in Design** to reach its settings.
 
-**Build guide.** The top bar reads **Lessons → Design → Build Guide → Simulator**. On phones, **Guide** and **Fly** are the shorter labels. **Build Guide** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
+**Navigation.** Every page has the same menu: Learn, Design, Analyze, Build and Fly. The addresses are `workbench.html#design/<tab>`, `#analyze/<chart>`, `#guide/<step>`, `#fly`, `#topics/<topic>`, `#practice/<activity>` and `#wiring`. `js/links.js` holds the links between lessons and tools.
+
+**Build guide.** **Build** turns your design into a step-by-step guide, from parts on the table to the first flight: a parts and tools checklist that becomes a shopping list, then the frame, motors, power wiring, flight controller and radios, ArduPilot setup, props-off bench tests and the first hover. The parts in each step light up in 3D. Steps follow the design (motor outputs, spin directions and the Mission Planner motor-test order come from ArduPilot's layouts), design cautions that need a hardware change become build steps, and each step links the official page it is based on. It also downloads as a printable build book. See `js/assemble.js` (the guide data) and `js/ui/assemble.js` (the panel).
 
 **Learning tools**
-* **Lessons** takes you from the parts of a drone to first flight. Tap the choices below each illustration, try the quick check, then select **Next**. Use the lesson menu to revisit a topic. Open **How it works** for the detailed explanation and charts.
+* **In-depth topics** (More menu) are 13 longer explanations on your own design. Tap the choices below each illustration, try the quick check, then select **Next**. Use the menu to revisit a topic. Open **How it works** for the detailed explanation and charts.
 * The **design assistant** suggests complete builds from the parts catalog for a payload and flight-time target.
 * Every builder section has a **Why?** guide.
 * Every check explains why it matters and how to fix it, often with one click.
 
-**Wiring sheet** (File → Wiring sheet, the Wiring chart tab, or the buttons in the Power and Avionics tabs):
+**Wiring sheet** (More → Wiring sheet, the Wiring chart tab, or the buttons in the Power and Avionics tabs):
 * A port-by-port diagram and connection table for the selected parts: battery → Kore or PM07 → ESCs → motors, MAIN 1–n motor order, Here4 and CubeID on CAN, SiK on TELEM1, SBUS receiver, UBEC.
 * Connectors and wire gauges sized to the build's currents, plus wiring checks (ESC lead length, polarity, nav-light row, non-standard spin pattern).
 * The matching ArduPilot parameters, which are also added to the `.param` export.
@@ -45,24 +47,24 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 * The right panel shows the verdict and 4 key numbers (5 for multi-rotor redundancy builds). "More numbers" reveals the rest.
 * Click any number to open the chart behind it.
 * Checks show only problems, with passing checks collapsed into a count.
-* The chart drawer is closed in Design and Build Guide (open in Lessons and Analyze) and remembers your choice per mode.
-* The 3D toolbar keeps Labels, CG and Reset; the other view options are under View ▾.
-* The File menu is grouped: Share, Save, Open, Wiring sheet, Report, then Export ▸ for the rest.
-* **Share links:** File → Copy share link puts the design (excluding imported meshes) in the URL after `#b=`, which is never sent to a server. Opening a link is undoable, and links are validated before use: only known fields and part IDs are accepted, and numbers are clamped.
+* The chart drawer is closed in Design and Build (open in Analyze and the in-depth topics) and remembers your choice per mode.
+* The 3D toolbar has Labels, Centre of gravity and Reset view; the other options are under More views.
+* The More menu holds sharing, saving, the wiring sheet, the report and exports.
+* **Share links:** More → Copy share link puts the design (excluding imported meshes) in the URL after `#b=`, which is never sent to a server. Opening a link is undoable, and links are validated before use: only known fields and part IDs are accepted, and numbers are clamped.
 * The app runs from a subpath (e.g. `yoursite.com/drone-builder/`). All URLs are relative and storage keys are prefixed `ldb.`.
 
 ### Choosing parts and comparing results
 
-* **✦ Design assistant** is available on the start screen and in Lesson 2. Choose **Design** on smaller screens to see the assistant and example drones. On wide screens, use the top bar. Set your purpose, size, payload and goals, then pick a suggested build. If you started in Lesson 2, **Continue lesson** takes you back to your place. Choose a result to practice assembly, open the simulator, read the build guide or edit parts.
+* **Design assistant** is in the toolbar, and in the Frame tab on small screens. Set your purpose, size, payload and goals, then pick a suggested build. Choose a result to practice assembly, open the simulator, read the build guide or edit parts.
 * **What it's for** (general, camera, mapping, heavy lift, sport) sets the pass/caution targets for hover throttle and thrust-to-weight. See `js/data/purposes.js`.
 * **"How?" panel:** click any number for a plain explanation, the calculation with your live values, what changes it, and buttons for the chart, the control ("Change it") and the lesson.
 * **Compatible-parts filter:** part pickers hide props, ESCs and adapters that would break the build, and flag frames and motors with the reason. "Show" reveals everything. See `js/compat.js`.
-* **Fly mode:** assist levels Beginner (Loiter), Intermediate (AltHold) and Manual (Stabilize), with Beginner as the default. Gamepad buttons: A arm, B reset, X fail a motor, Y camera, Start pause. Advanced options are folded under "More".
+* **Fly:** live telemetry plots altitude, speed, tilt, power or voltage over the last 30 seconds. Assist levels Beginner (Loiter), Intermediate (AltHold) and Manual (Stabilize), with Beginner as the default. Gamepad buttons: A arm, B reset, X fail a motor, Y camera, Start pause. Advanced options are folded under "More".
 * **Responsive layout:** below 1280 px the results become a slide-in panel (the "Results" button shows a status dot). At 919 px or less, parts, results and charts open in a separate panel.
 
 ### Learning through flight
 
-* **Missions** (start screen, File menu, end of the course): six briefs, from "First trainer" to "Fail-safe delivery". A live bar tracks the brief. On submit, each axis (cost, weight, flight time, power margin) is shown as one dot per reference design from the parts catalog, with your marker and previous best. You can load the cheapest, lightest, longest-flying or most powerful reference design to study it. References come from `node tools/mission_refs.mjs` (about 2 min) → `js/data/mission_refs.json`.
+* **Missions** (More menu): six briefs, from "First trainer" to "Fail-safe delivery". A live bar tracks the brief. On submit, each axis (cost, weight, flight time, power margin) is shown as one dot per reference design from the parts catalog, with your marker and previous best. You can load the cheapest, lightest, longest-flying or most powerful reference design to study it. References come from `node tools/mission_refs.mjs` (about 2 min) → `js/data/mission_refs.json`.
 * **Sample challenges** let you try propellers, motors, battery capacity, motor controllers, balance and motor failures. Change one control and watch the result. Each sample runs separately from your saved design. Comparison tables marked **on my design** do change your drone.
 * **Predict, then fly:** before flying a changed design, guess whether it hovers and how long it flies, then see the simulation beside your guess. Guesses are kept locally to show whether your intuition is improving. It can be turned off from the card.
 * **Crash report and replay:** after a crash, a card explains the likely cause from the flight record, the sim events and the design checks (for example, a motor failure on a layout that can't survive one, battery cut-off, thrust limit, hard landing or tip-over). It offers a slow-motion replay of the last 5 s, flying again, or going back to the build.
@@ -81,9 +83,9 @@ Simulation results and practice completion do not certify a real aircraft. Revie
   * Overloaded motors and ESCs glow, from the full-throttle checks in Build and from a slow thermal estimate in Fly. Hovering a glowing part says why.
   * All of it is off under reduced motion.
 * **Sharing:** opening a share link or a gallery design no longer replaces your work. Your own build is stashed, and a banner offers "Back to my build" (it survives reloads). File → Share image makes a 1200×630 PNG card (render, verdict, four numbers); on phones it opens the share sheet.
-* **Gallery** (File menu, start screen, Ctrl+K): the example drones, the longest-flying reference design for each brief, and moderated community designs from `community/gallery.json`. The community section is empty until real submissions arrive.
+* **Gallery** (More menu, Ctrl+K): the example drones, the longest-flying reference design for each brief, and moderated community designs from `community/gallery.json`. The community section is empty until real submissions arrive.
 * **Monthly challenge** at the top of Missions, from `community/challenges.json`. It uses the mission format plus optional altitude and temperature. The file is validated on load. `node tools/mission_refs.mjs <id>` recomputes one brief's reference designs and warns if a brief cannot be met with the catalog's parts.
-* **About, privacy and credits** (File menu, start screen): where numbers come from, the safety notes, a privacy statement (no cookies, analytics or third-party requests; everything stays in local storage), a "Clear my data" button, trademark and three.js credits.
+* **About, privacy and credits** (More menu): where numbers come from, the safety notes, a privacy statement (no cookies, analytics or third-party requests; everything stays in local storage), a "Clear my data" button, trademark and three.js credits.
 * **Rendering and exports**
   * The 3D view stops drawing when nothing moves and after 30 s without input, which saves battery.
   * When the browser drops the WebGL context, a message shows and the view recovers.
@@ -98,7 +100,7 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 | **Printed parts** | Parametric generators: GPS mast, arm-tube clamp, payload plate, battery tray, landing feet, prop guards and sensor box. You can also import your own STL. Material (PLA/PETG/ASA/PA-CF/PA12/TPU…), infill, perimeters and print orientation set the mass (shell + infill model) and the strength checks (HDT, cantilever bending and natural frequency vs rotor and blade-pass frequency, clamp preload and slip, plate bending, foot compression). Exports 3MF and STL. |
 | **Checks** | About 30 rules: KDE ratings at full charge, ESC voltage and current, Kore/PM07 limits, adapter screw size and blade fit, unsupported motor+prop pairings, prop tip clearance, tip Mach, MTOW, T/W and hover throttle, CG offset, motor-out controllability (Du et al. ACAI), Remote ID and other avionics. Each rule links its source. |
 | **Charts** | Thrust and current vs throttle, with KDE dyno points overlaid. Efficiency. Thevenin 1-RC battery discharge. Mass breakdown and inertia. Motor-out authority. Physics model vs KDE validation. |
-| **Simulator** | 1 kHz rigid-body sim using the same propulsion and battery models. ArduPilot-style Stabilize, AltHold and Loiter cascade. Motor lag from rotor inertia. Ground effect, wind and gusts. Motor-failure injection with mixer reconfiguration. HUD and attitude indicator. Keyboard, gamepad or Taranis X9D+ over USB (axis mapping UI). Telemetry CSV. |
+| **Fly** | 1 kHz rigid-body sim using the same propulsion and battery models. ArduPilot-style Stabilize, AltHold and Loiter cascade. Motor lag from rotor inertia. Ground effect, wind and gusts. Motor-failure injection with mixer reconfiguration. HUD and attitude indicator. Keyboard, gamepad or Taranis X9D+ over USB (axis mapping UI). Telemetry CSV. |
 | **Analyze** | Sweeps every KDE-tested motor/prop/voltage against a range of battery sizes on the current airframe and ranks by endurance, T/W, g/W or payload. Pin builds to compare them side by side. |
 | **Export** | BOM CSV, ArduPilot `.param` suggestions (FRAME_CLASS/TYPE, MOT_THST_EXPO fitted to the KDE curve, MOT_THST_HOVER, SPIN_MAX current cap, battery limits, harmonic notch at hover RPM), HTML design report, build JSON (with STL meshes embedded), PNG. |
 
@@ -130,7 +132,7 @@ The [responsive preview](http://127.0.0.1:8766/tools/preview.html#phone) switche
 
 ## Tests
 
-The Chrome walkthroughs in `tools/check-lab.js` and `tools/check-lessons.js` exercise the 3D samples, wiring, faults, comparisons and lesson handoffs. With the local server running, use `node tools/shot.mjs http://127.0.0.1:8766/ preview.png --lab 4000 390,844` or replace `--lab` with `--lessons`. Set `CHROME` to your browser executable if needed.
+The Chrome walkthroughs in `tools/check-design.js`, `tools/check-lab.js` and `tools/check-lessons.js` exercise the design tools, the practice bench and the in-depth topics. With the local server running, use `node tools/shot.mjs http://127.0.0.1:8766/workbench.html preview.png --lab 4000 390,844` or replace `--lab` with `--lessons`. Set `CHROME` to your browser executable if needed.
 
 Needs Node.js (current LTS); there are no packages to install. `node tools/test.mjs` (or `npm test`) runs every suite and the site check. It's what CI runs on each push and pull request. To run one suite on its own:
 
@@ -142,11 +144,11 @@ node tests/share.test.js     # share links: round trips, hostile input, meshes
 node tests/fun.test.js       # missions, monthly challenges and lesson puzzles stay solvable
 node tests/drills.test.js    # drill rules (synthetic flights) + a real Loiter hover-box run
 node tests/site.test.js      # preload list, CSP hash, community JSON, issue-form fields
-node tests/basics.test.js    # what the Drone basics walkthrough teaches stays true for its demo drone
+node tests/links.test.js     # links between lessons and tools exist, lesson count, glossary
 node tests/assemble.test.js  # build guide: safe order, every check placed, ArduPilot motor order, kit, escaping
 node tests/workshop.test.js # practice, wiring hints, inventory, checklists and design suggestions
 node tools/shot.mjs URL out.png [js] [waitMs]   # headless-Chrome screenshot + console errors (CHROME=path to override)
-node tools/shot.mjs http://127.0.0.1:8766/ phone.png --layout 3500 390,844
+node tools/shot.mjs http://127.0.0.1:8766/workbench.html phone.png --layout 3500 390,844
 ```
 
 The optional `--layout` check uses a running local preview and a fresh Chrome profile. It checks panel and label placement, part guide access, workshop activities and flight controls. Change the last argument to try a different width and height, such as `844,390` or `1366,768`.
@@ -159,13 +161,15 @@ To regenerate the KDE data from KDE Direct's published sweeps: `python3 tools/kd
 
 ```
 index.html      the course: course/app.js (pages), course/lessons/ (one file per chapter), course/model.js (choices and checks),
-                course/data.js (starter drone), course/wires.js (which plug goes where), course/flight.js (practice flights)
+                course/data.js (what the lessons can teach), js/data/starter.js (starter drone), course/wires.js (which plug goes where), course/flight.js (practice flights)
 workbench.html  the workbench: js/main.js, and the engine below, which both pages share
 js/data/        components.js (spec database), kde_tables.json (48 KDE sweeps)
 js/physics/     propulsion, battery, massprops, vehicle, analysis, acai, checks, math
 js/geometry/    droneModel (procedural 3D), printed (templates, mass, checks, 3MF), materials
 js/sim/         flight.js (6-DOF sim + controller + mixer)
-js/ui/          panels (forms), right (verdict/metrics/checks), drawer (charts), charts
+js/ui/          panels (forms), right (verdict/metrics/checks), drawer (charts), charts (the plot engine, also used by the lessons)
+js/links.js     which lesson belongs to which part, check and chart, and the way back
+css/theme.css   the shared colours, type and header; css/style.css and css/workshop.css build on it
 js/learn/       content (guide, glossary, check help, lessons), engine (compare, auto-fix, assistant), ui (course), diagram
 js/pipeline.js  shared analysis + cost
 js/share.js     share-link encode/decode + sanitiser

@@ -27,11 +27,11 @@ export function openMissions(ctx) {
     h('div', { class: 'ms-grid' }, ...MISSIONS.map((m) => {
       const r = rec[m.id];
       return h('div', { class: `ms-card ${r?.done ? 'done' : ''}` },
-        h('div', { class: 'ms-top' }, h('span', { class: 'ms-ic' }, m.icon), h('b', {}, m.title), h('span', { class: 'ms-lv', title: `Difficulty ${m.level} of 3` }, '●'.repeat(m.level) + '○'.repeat(3 - m.level))),
+        h('div', { class: 'ms-top' }, h('b', {}, m.title), h('span', { class: 'ms-lv', title: `Difficulty ${m.level} of 3` }, '●'.repeat(m.level) + '○'.repeat(3 - m.level))),
         h('p', {}, m.brief),
         h('ul', {}, ...m.req.map(([, , , label]) => h('li', {}, label))),
         r?.done ? h('div', { class: 'ms-best' }, `✓ Completed · best ${AXES.filter((a) => r.best?.[a.k] != null).map((a) => a.fmt(r.best[a.k])).slice(0, 3).join(' · ')}`) : null,
-        h('button', { class: 'primary', onclick: () => { close(); startMission(ctx, m.id); } }, r?.done ? 'Improve on it →' : 'Start →'));
+        h('button', { class: 'primary', onclick: () => { close(); startMission(ctx, m.id); } }, r?.done ? 'Improve on it' : 'Start'));
     }))));
   ov.querySelector('.ms-card button')?.focus({ preventScroll: true });
   // opened before community/challenges.json arrived: show the challenge once it does
@@ -47,11 +47,11 @@ function challengeBlock(ctx, rec, close) {
   const past = CHALLENGES.filter((x) => x.month < c.month).reverse();
   return h('div', { class: `ms-challenge ${r?.done ? 'done' : ''}` },
     h('div', { class: 'ms-ch-k' }, c.isCurrent ? `Challenge of the month · ${monthName(c.month)}` : `Latest challenge · ${monthName(c.month)}`),
-    h('div', { class: 'ms-top' }, h('span', { class: 'ms-ic' }, c.icon), h('b', {}, c.title), h('span', { class: 'ms-lv', title: `Difficulty ${c.level} of 3` }, '●'.repeat(c.level) + '○'.repeat(3 - c.level))),
+    h('div', { class: 'ms-top' }, h('b', {}, c.title), h('span', { class: 'ms-lv', title: `Difficulty ${c.level} of 3` }, '●'.repeat(c.level) + '○'.repeat(3 - c.level))),
     h('p', {}, c.brief), env ? h('div', { class: 'ms-env' }, `Conditions: ${env}`) : null,
     h('ul', {}, ...c.req.map(([, , , label]) => h('li', {}, label))),
     r?.done ? h('div', { class: 'ms-best' }, `✓ Completed · best ${AXES.filter((a) => r.best?.[a.k] != null).map((a) => a.fmt(r.best[a.k])).slice(0, 3).join(' · ')}`) : null,
-    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { close(); startMission(ctx, c.id); } }, r?.done ? 'Improve on it →' : 'Take the challenge →'),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { close(); startMission(ctx, c.id); } }, r?.done ? 'Improve on it' : 'Take the challenge'),
       past.length ? h('details', { class: 'ms-past' }, h('summary', {}, `Past challenges (${past.length})`), ...past.map((p) => h('button', { class: 'linkbtn', onclick: () => { close(); startMission(ctx, p.id); } }, `${p.icon} ${p.title} · ${monthName(p.month)}${rec[p.id]?.done ? ' ✓' : ''}`))) : null));
 }
 export const closeMissions = () => { const o = document.querySelector('#missions'); if (!o || o.classList.contains('hidden')) return false; o.classList.add('hidden'); return true; };
@@ -79,10 +79,10 @@ export function renderMissionBar(ctx) {
   const st = missionStatus(m, ctx.metrics, ctx.analysis);
   el.classList.remove('hidden'); el.classList.toggle('met', st.done);
   el.append(
-    h('div', { class: 'mb-top' }, h('span', {}, m.icon, ' ', h('b', {}, m.title)), h('button', { class: 'linkbtn', title: 'Leave this mission', onclick: () => leaveMission(ctx) }, 'Leave')),
+    h('div', { class: 'mb-top' }, h('span', {}, h('b', {}, m.title)), h('button', { class: 'linkbtn', title: 'Leave this mission', onclick: () => leaveMission(ctx) }, 'Leave')),
     h('ul', { class: 'mb-req' }, ...st.req.map((r) => h('li', { class: r.ok ? 'ok' : 'no', title: r.blocking?.length ? r.blocking.map((c) => c.title).join(', ') : '' },
       h('i', {}, r.ok ? '✓' : '✗'), r.label, r.k === 'checks' && !r.ok ? ` (${r.value})` : r.ok ? '' : ` · now ${fmtReq(r)}`))),
-    st.done ? h('button', { class: 'primary wide', onclick: () => submitMission(ctx) }, 'Brief met: submit and compare →') : h('div', { class: 'mb-hint' }, 'Change parts on the left until every line is ticked.'));
+    st.done ? h('button', { class: 'primary wide', onclick: () => submitMission(ctx) }, 'Brief met: submit and compare') : h('div', { class: 'mb-hint' }, 'Change parts on the left until every line is ticked.'));
 }
 const fmtReq = (r) => ({ cost: `$${Math.round(r.value)}`, auw: `${r.value.toFixed(2)} kg`, endurance: `${r.value.toFixed(1)} min`, tw: r.value.toFixed(2), hover: `${r.value.toFixed(0)}%`, size: `${r.value} mm`, motorout: 'no' }[r.k] ?? r.value);
 
@@ -121,13 +121,13 @@ function showResults(ctx, m, st, R, prev) {
   const sheet = h('div', { class: 'sheet ms-results', role: 'dialog', 'aria-label': 'Mission results' },
     h('div', { class: 'sheet-bar' }, h('span', {}, 'Mission results'), h('button', { class: 'x', 'aria-label': 'Close', onclick: closeResults }, '✕')),
     h('div', { class: 'sheet-body' },
-      h('div', { class: 'ms-done' }, h('span', {}, m.icon), h('div', {}, h('b', {}, `${m.title}: brief met`), h('p', {}, R.n ? `${R.n} reference designs from the parts catalog also meet this brief (searched ${R.evaluated} combinations). Each dot is one of them; the marker is yours${prev && Object.keys(prev).length ? ', the ring is your previous best' : ''}.` : 'Your design meets the brief.'))),
+      h('div', { class: 'ms-done' }, h('div', {}, h('b', {}, `${m.title}: brief met`), h('p', {}, R.n ? `${R.n} reference designs from the parts catalog also meet this brief (searched ${R.evaluated} combinations). Each dot is one of them; the marker is yours${prev && Object.keys(prev).length ? ', the ring is your previous best' : ''}.` : 'Your design meets the brief.'))),
       ...rows,
       h('p', { class: 'ms-note' }, 'There is no single winner: the cheapest design is rarely the longest-flying. Pick the trade-off the client would want.'),
       R.best && Object.keys(R.best).length ? h('div', { class: 'ms-ref' }, h('span', {}, 'Study a reference design:'), refPick,
         h('button', { onclick: () => loadReference(ctx, m, R.best[refPick.value], refPick.selectedOptions[0].textContent) }, 'Load it')) : null,
       h('div', { class: 'ins-actions' },
-        h('button', { class: 'primary', onclick: () => { closeResults(); ctx.goMode('fly'); } }, '✈ Fly it'),
+        h('button', { class: 'primary', onclick: () => { closeResults(); ctx.goMode('fly'); } }, 'Fly it'),
         h('button', { onclick: closeResults }, 'Keep improving'),
         h('button', { class: 'ghost', onclick: () => { closeResults(); openMissions(ctx); } }, 'Other missions'))));
   host.append(sheet);

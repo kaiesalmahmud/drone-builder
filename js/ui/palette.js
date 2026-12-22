@@ -10,8 +10,10 @@ import { autoAdapter, LEFT_TABS } from './panels.js';
 function commands(ctx) {
   const C = [];
   const add = (group, label, run, hint = '') => C.push({ group, label, run, hint });
-  for (const [m, l] of [['learn', 'Lessons'], ['build', 'Design: choose the parts'], ['analyze', 'Analyze: sweep and compare'], ['assemble', 'Build guide'], ['fly', 'Fly in the simulator']]) add('Go to', l, () => ctx.goMode(m));
-  add('Learn', 'Drone basics: how a drone flies (8 steps)', () => ctx.openBasics());
+  for (const [m, l] of [['learn', 'In-depth topics'], ['build', 'Design: choose the parts'], ['analyze', 'Analyze: sweep and compare'], ['assemble', 'Build guide'], ['fly', 'Fly in the simulator']]) add('Go to', l, () => ctx.goMode(m));
+  add('Go to', 'Lessons: the course', () => { location.href = './'; });
+  add('Go to', 'My build plan', () => { location.href = './#/plan'; });
+  add('Go to', 'Glossary', () => { location.href = './#/words'; });
   add('Do', 'Design assistant', () => ctx.openGuided());
   add('View', 'Simple view / Advanced controls', () => ctx.setSimple(!ctx.state.simple));
   add('Do', 'Missions', () => ctx.openMissions());
@@ -26,11 +28,10 @@ function commands(ctx) {
   add('Do', 'Design report', () => document.querySelector('#actReport').click());
   add('Do', 'Export ArduPilot parameters (.param)', () => document.querySelector('#actParams').click());
   add('Do', 'Export bill of materials (.csv)', () => document.querySelector('#actBOM').click());
-  add('Do', 'Start screen', () => document.querySelector('#btnHome').click());
   add('Do', 'About, privacy and credits', () => document.querySelector('#actAbout').click());
   for (const t of LEFT_TABS) add('Settings', `${t.label} settings`, () => ctx.goBuild(t.id));
   for (const [k, p] of Object.entries(PRESETS)) add('Open example drone', p.name, () => ctx.applyBuild(defaultBuild(k), p.name));
-  LESSONS.forEach((L) => add('Lesson', L.title, () => ctx.goLessonById(L.id)));
+  LESSONS.forEach((L) => add('Topic', L.title, () => ctx.goLessonById(L.id)));
   for (const m of MISSIONS) add('Mission', m.title, () => ctx.openMissions(), m.brief);
   for (const d of DRILLS) add('Fly a drill', d.title, () => ctx.startDrill(d.id), d.brief);
   for (const [k, l] of [['endurance', 'Flight time'], ['tw', 'Thrust-to-weight'], ['hover', 'Hover throttle'], ['auw', 'All-up weight'], ['gpw', 'Efficiency (g/W)'], ['maxI', 'Max current'], ['survivable', 'Motor-out'], ['cg', 'CG offset'], ['cost', 'Hardware cost']]) add('Explain', l, () => { ctx.goMode('build'); ctx.inspect(k); });

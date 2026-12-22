@@ -12,43 +12,33 @@
   const errors = new Set();
   const check = (ok,msg) => { if(!ok) errors.add(msg); };
   function visible(name, elements) {
-    const nodes = [...document.querySelectorAll(elements)].filter(e=>e.offsetWidth);
+    const nodes = [...document.querySelectorAll(elements)].filter(e=>{
+      if(!e.offsetWidth) return false;
+      const r=rect(e), top=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+      return !top || e.contains(top) || top.contains(e) || e.matches('#viewTools');   // skip what another view covers
+    });
     for(const [i,e] of nodes.entries()) {
       const a=rect(e), label=e.id || e.className;
       check(a.left>=-1 && a.right<=innerWidth+1 && a.top>=-1 && a.bottom<=innerHeight+1,name+' clipped '+label+' '+[a.left,a.top,a.right,a.bottom]);
-      for(const other of nodes.slice(i+1)) check(!hit(a,rect(other)),name+' '+label+' overlaps '+(other.id||other.className));
+      // controls float over the 3D view on purpose
+      for(const other of nodes.slice(i+1)) if(!e.matches('canvas') && !other.matches('canvas')) check(!hit(a,rect(other)),name+' '+label+' overlaps '+(other.id||other.className));
     }
   }
   async function studio(name) {
     await wait();
     const canvas=rect(q('#canvasHost canvas'));
     check(canvas.width>=220 && canvas.height>=120,name+' small stage');
-    check(q('#topbar').scrollWidth<=innerWidth+1,name+' header overflows');
+    check(q('#toolbar').scrollWidth<=innerWidth+1,name+' header overflows');
     visible(name,'#viewTools,#canvasHost canvas,body.show-left #left,body.show-right #right,body.show-drawer #drawer');
     const tags=[...document.querySelectorAll('.callout span')].map(rect);
     for(const [i,b] of tags.entries()){
       check(b.left>=canvas.left-1 && b.right<=canvas.right+1 && b.top>=canvas.top-1 && b.bottom<=canvas.bottom+1,name+' label outside stage');
       check(!tags.slice(i+1).some(a=>hit(a,b)),name+' label collision');
+      check(!hit(b,rect(q('#viewTools'))),name+' label under the view buttons');
     }
   }
-  for(let i=0;i<100 && !q('.wl-go');i++) await new Promise(resolve=>setTimeout(resolve,100));
-  click('.wl-go');
-  for(let i=0;i<20;i++){
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const view=rect(q('#viewport')), canvas=rect(q('#canvasHost canvas'));
-    const area=rect(q('#callouts')), card=rect(q('#basics'));
-    check(Math.abs(canvas.width-view.width)<1 && Math.abs(canvas.height-view.height)<1,'Basics background cropped');
-    check(!hit(area,card),'Basics labels behind card');
-    for(const anchor of document.querySelectorAll('#callouts circle')){
-      const x=Number(anchor.getAttribute('cx')), y=Number(anchor.getAttribute('cy'));
-      check(x>=0 && x<=area.width && y>=0 && y<=area.height,'Basics anchor outside available space at '+i);
-    }
-    if(!q('.bz-nav .primary'))break;
-    click('.bz-nav .primary');
-  }
-  click('.bz-x');
-  await wait();
-  click('[data-mode=learn]');
+  for(let i=0;i<100 && !window.__ldb;i++) await new Promise(resolve=>setTimeout(resolve,100));
+  window.__ldb.setMode('learn');
   await studio('Learn');
   click('.callout');
   await wait();
@@ -56,7 +46,8 @@
   click('#guideSheet .x');
   click('[data-mode=assemble]');
   await studio('Build guide');
-  click('[data-mode=build]');
+  click('[data-mode=build]');await wait();
+  click('#leftTabs button');await wait();
   click(q('#btnGuided').offsetWidth ? '#btnGuided' : '#panelAssistant');
   await studio('Guided design');
   click('#guided .x');

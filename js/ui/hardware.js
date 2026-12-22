@@ -45,7 +45,7 @@ function adsb(){
     group(110,89,socket(3))+text(110,111,'ADC')+group(248,89,socket(6))+text(248,111,'GPS 2')+
     group(180,139,socket(4))+group(110,139,rect(-19,-8,38,16,'#ccd2d4')+rect(-15,-5,30,10,'#11141a'))+
     cube(180,231,136)+group(93,326,pins(2,3,7))+
-    text(180,371,'REAR FACE  ↓',10)+rect(55,378,250,46,'#242931',7)+
+    text(180,371,'Rear face  ↓',10).replace('<text','<text style="fill:#475766"')+rect(55,378,250,46,'#242931',7)+
     group(78,394,pins(1,3,7))+group(161,394,pins(8,3,10))+group(264,394,pins(6,3,10));
 }
 function koreBoard(){
@@ -102,10 +102,10 @@ export function drawCarrier(face,kore){
 // The printed name, physical interface and electrical function are distinct.
 // Match each choice to its own hardware, including incorrect answers.
 export function portCue(label,carrier){
-  const port=carrier.ports.find(p=>p.label===label || p.id===label.replace(/^Cube /,''));
+  const port=carrier.ports.find(p=>p.label===label || p.id===label.replace(/^(Cube|Pixhawk) /,''));
   const motor=label.match(/\d+/)?.[0];
   const roles={CAN1:'Sensor data',CAN2:'Device data',TELEM1:'Radio data',TELEM2:'Second data link',
-    GPS1:'Serial GPS',RCIN:'Stick commands',POWER1:'Cube power',POWER2:'Backup power'};
+    GPS1:'Serial GPS',RCIN:'Stick commands',POWER1:'Controller power',POWER2:'Backup power'};
   if(port && roles[port.id]){
     const pins=Number(port.conn.match(/(\d+)-pin/)?.[1]);
     return {shape:pins===3?'servo':'socket',pins,type:pins===3?'3-pin header':pins+'-pin socket',role:roles[port.id]};
@@ -117,6 +117,7 @@ export function portCue(label,carrier){
   return ({
     'Kore MAIN PWR pads':{shape:'pads',type:'Solder pads',role:'Battery input'},
     'PM07 XT60 input':{shape:'xt',type:'XT60 plug',role:'Power board input'},
+    'PM02 XT60 input':{shape:'xt',type:'XT60 plug',role:'Power module input'},
     'Navigation lights':{shape:'servo',type:'3-pin row',role:'Light power only'},
     'SBUS OUT':{shape:'servo',type:'3-pin header',role:'Output only'},
     'KDE UBEC input':{shape:'pair',type:'Power leads',role:'Voltage regulator'},

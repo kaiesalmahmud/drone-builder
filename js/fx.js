@@ -145,7 +145,7 @@ function glowTexture() {
 // adds a hidden glow sprite to each motor and ESC of a built model; returns { motors: [sprite], escs: [sprite] }
 export function attachHeat(model) {
   const mk = (obj, scale) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xff5a1f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xff5a1f, transparent: true, opacity: 0, depthWrite: false }));
     const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
     s.scale.setScalar(Math.max(0.05, Math.max(size.x, size.y, size.z) * scale)); s.visible = false; s.renderOrder = 4; obj.add(s); return s;
   };
@@ -158,7 +158,7 @@ export function setHeat(sprites, levels, t = 0) {
     const L = typeof levels === 'number' ? levels : levels[i] || 0;
     s.visible = L > 0.05; if (!s.visible) return;
     const hot = Math.min(1, Math.max(0, L - 1));
-    s.material.color.setRGB(1, 0.55 - 0.35 * hot, 0.1);
+    s.material.color.setRGB(0.9, 0.3 - 0.25 * hot, 0.03);
     const pulse = reducedMotion() ? 1 : 0.8 + 0.2 * Math.sin(t * (4 + 4 * hot));
     s.material.opacity = Math.min(0.95, (0.25 + 0.6 * Math.min(1, L)) * pulse);
   });
