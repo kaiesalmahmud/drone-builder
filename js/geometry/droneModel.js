@@ -102,6 +102,12 @@ function avionicsMesh(a, info, kore) {
   const [w, h, d] = a.size.map((v) => v * MM);
   switch (id) {
     case 'cube': {
+      if (a.flat) {
+        g.add(new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,.003),M.blackPlastic));
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(.006,.014,3),M.propTip);
+        arrow.rotation.x = -Math.PI/2; arrow.position.set(0,h/2,-d*.25); arrow.scale.y=.6; g.add(arrow);
+        break;
+      }
       if (kore) {
         g.add(new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,.004),M.orange));
         break;

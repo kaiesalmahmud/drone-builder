@@ -259,6 +259,9 @@ export function defaultBuild(presetKey = 'quad') {
 // The Cube module is shared. A Kore build already lists its carrier separately.
 export function avionicsFor(build,id) {
   const part=AVIONICS[id];
+  // A power board sold as a set can bring its own controller and GPS (see course/data/starter.js).
+  const kit=PDBS[build.pdb]?.kit?.[id];
+  if(kit) return {...part,...kit};
   return id==='cube' && build.pdb==='kore'
     ? {...part,name:'Cube Orange+ module',mass_g:33,size:[38.25,22.3,38.25],
        price:277.83,conf:'M',unverified:[],src:'https://www.airbot-systems.com/produit/cube-orange-imu-v8/?lang=en',

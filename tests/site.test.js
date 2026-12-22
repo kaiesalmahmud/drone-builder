@@ -1,17 +1,19 @@
 // Publishing hygiene: generated files are current, community JSON is valid, and the issue-form field
 // ids the app prefills exist in the templates. Run: node tests/site.test.js
 import fs from 'node:fs';
-import { moduleGraph, preloadBlock, headersFile } from '../tools/site.mjs';
+import { PAGES, preloadBlock, headersFile } from '../tools/site.mjs';
 import { cleanChallenge } from '../js/data/missions.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
-const html = read('index.html');
-ok(html.includes(preloadBlock()), `index.html preloads all ${moduleGraph().length} start-up modules (else run: node tools/site.mjs)`);
+for (const page of Object.keys(PAGES)) {
+  const html = read(page);
+  ok(html.includes(preloadBlock(page)), `${page} preloads its start-up modules (else run: node tools/site.mjs)`);
+  ok(!/https?:\/\/(?!www\.w3\.org|schema\.org|YOUR-SITE)/.test(html.replace(/<!--[\s\S]*?-->/g, '')), `${page} loads nothing from other sites`);
+}
 ok(fs.existsSync(new URL('../_headers', import.meta.url)) && read('_headers') === headersFile(), '_headers CSP matches the current importmap (else run: node tools/site.mjs)');
-ok(!/https?:\/\/(?!www\.w3\.org|schema\.org|YOUR-SITE)/.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'index.html loads nothing from other sites');
 
 const ch = JSON.parse(read('community/challenges.json')).challenges;
 ok(Array.isArray(ch) && ch.length && ch.every((c) => cleanChallenge(c)?.req.length === c.req.length), `community/challenges.json: ${ch.length} valid challenges, no dropped requirements`);

@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.0.0 (2026-12-22)
+One course, from zero to first flight.
+* **A new front page: a course in 7 chapters and 29 short lessons.** How drones fly, the parts, choosing them, building, connecting, testing and flying. It replaces the choice between Drone basics, Guided practice, Lessons and the workshop as the place to start.
+* **You design your own drone in chapter 3**, one decision at a time. The later chapters use that design: you wire its boards, test its motors and fly it with its real weight and battery.
+* **An affordable starter drone:** the Holybro X500 V2 with a Pixhawk 6C, about $1,025 in parts. Motor data comes from T-Motor's published test table. The predicted hover time matches Holybro's figure.
+* **A printable build plan** with parts and prices, tools, wiring, motor order and a checklist.
+* **The previous app is now the workbench** at `workbench.html`, with everything it had. Old share links and example links still work and open there.
+* The course is written with Preact and htm. There is still no build step, and nothing loads from other servers.
+
+
 ## 3.8.0 (2026-12-16)
 From a design to a drone you can hold: a step-by-step build guide.
 * The top bar now reads **Learn → Design → Build → Fly**. The old "Build" mode is renamed **Design** (choose the parts and check them), and "Guided build" becomes **Guided design**.

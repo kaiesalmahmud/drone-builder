@@ -19,7 +19,7 @@ input[type=range] { accent-color: var(--accent); }
 .hidden { display: none !important; }
 
 #topbar { height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--line); background: linear-gradient(#121822, #0e131a); }
-.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: .2px; color: #fff; }
+.brand { text-decoration: none; display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: .2px; color: #fff; }
 .brand svg { color: var(--accent); }
 .preset { color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .buildname { width: 260px; font-weight: 600; }
@@ -1172,3 +1172,4 @@ body.simple .chk {min-height:44px}
 .payload-controls .balance-help span,#samplePayload,#fitHeight {grid-column:1/-1}
 .payload-controls:has(#samplePayload) :is(#centerPayload,label.field) {display:none}
 #fitHeight {min-height:42px;color:#cbe3ff;border-color:#579adf}
+a.wl-go { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
