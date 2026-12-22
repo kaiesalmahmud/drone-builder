@@ -127,7 +127,7 @@ function reasonAgainst(kind, p, b, { m, checks, a }) {
 }
 
 // Problems worth showing a beginner, in plain words.
-const PLAIN = {
+export const PLAIN = {
   tw: 'Not enough spare lift', hover: 'The motors work too hard just to hover', mtow: 'Heavier than the frame allows', clear: 'The propellers are too close together',
   hubclear: 'The propellers reach the centre plate', volt: 'The battery voltage does not suit every part', motorI: 'The motors can draw more than their rating',
   escI: 'The speed controllers have little headroom', pdb: 'Full throttle is more than the power board’s steady rating', crate: 'The battery cannot supply enough current',

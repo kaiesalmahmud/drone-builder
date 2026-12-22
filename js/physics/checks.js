@@ -28,6 +28,14 @@ const pct = (x) => `${(x * 100).toFixed(0)}%`;
 /** Worst-case current (see fullThrottle in analysis.js): the one figure every check, export and screen uses. */
 export const loadedMax = ({ max: { opFull, currentFull } }) => ({ current: opFull.current, power: opFull.power, total: currentFull, volts: opFull.volts });
 
+/** Every part with a voltage window, as cells in series. `plain` is the wording the lessons use. */
+export function voltageLimits({ r: { motor, esc, pdb, frame }, build }) {
+  const list = [{ name: `Motor ${motor.id}`, plain: 'motors take', cells: motor.cells }, { name: `ESC ${esc.id}`, plain: 'speed controllers take', cells: esc.cells }, { name: pdb.name, plain: 'power board takes', cells: pdb.cells }];
+  if (frame.maxCells && frame.id !== 'custom') list.push({ name: `Frame ${frame.name}`, plain: 'frame is meant for', cells: [1, frame.maxCells] });
+  if (build.avionics?.ubec) list.push({ name: 'KDE-UBECUVC', plain: 'voltage regulator takes', cells: AVIONICS.ubec.cells });
+  return list;
+}
+
 export function runChecks(a, printedReport = []) {
   const out = [];
   const add = (c) => out.push(c);
@@ -72,12 +80,9 @@ export function runChecks(a, printedReport = []) {
   } else add({ id: 'adapter', cat: 'Compatibility', level: 'fail', title: 'No prop adapter selected', value: '—', detail: 'The blades need a matching adapter.', src: '' });
 
   // ---------- Electrical
-  const inRange = (cells, rng) => cells >= rng[0] && cells <= rng[1];
-  const vChecks = [[`Motor ${motor.id}`, motor.cells], [`ESC ${esc.id}`, esc.cells], [pdb.name, pdb.cells]];
-  if (build.avionics?.ubec) vChecks.push(['KDE-UBECUVC', AVIONICS.ubec.cells]);
-  const bad = vChecks.filter(([, rng]) => !inRange(pack.S, rng));
+  const limits = voltageLimits(a), bad = limits.filter(({ cells: [lo, hi] }) => pack.S < lo || pack.S > hi), range = ([lo, hi]) => (lo > 1 ? `${lo}–${hi}S` : `up to ${hi}S`);
   add({ id: 'volt', cat: 'Electrical', level: bad.length ? 'fail' : 'pass', title: 'Voltage window', value: `${pack.S}S`,
-    detail: bad.length ? bad.map(([n, rg]) => `${n}: ${rg[0]}–${rg[1]}S`).join('; ') : vChecks.map(([n, rg]) => `${n.split(' ').slice(-1)[0]} ${rg[0]}–${rg[1]}S`).join(' · '), src: '' });
+    detail: bad.length ? bad.map((x) => `${x.name}: ${range(x.cells)}`).join('; ') : limits.map((x) => `${x.name.startsWith('Frame ') ? 'Frame' : x.name.split(' ').slice(-1)[0]} ${range(x.cells)}`).join(' · '), src: '' });
   if (pdb.id === 'pm07') add({ id: 'pm07label', cat: 'Electrical', level: 'info', title: 'PM07 voltage range', value: '2–12S', detail: 'Holybro documents the PM07 for 2–12S packs. Check the label on your unit, since listings sometimes differ.', src: pdb.src });
 
   const loaded = loadedMax(a), iMaxMotor = loaded.current, iHoverMotor = hover.motorCurrentMax;
@@ -112,7 +117,7 @@ export function runChecks(a, printedReport = []) {
   if (build.payload?.mass_g > 0) {
     const {mount,ground,fix} = payloadClearance(build.payload,frame.gearHeight);
     if (fix) add({
-      id:'payloadfit', cat:'Geometry', level:'warn', title:'Payload position',
+      id: 'payloadfit', cat: 'Geometry', level:'warn', title:'Payload position',
       value: 'Mount '+mount+' mm · Ground '+ground+' mm',
       detail:fix+' Use the height slider in Avionics. Negative gaps indicate overlap.' });
   }

@@ -5,6 +5,8 @@ import { TopView } from '../topview.js';
 import { Split, useLesson } from '../frame.js';
 import { Plot } from '../plot.js';
 import { BOARDS, partLabel } from '../data.js';
+import { FIX_FOR_CHECK } from '../../js/links.js';
+import { voltageLimits } from '../../js/physics/checks.js';
 import { JOBS, options, withFrame, withJob, withPart, evaluate, issues, maxPropIn, hasRemoteId, batterySweep, partsList, CAPACITIES } from '../model.js';
 import { FRAMES } from '../../js/data/components.js';
 
@@ -13,6 +15,15 @@ const save = (build) => store.set({ build });
 const Keep = ({ ok, label = 'Keep this choice', no = 'Pick one that works to go on.' }) => { const { finish, done } = useLesson(); return done ? null : ok ? html`<${Btn} kind="go" onClick=${finish}>${label}</${Btn}>` : html`<p class="soft">${no}</p>`; };
 // Nothing in the list works: say so and point at the choice that unblocks it.
 const Stuck = ({ opts, what, links }) => (opts.some((o) => !o.why) ? null : html`<${Say} tone="bad">No ${what} here works with the rest of your drone. Change ${links.map(([to, label], i) => html`${i ? ' or ' : ''}<a href=${'#/' + to}>${label}</a>`)} first.</${Say}>`);
+// The parts on offer for one slot. A part that works is saved at once. One that does not is only looked at, so the learner
+// can read why and still go on with a drone that was not changed. `cur` is the part on show, `held` the one still on the drone.
+function useOptions(kind, savedId) {
+  const { build } = useStore(), [look, setLook] = useState(null);
+  const opts = useMemo(() => options(kind, build), [JSON.stringify(build)]), held = opts.find((o) => o.id === savedId);
+  const seen = opts.find((o) => o.id === look && o.id !== savedId && o.why);
+  return { opts, cur: seen || held, held: seen && held, pick: (o) => { if (o.why) setLook(o.id); else { setLook(null); save(o.build); } } };
+}
+const Held = ({ name }) => (name ? html`<p class="soft">You are only looking. Your drone still has the ${name}.</p>` : null);
 const Strip = ({ m }) => html`<div class="strip"><${Stat} label="Weight" value=${fmt.kg(m.kg)} unit="kg" /><${Stat} label="Spare lift" value=${m.lift.toFixed(1) + '×'} tone=${m.lift < 1.6 ? 'bad' : ''} /><${Stat} label="Hover time" value=${m.lift < 1.05 ? 'None' : fmt.min(m.minutes)} unit=${m.lift < 1.05 ? '' : 'min'} /><${Stat} label="Parts" value=${fmt.usd(m.cost)} /></div>`;
 
 const FRAME_NOTE = {
@@ -39,29 +50,28 @@ function Job() {
 const RowSide = ({ o }) => html`<b>${o.m.lift.toFixed(1)}×</b><small>${o.m.lift < 1.05 ? 'won’t fly' : fmt.min(o.m.minutes) + ' min'}</small>`;
 
 function Prop() {
-  const { build } = useStore(), { a, m } = useDesign(), [look, setLook] = useState(null);
-  const opts = useMemo(() => options('prop', build), [JSON.stringify(build)]);
-  const cur = look || build.propId, o = opts.find((x) => x.id === cur) || opts[0];
-  const pick = (x) => { if (x.why) setLook(x.id); else { setLook(null); save(x.build); } };
+  const { build } = useStore(), { a } = useDesign(), { opts, cur, held, pick } = useOptions('prop', build.propId), o = cur || opts[0];
   return html`<${Split} flat stage=${html`<${TopView} a=${a} propIn=${o.part.d} spins=${false} state=${() => ({ tone: o.why ? 'bad' : '' })} label=${`${o.part.d}-inch propellers on your frame`} /><p class="stage-tip">${o.part.d}-inch propellers on your frame, from above</p>`}>
     <p>Start with the propeller, because everything else follows from it. A big, slow propeller moves more air for the same power, so it is <b>more efficient</b>. The frame sets the limit.</p>
-    <div class="opts">${opts.map((x) => html`<${Choice} key=${x.id} on=${cur === x.id} bad=${!!x.why} title=${x.part.d + ' inches'} line=${partLabel(x.id)} note=${cur === x.id ? x.why : ''} side=${x.why ? 'Doesn’t fit' : ''} onClick=${() => pick(x)} />`)}</div>
+    <div class="opts">${opts.map((x) => html`<${Choice} key=${x.id} on=${o.id === x.id} bad=${!!x.why} title=${x.part.d + ' inches'} line=${partLabel(x.id)} note=${o.id === x.id ? x.why : ''} side=${x.why ? 'Doesn’t fit' : ''} onClick=${() => pick(x)} />`)}</div>
     <${Say} tone=${o.why ? 'bad' : 'ok'}>${o.why || `The blades clear each other and the centre. This frame takes up to about ${Math.floor(maxPropIn(build.frameId) * 2) / 2} inches.`}</${Say}>
+    <${Held} name=${held && `${held.part.d}-inch propellers`} />
     <${Keep} ok=${!o.why} />
   </${Split}>`;
 }
 
 function Motor() {
-  const { build } = useStore(), { m, a } = useDesign();
-  const opts = useMemo(() => options('motor', build), [JSON.stringify(build)]), cur = opts.find((o) => o.id === build.motorId);
+  const { build } = useStore(), own = useDesign(), { opts, cur, held, pick } = useOptions('motor', build.motorId);
+  const { build: shown, m, a } = held ? cur : own; // the picture and the numbers follow the motor on show
   const each = m.liftKg * 1000 / a.rotors.length, need = m.kg * 1000 / a.rotors.length, curve = useMemo(() => a.unit.curve(a.hover.V, 40), [a]);
-  return html`<${Split} stage=${html`<${Drone3D} build=${build} focus=${['motor', 'prop']} spin=${0.6} alt="Your motors and propellers" /><div class="stage-foot"><${Meter} label="Most one motor can lift" value=${each} max=${need * 4} lo=${need * 1.8} text=${Math.round(each) + ' g'} tone=${cur?.why ? 'bad' : ''} /><p class="soft">Each motor holds up ${Math.round(need)} g in a hover. The green area is about twice that or more.</p></div>`}>
+  return html`<${Split} stage=${html`<${Drone3D} build=${shown} focus=${['motor', 'prop']} spin=${0.6} alt="Your motors and propellers" /><div class="stage-foot"><${Meter} label="Most one motor can lift" value=${each} max=${need * 4} lo=${need * 1.8} text=${Math.round(each) + ' g'} tone=${cur?.why ? 'bad' : ''} /><p class="soft">Each motor holds up ${Math.round(need)} g in a hover. The green area is about twice that or more.</p></div>`}>
     <p>Your propeller is <b>${a.r.prop.d} inches</b>. The motor has to turn it without overheating, and lift about <b>twice</b> the drone’s weight at full power. You hover on half and keep the rest for wind and climbing.</p>
     <p>The <b>Kv</b> number is how fast a motor spins for each volt. Small propellers want a high number. Big propellers want a low one.</p>
-    <div class="opts">${opts.map((o) => html`<${Choice} key=${o.id} on=${o.id === build.motorId} bad=${!!o.why} title=${partLabel(o.id)} line=${`${o.part.kv} Kv, ${o.part.mass_g} g, up to ${o.part.iCont} A`} note=${o.why} side=${!o.why && html`<${RowSide} o=${o} />`} onClick=${() => save(o.build)} />`)}</div>
+    <div class="opts">${opts.map((o) => html`<${Choice} key=${o.id} on=${o === cur} bad=${!!o.why} title=${partLabel(o.id)} line=${`${o.part.kv} Kv, ${o.part.mass_g} g, up to ${o.part.iCont} A`} note=${o.why} side=${!o.why && html`<${RowSide} o=${o} />`} onClick=${() => pick(o)} />`)}</div>
     <${Plot} alt="Thrust and current of one motor against throttle" height=${300} series=${[{ points: curve.map((q) => [q.throttle * 100, q.thrust_g]) }, { points: curve.map((q) => [q.throttle * 100, q.current]), axis: 'right', color: '#d9540f' }]}
       xLabel="Throttle (%)" yLabel="Thrust of one motor (g)" y2Label="Current of one motor (A)" xMin=${0} xMax=${100} markers=${[{ x: a.hover.throttleMax * 100, label: 'hover', color: '#c9430a' }, { y: a.r.motor.iCont, axis: 'right', label: `limit ${a.r.motor.iCont} A`, color: '#c22f2f' }]} />
     ${!cur?.why && html`<${Say} tone="ok">This motor has been tested with your propeller. Together they lift ${m.lift.toFixed(1)} times the drone’s weight.</${Say}>`}
+    <${Held} name=${held && partLabel(held.id) + ' motor'} />
     <${Stuck} opts=${opts} what="motor" links=${[['prop-choice', 'the propeller'], ['battery-choice', 'the battery']]} />
     <${Keep} ok=${cur && !cur.why} />
   </${Split}>`;
@@ -80,13 +90,14 @@ function Battery() {
   const sweep = useMemo(() => batterySweep(build), [JSON.stringify({ ...build, battery: { ...build.battery, capacity: 0 } })]);
   const setB = (k, v) => { const b = structuredClone(build); b.battery[k] = v; save(b); };
   const i = nearest(cap), bad = issues(checks).filter((x) => ['volt', 'crate', 'mtow', 'motorI', 'pair'].includes(x.id) && x.level === 'fail'), lowV = bad.find((x) => x.id === 'volt');
+  const clash = voltageLimits(a).filter((x) => S < x.cells[0] || S > x.cells[1]);
   const good = !bad.length && m.lift >= 1.6, enough = m.minutes >= target - 0.5;
   const last = sweep.filter((s) => s.capacity < cap).pop() || sweep[0], kgMore = m.kg - last.kg, minMore = m.minutes - last.minutes;
   return html`<${Split} flat stage=${html`<${Curve} sweep=${sweep} cap=${cap} target=${target} minutes=${m.minutes} /><${Strip} m=${m} />`}>
     <p>Two numbers describe a drone battery. <b>S</b> is how many cells sit in a row, which sets the voltage. <b>mAh</b> is how much it stores.</p>
     <h2>Voltage</h2>
     <div class="chips" role="group" aria-label="Cells">${[...new Set([3, 4, 6, 8, S])].sort((p, q) => p - q).map((n) => html`<button type="button" class=${'chip' + (n === S ? ' on' : '')} aria-pressed=${n === S} onClick=${() => setB('cells', n)}>${n}S, ${(n * 3.7).toFixed(1)} V</button>`)}</div>
-    ${lowV && html`<${Say} tone="bad">Your motors take ${a.r.motor.cells[0]}S to ${a.r.motor.cells[1]}S and your speed controllers ${a.r.esc.cells[0]}S to ${a.r.esc.cells[1]}S. Too much voltage destroys them in an instant.</${Say}>`}
+    ${lowV && html`<${Say} tone="bad">${S}S does not suit this drone. ${clash.map((x) => `Your ${x.plain} ${x.cells[0] > 1 ? `${x.cells[0]}S to` : 'up to'} ${x.cells[1]}S.`).join(' ')} ${clash.some((x) => S > x.cells[1]) ? 'Too much voltage destroys parts in an instant.' : 'With too little voltage they do not run as they should.'}</${Say}>`}
     <h2>Size</h2>
     <label class="slider"><span>mAh</span><input type="range" min="0" max=${CAPACITIES.length - 1} value=${i} aria-valuetext=${cap + ' milliamp hours'} onInput=${(e) => setB('capacity', CAPACITIES[+e.target.value])} /><output>${cap.toLocaleString('en-US')}</output></label>
     ${!lowV && html`<${Say} tone=${good && enough ? 'ok' : good ? '' : 'bad'}>${m.lift < 1.05 ? 'Too heavy to take off.' : m.lift < 1.6 ? `It flies for ${fmt.min(m.minutes)} minutes but lifts only ${m.lift.toFixed(1)} times its weight. One gust could push it into the ground.` : bad.length ? `${bad[0].title}. ${bad[0].why}` : enough ? `${fmt.min(m.minutes)} minutes covers your job, with power to spare.` : `${fmt.min(m.minutes)} minutes. Your job needs about ${target}. Try the next size up.`}</${Say}>`}
@@ -97,17 +108,19 @@ function Battery() {
 }
 
 function Esc() {
-  const { build } = useStore(), { m } = useDesign(), opts = useMemo(() => options('esc', build), [JSON.stringify(build)]), cur = opts.find((o) => o.id === build.escId);
-  const boards = useMemo(() => options('board', build), [JSON.stringify(build)]), curB = boards.find((o) => o.id === build.pdb);
+  const { build } = useStore(), { m } = useDesign();
+  const { opts, cur, held, pick } = useOptions('esc', build.escId), { opts: boards, cur: curB, held: heldB, pick: pickB } = useOptions('board', build.pdb);
   return html`<${Split} flat stage=${html`<div class="bars"><h2>Current through one speed controller</h2>${opts.map((o) => html`<${Meter} key=${o.id} label=${partLabel(o.id)} value=${o.m.motorA} max=${100} lo=${0} hi=${o.part.iCont * 0.85} text=${`${Math.round(o.m.motorA)} of ${o.part.iCont} A`} tone=${o.why ? 'bad' : ''} />`)}<p class="soft">The bar is what your motor pulls at full throttle. The green area is what each controller handles with room to stay cool.</p></div>`}>
     <p>Current is how much electricity flows, measured in amps (A). At full throttle one of your motors pulls <b>${Math.round(m.motorA)} A</b>, and all of it passes through its speed controller.</p>
     <p>Pick one rated for more than that. A controller at its limit overheats, and it can shut down in the air.</p>
-    <div class="opts">${opts.map((o) => html`<${Choice} key=${o.id} on=${o.id === build.escId} bad=${!!o.why} title=${partLabel(o.id)} line=${`${o.part.iCont} A, ${o.part.mass_g} g`} note=${o.why} side=${'$' + o.part.price} onClick=${() => save(o.build)} />`)}</div>
+    <div class="opts">${opts.map((o) => html`<${Choice} key=${o.id} on=${o === cur} bad=${!!o.why} title=${partLabel(o.id)} line=${`${o.part.iCont} A, ${o.part.mass_g} g`} note=${o.why} side=${'$' + o.part.price} onClick=${() => pick(o)} />`)}</div>
+    <${Held} name=${held && partLabel(held.id) + ' speed controller'} />
     ${cur && !cur.why && html`<${Say} tone="ok">Enough headroom. Bigger ones would work too, but they weigh and cost more.</${Say}>`}
     <${Stuck} opts=${opts} what="speed controller" links=${[['battery-choice', 'the battery'], ['motor-choice', 'the motor']]} />
     <h2>Brain and power board</h2>
     <p>All your motors together can pull <b>${Math.round(m.totalA)} A</b>. The power board has to carry it.</p>
-    <div class="opts">${boards.map((o) => html`<${Choice} key=${o.id} on=${o.id === build.pdb} bad=${!!o.why} title=${BOARDS[o.id].name} line=${BOARDS[o.id].line} note=${o.why} onClick=${() => save(o.build)} />`)}</div>
+    <div class="opts">${boards.map((o) => html`<${Choice} key=${o.id} on=${o === curB} bad=${!!o.why} title=${BOARDS[o.id].name} line=${BOARDS[o.id].line} note=${o.why} onClick=${() => pickB(o)} />`)}</div>
+    <${Held} name=${heldB && BOARDS[heldB.id].name} />
     <${Stuck} opts=${boards} what="power board" links=${[['battery-choice', 'the battery'], ['motor-choice', 'the motor']]} />
     ${curB && !curB.why && m.totalA > curB.a.r.pdb.iCont && html`<${Say}>Full throttle is a little over this board’s steady rating of ${curB.a.r.pdb.iCont} A. It handles ${curB.a.r.pdb.iSurge} A for short bursts, and you hover at ${Math.round(m.hoverA)} A.</${Say}>`}
     <${Keep} ok=${cur && !cur.why && curB && !curB.why} />
@@ -138,7 +151,6 @@ function Electronics() {
 function Review() {
   const { finish, done } = useLesson(), { build, job } = useStore(), { a, m, checks } = useDesign(), list = issues(checks), fails = list.filter((x) => x.level === 'fail'), rows = partsList(a);
   const J = JOBS[job], ok = !fails.length;
-  const FIX = { motorI: 'motor-choice', pair: 'motor-choice', propsize: 'motor-choice', adapter: 'motor-choice', escI: 'esc-choice', pdb: 'esc-choice', xt60: 'esc-choice', crate: 'battery-choice', volt: 'battery-choice', mtow: 'battery-choice', tw: 'battery-choice', hover: 'battery-choice', clear: 'prop-choice', hubclear: 'prop-choice', rid: 'electronics', controller: 'electronics' };
   return html`<${Split} stage=${html`<${Drone3D} build=${build} spin=${0.35} turntable=${true} alt="Your finished design" /><div class="stage-foot"><${Strip} m=${m} /></div>`}>
     <${Say} tone=${ok ? 'ok' : 'bad'}>${ok ? 'This design works. Here is what it can do.' : `This drone is not ready. ${fails.length === 1 ? 'One thing needs' : fails.length + ' things need'} to change.`}</${Say}>
     <ul class="facts">
@@ -146,7 +158,7 @@ function Review() {
       <li><b>${Math.round(m.hover * 100)}% throttle to hover.</b> ${m.hover < 0.65 ? 'That leaves room to climb and correct.' : 'That leaves little room to climb and correct.'}</li>
       <li><b>${fmt.min(m.minutes)} minutes of hover,</b> landing with ${Math.round((1 - (build.usableFrac ?? 0.8)) * 100)}% of the battery left. ${J.name} needs about ${J.minutes}.</li>
     </ul>
-    ${list.length > 0 && html`<h2>${ok ? 'Good to know' : 'Fix these'}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}.</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX[x.id] && html`<a href=${'#/' + FIX[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
+    ${list.length > 0 && html`<h2>${ok ? 'Good to know' : 'Fix these'}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}.</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX_FOR_CHECK[x.id] && html`<a href=${FIX_FOR_CHECK[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
     <details class="real"><summary>Parts list, about ${fmt.usd(m.cost)}</summary><${Parts} rows=${rows} /></details>
     ${!done && ok && html`<${Btn} kind="go" onClick=${finish}>This is my drone</${Btn}>`}
   </${Split}>`;

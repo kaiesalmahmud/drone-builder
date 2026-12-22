@@ -48,8 +48,17 @@ export const LESSON_FOR_PART = {
 // design check → the lesson that explains it
 export const LESSON_FOR_CHECK = {
   tw: 'lift', hover: 'lift', mtow: 'job', clear: 'prop-choice', hubclear: 'prop-choice', mach: 'prop-choice', eff: 'prop-choice', propsize: 'motor-choice', pair: 'motor-choice', motorI: 'motor-choice', adapter: 'motor-choice',
-  volt: 'battery-choice', crate: 'battery-choice', sag: 'battery-choice', dod: 'battery-choice', escI: 'esc-choice', escproto: 'signal-wires', pdb: 'esc-choice', xt60: 'esc-choice', pm07label: 'power-wires',
+  payloadfit: 'job', volt: 'battery-choice', crate: 'battery-choice', sag: 'battery-choice', dod: 'battery-choice', escI: 'esc-choice', escproto: 'signal-wires', pdb: 'esc-choice', xt60: 'esc-choice', pm07label: 'power-wires',
   rid: 'electronics', controller: 'balance', cg: 'balance', motorout: 'steer', acai: 'steer',
+};
+// design check → where the last page of chapter 3 sends the learner to put it right
+export const FIX_FOR_CHECK = {
+  ...Object.fromEntries(Object.entries({
+    motorI: 'motor-choice', pair: 'motor-choice', propsize: 'motor-choice', adapter: 'motor-choice', escI: 'esc-choice', pdb: 'esc-choice', xt60: 'esc-choice', crate: 'battery-choice', volt: 'battery-choice',
+    mtow: 'battery-choice', tw: 'battery-choice', hover: 'battery-choice', clear: 'prop-choice', hubclear: 'prop-choice', eff: 'prop-choice', mach: 'prop-choice', rid: 'electronics',
+  }).map(([check, lesson]) => [check, '#/' + lesson])),
+  // no lesson moves the payload or removes the flight controller, only the Design page does
+  payloadfit: 'workbench.html#design/avionics', cg: 'workbench.html#design/avionics', controller: 'workbench.html#design/avionics',
 };
 // chart → lesson
 export const LESSON_FOR_CHART = { anatomy: 'paths', wiring: 'signal-wires', thrust: 'lift', props: 'motor-choice', momentum: 'prop-choice', capacity: 'battery-choice', discharge: 'battery-choice', mass: 'balance', motorout: 'steer' };

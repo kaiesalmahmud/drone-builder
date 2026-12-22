@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.2 (2026-12-22)
+Fixes from a round of feedback on 5.0.1.
+* **Looking at a part that does not fit no longer changes your drone.** The motor, speed controller and power board lessons now work like the propeller lesson: a red option explains itself, and your drone keeps the part it had.
+* **On phones and tablets** a menu button in the header opens your build plan, the glossary and your progress, in every lesson and in the workbench.
+* **Opened designs:** when an example or a shared link has replaced your drone, the lessons now say so and let you go back to your own.
+* **Design review:** an off-centre or badly placed payload, low efficiency and fast propeller tips now link to where you fix them. A missing flight controller links to the page that can add one.
+* **Voltage check:** the frame's own cell limit now counts, in the lessons and the workbench. The battery lesson names each part that does not suit the voltage.
+* **Balance game:** a button held down when the drone flipped no longer keeps steering in the next try.
+* The lesson count in the workbench header updates when you finish a lesson in another tab.
+
 ## 5.0.1 (2026-12-22)
 A review of the whole tool. No new features.
 * **Lessons:** no choice leads to a dead end any more. The speed controller and board pages now say when a part makes the drone too heavy or its plug too small, and the motor page says so and links back when nothing fits a propeller. The Remote ID choice is kept when the board changes, and it no longer blocks a design where the law does not ask for it.

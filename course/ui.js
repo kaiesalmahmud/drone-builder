@@ -16,11 +16,18 @@ const KEY = 'ldb.course.v1';
 const SHARED = 'ldb.build.v1', MINE = 'ldb.build.mine';
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const sharedBuild = () => { const raw = read(SHARED); return raw && !raw.printed?.length && teachable(raw) ? sanitizeBuild(raw) : null; };
+// The design set aside when the workbench opened an example or a shared link. One the lessons set aside themselves does not count:
+// there the learner already sees the drone they are working on.
+const opened = () => { const mine = read(MINE); return mine?.frameId && mine.by !== 'lessons' ? mine : null; };
 function share(build) {
   try {
-    const old = read(SHARED);
-    // a workbench design the lessons cannot show is set aside, and the workbench offers it back
-    if (old && !teachable(old) && !localStorage.getItem(MINE)) localStorage.setItem(MINE, JSON.stringify(old));
+    const old = read(SHARED), mine = opened();
+    if (old && !teachable(old)) {
+      // an opened design the lessons cannot show: they kept working on the learner's own, so this change ends the visit
+      if (mine && teachable(mine)) localStorage.removeItem(MINE);
+      // a workbench design the lessons cannot show is set aside, and the workbench offers it back
+      else if (mine || !localStorage.getItem(MINE)) localStorage.setItem(MINE, JSON.stringify({ ...(mine || old), by: 'lessons' }));
+    }
     localStorage.setItem(SHARED, JSON.stringify(build));
   } catch { /* storage is off */ }
 }
@@ -29,7 +36,7 @@ const texts = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').
 function load() {
   const s = read(KEY) || {}, own = s.build ? sanitizeBuild(s.build) : null;
   // progress saved before the two were connected keeps its own drone until the learner changes something
-  const shared = !own || s.synced ? sharedBuild() : null;
+  const mine = opened(), shared = !own || s.synced ? sharedBuild() || (mine && teachable(mine) ? sanitizeBuild(mine) : null) : null;
   const job = Object.hasOwn(JOBS, s.job) ? s.job : 'learn';
   return { ...fresh(), done: texts(s.done), ticks: texts(s.ticks), last: typeof s.last === 'string' ? s.last : null, job, synced: !!shared || !own || !!s.synced, build: shared || own || withFrame('x500', job) };
 }
@@ -49,7 +56,18 @@ export const store = {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* progress lasts until the tab closes */ }
     listeners.forEach((f) => f());
   },
-  reset() { const build = withFrame('x500', 'learn'); store.set({ ...fresh(), build }); },
+  aside() { const mine = store.get().synced && sharedBuild() && opened(); return mine && { fits: !!teachable(mine) }; },
+  takeBack() {
+    const mine = opened(); if (!mine) return;
+    try { localStorage.setItem(SHARED, JSON.stringify(mine)); localStorage.removeItem(MINE); } catch { return; }
+    store.set({ build: sanitizeBuild(mine), synced: true });
+  },
+  keepThis() { localStorage.removeItem(MINE); listeners.forEach((f) => f()); },
+  reset() {
+    // starting over makes the starter drone the learner's own; what was set aside stays available in the workbench
+    const mine = opened(); if (mine) try { localStorage.setItem(MINE, JSON.stringify({ ...mine, by: 'lessons' })); } catch { /* storage is off */ }
+    const build = withFrame('x500', 'learn'); store.set({ ...fresh(), build });
+  },
 };
 export function useStore() {
   const [, tick] = useState(0);

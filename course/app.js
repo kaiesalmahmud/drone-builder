@@ -1,5 +1,6 @@
 // The course page: home, lessons, build plan and glossary behind simple hash addresses.
 import { html, render, useState, useEffect, store, useStore, useDesign, Btn, fmt } from './ui.js';
+import { siteMenu } from '../js/ui/header.js';
 import { loadTables } from './data.js';
 import { CHAPTERS, LESSONS } from './chapters.js';
 import { LessonContext } from './frame.js';
@@ -15,7 +16,15 @@ function Top({ at }) {
   const link = (to, name, on) => html`<a href=${to} aria-current=${on ? 'page' : null}>${name}</a>`;
   return html`<header class="site"><a class="brand" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8l16 16M24 8L8 24" /><circle cx="7" cy="7" r="5" /><circle cx="25" cy="7" r="5" /><circle cx="7" cy="25" r="5" /><circle cx="25" cy="25" r="5" /></svg><span>Drone Builder</span></a>
     <nav class="site-nav" aria-label="Main">${link('#/', 'Learn', !['plan', 'words'].includes(at))}${link('workbench.html#design', 'Design')}${link('workbench.html#analyze', 'Analyze')}${link('workbench.html#guide', 'Build')}${link('workbench.html#fly', 'Fly')}</nav>
-    <div class="site-side">${link('#/plan', 'My build plan', at === 'plan')}${link('#/words', 'Glossary', at === 'words')}<span class="prog" title="Lessons finished">${n} of ${LESSONS.length} lessons<i><b style=${{ width: n / LESSONS.length * 100 + '%' }}></b></i></span></div></header>`;
+    <button type="button" class="site-menu" aria-expanded="false" aria-controls="siteSide" aria-label="Build plan, glossary and progress"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg></button>
+    <div class="site-side" id="siteSide">${link('#/plan', 'My build plan', at === 'plan')}${link('#/words', 'Glossary', at === 'words')}<span class="prog" title="Lessons finished">${n} of ${LESSONS.length} lessons<i><b style=${{ width: n / LESSONS.length * 100 + '%' }}></b></i></span></div></header>`;
+}
+
+// An example or a shared link opened in the workbench replaces the drone here too. Say so, and offer the learner's own back.
+function Aside() {
+  const { build } = useStore(), mine = store.aside(); if (!mine) return null;
+  return html`<div class="aside-bar noprint" role="status"><span>You opened <b>${build.name || 'another design'}</b>, so the lessons use it now. Your own drone is kept.</span>
+    ${mine.fits ? html`<button type="button" onClick=${store.takeBack}>Back to my drone</button>` : html`<a href="workbench.html#design">Get it back in Design</a>`}<button type="button" onClick=${store.keepThis}>Keep this one</button></div>`;
 }
 
 function Home() {
@@ -74,7 +83,7 @@ function App() {
     if (!first) { scrollTo(0, 0); document.querySelector('main h1')?.focus({ preventScroll: true }); }
   }, [at]);
   const Page = PAGES[page];
-  return html`<${Top} at=${page} /><main id="main" tabindex="-1">${lesson ? html`<${Lesson} key=${lesson.id} lesson=${lesson} />` : html`<${Page} key=${page} />`}</main>${!lesson && html`<${Foot} />`}`;
+  return html`<${Top} at=${page} /><${Aside} /><main id="main" tabindex="-1">${lesson ? html`<${Lesson} key=${lesson.id} lesson=${lesson} />` : html`<${Page} key=${page} />`}</main>${!lesson && html`<${Foot} />`}`;
 }
 const PAGES = { '': Home, plan: Plan, words: Words, finish: Finish };
 
@@ -86,6 +95,7 @@ function leave() {
 }
 
 if (!leave()) {
+  siteMenu();
   const root = document.getElementById('app');
   try {
     loadTables(await (await fetch('js/data/kde_tables.json')).json());
