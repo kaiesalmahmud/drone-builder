@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.1.0 (2026-12-29)
+The wiring lessons now show the real plugs and boards.
+* **Drawn boards.** The two wiring lessons in chapter 5 show the flight controller, the power board and every socket where they really sit, to scale, for all three power board choices. The text boxes are gone.
+* **Drawn plugs.** Each cable shows its own plug, with the right number of pins and wire colours. It plugs in when you pick the right place. Sockets, pin counts and labels follow the makers' documents. The outlines of the PM02 and the X500 distribution board are estimated from photos.
+* **Pixhawk 6C wiring corrected.** Its motor outputs are ten-pin sockets, so the signal leads go into a small PWM board first, and one ten-wire cable goes on to I/O PWM OUT. The lessons, the build plan and the workbench now all say this. The GPS1 and radio receiver sockets are corrected too.
+* **X500 power path corrected.** The battery feeds the PM02, and the PM02 feeds the distribution board. The lesson used to skip that cable.
+* **Cube ADS-B board:** CAN1 and CAN2 had swapped places in the workbench drawing.
+
 ## 5.0.4 (2026-12-29)
 Follow-up fixes to 5.0.3.
 * **Fly and Build now agree with the verdict.** A design that "works" no longer loses Guided hover or its build steps because Remote ID is missing or a hexacopter cannot lose a motor. Under Advanced controls these still block, as before.

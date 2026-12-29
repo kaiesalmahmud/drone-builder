@@ -14,6 +14,7 @@ const { loadTables, SETS, BOARDS } = await import('../course/data.js');
 loadTables(JSON.parse(read('js/data/kde_tables.json')));
 const { evaluate, withFrame, withPart, hasRemoteId, options, JOBS, issues, PLAIN, batterySweep } = await import('../course/model.js');
 const { wiring, whyNot } = await import('../course/wires.js');
+const { BOARD, SCENES, fits, portsOn } = await import('../course/boards.js');
 const { CHAPTERS, LESSONS } = await import('../course/chapters.js');
 const { WORDS } = await import('../course/words.js');
 const { trainer } = await import('../course/flight.js');
@@ -47,10 +48,19 @@ for (const f of Object.keys(SETS)) for (const pdb of Object.keys(BOARDS)) {
   for (const side of ['power', 'signal']) {
     const { cables, ports } = w[side], ids = ports.map((p) => p.id);
     ok(cables.every((c) => ids.includes(c.to)) && new Set(cables.map((c) => c.to)).size === cables.length, `${f} on ${pdb}: every ${side} cable has its own socket`);
+    ok(cables.every((c) => fits(c.end, ports.find((p) => p.id === c.to).plug)), `${f} on ${pdb}: every ${side} plug fits the socket it is sent to`);
+    ok(portsOn(pdb, side).every((q) => ids.includes(q.id)), `${f} on ${pdb}: every drawn ${side} socket is one the lesson knows`);
     ok(cables.every((c) => ids.every((p) => p === c.to || whyNot(c.id, p).length > 10)), `${f} on ${pdb}: every wrong ${side} socket explains itself`);
   }
 }
 ok(wiring(evaluate(withPart(withFrame('zd550', 'learn'), 'board', 'kore')).a).signal.cables.find((c) => c.id === 'rx').to === 'rc' && /output/.test(whyNot('rx', 'sbus')), 'on Kore the receiver goes to PPM and SBUS is refused as an output');
+
+// the drawings follow the makers' documents
+const portAt = (b, id) => BOARD[b].ports.find((q) => q.id === id), { a: onPm02 } = evaluate(withFrame('x500', 'learn')), pm02 = wiring(onPm02);
+ok(portAt('cube', 'can2').x < portAt('cube', 'can1').x, 'on the ADS-B carrier CAN2 sits left of CAN1');
+ok(portAt('pix', 'main').plug === 'gh10' && pm02.signal.cables.find((c) => c.id === 'esc').to === 'pwm' && pm02.signal.cables.find((c) => c.id === 'pwmc').to === 'main', 'on the Pixhawk 6C the motor signals go through the PWM board');
+ok(pm02.power.cables.find((c) => c.id === 'battery').to === 'batt' && pm02.power.cables.find((c) => c.id === 'pmout').to === 'pdbin', 'the PM02 feeds the distribution board');
+for (const [pdb, s] of Object.entries(SCENES)) for (const side of ['power', 'signal']) ok(s[side].wide.at.every(([b]) => s[side].tall.at.some(([t]) => t === b)), `${pdb}: the phone shows the same ${side} boards`);
 
 ok(CHAPTERS.length === 7 && new Set(LESSONS.map((l) => l.id)).size === LESSONS.length, `7 chapters, ${LESSONS.length} lessons, unique addresses`);
 ok(LESSONS.every((l) => l.title && l.learned && typeof l.Body === 'function'), 'every lesson has a title, an exercise and a summary');
