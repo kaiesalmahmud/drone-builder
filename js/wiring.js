@@ -62,8 +62,8 @@ export const CARRIERS = {
       { id: 'AUX', label: 'AUX 1–6', side: 'right', conn: '0.1" 3×8 header', pins: 'S · + · −  (centre pin unpowered unless JP2 bridged)', ref: 'AUX', conf: 'H' },
     ],
     main: { conn: '0.1" 3×3 header at each corner (rows 1–2: two MAIN outputs S·+·−; row 3: 12 V nav lights)', conf: 'H' },
-    battParams: [['BATT_MONITOR', 4, 'analog voltage & current (Kore built-in sense)'], ['BATT_VOLT_PIN', 2, 'Kore manual'], ['BATT_CURR_PIN', 3, 'Kore manual'],
-      ['BATT_VOLT_MULT', 15.3, 'Kore manual; calibrate with a meter'], ['BATT_AMP_PERVLT', 69, 'Kore manual; calibrate with a clamp meter'], ['BATT_AMP_OFFSET', 0.38, 'Kore manual']],
+    battParams: [['BATT_MONITOR', 4, 'analog voltage & current (Kore built-in sense)'], ['BATT_VOLT_PIN', 14, 'Kore manual, for a Cube Orange or Orange+'], ['BATT_CURR_PIN', 15, 'Kore manual, for a Cube Orange or Orange+'],
+      ['BATT_VOLT_MULT', 15.3, 'Kore manual; calibrate with a meter'], ['BATT_AMP_PERVLT', 69, 'Kore v1.3.1 manual; use 50 on a v1.3 board; calibrate with a clamp meter'], ['BATT_AMP_OFFSET', 0.38, 'Kore v1.3.1 manual; use 0.45 on a v1.3 board']],
     battConf: 'H',
   },
   std: {

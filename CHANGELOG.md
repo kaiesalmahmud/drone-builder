@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.2 (2026-12-29)
+* **Kore battery sensor pins corrected.** The settings listed pins 2 and 3, which belong to the older Cube Black and Blue. The Cube Orange+ in this app uses 14 and 15. With the old pins it could not read the battery through the Kore.
+* The Kore current settings stay at 69 and 0.38, which are right for v1.3.1, and now give the values for the older v1.3 board.
+* The README covers all three power board choices and shows the drawn wiring lessons.
+
 ## 5.1.1 (2026-12-29)
 Follow-up fixes to 5.1.0.
 * **Wrong socket feedback** now points to the exact socket or pad you tapped. On boards with several alike, the red line went to the first one and all of them turned red.

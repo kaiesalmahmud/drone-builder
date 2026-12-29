@@ -60,6 +60,8 @@ const portAt = (b, id) => BOARD[b].ports.find((q) => q.id === id), { a: onPm02 }
 ok(portAt('cube', 'can2').x < portAt('cube', 'can1').x, 'on the ADS-B carrier CAN2 sits left of CAN1');
 const ubec = (f, pdb) => { const b = withPart(withFrame(f, 'learn'), 'board', pdb); return wiringPlan(evaluate({ ...b, avionics: { ...b.avionics, ubec: 1 } }).a).links.find((l) => l.id === 'ubecout').detail; };
 ok(/PWM board/.test(ubec('x500', 'pm02')) && !/servo rail/.test(ubec('x500', 'pm02')) && /7 V/.test(ubec('zd550', 'pm07')), 'regulator advice matches the board it plugs into');
+const kore = wiringPlan(evaluate(withPart(withFrame('zd550', 'learn'), 'board', 'kore')).a).params, koreValue = (k) => kore.find(([n]) => n === k)[1];
+ok(koreValue('BATT_VOLT_PIN') === 14 && koreValue('BATT_CURR_PIN') === 15 && koreValue('BATT_AMP_PERVLT') === 69 && koreValue('BATT_AMP_OFFSET') === 0.38, 'Kore v1.3.1 with a Cube Orange+ uses the maker\'s sensor settings');
 ok(portAt('pix', 'main').plug === 'gh10' && pm02.signal.cables.find((c) => c.id === 'esc').to === 'pwm' && pm02.signal.cables.find((c) => c.id === 'pwmc').to === 'main', 'on the Pixhawk 6C the motor signals go through the PWM board');
 ok(pm02.power.cables.find((c) => c.id === 'battery').to === 'batt' && pm02.power.cables.find((c) => c.id === 'pmout').to === 'pdbin', 'the PM02 feeds the distribution board');
 for (const [pdb, s] of Object.entries(SCENES)) for (const side of ['power', 'signal']) ok(s[side].wide.at.every(([b]) => s[side].tall.at.some(([t]) => t === b)), `${pdb}: the phone shows the same ${side} boards`);

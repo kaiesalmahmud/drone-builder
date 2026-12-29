@@ -37,10 +37,10 @@ Simulation results and practice completion do not certify a real aircraft. Revie
 * Every check explains why it matters and how to fix it, often with one click.
 
 **Wiring sheet** (More → Wiring sheet, the Wiring chart tab, or the buttons in the Power and Avionics tabs):
-* A port-by-port diagram and connection table for the selected parts: battery → Kore or PM07 → ESCs → motors, MAIN 1–n motor order, Here4 and CubeID on CAN, SiK on TELEM1, SBUS receiver, UBEC.
+* A port-by-port diagram and connection table for the selected parts: battery → PM02, PM07 or Kore → ESCs → motors, MAIN 1–n motor order, Here4 and CubeID on CAN, SiK on TELEM1, SBUS receiver, UBEC.
 * Connectors and wire gauges sized to the build's currents, plus wiring checks (ESC lead length, polarity, nav-light row, non-standard spin pattern).
 * The matching ArduPilot parameters, which are also added to the `.param` export.
-* Every row carries a confidence label and a source: Kore manual, ArduPilot docs and source (`hwdef` serial order, `AP_MotorsMatrix` motor order), KDE, Holybro and PX4 pages. The [Kore manual](https://docs.cubepilot.org/carrier-boards/kore-carrier-board) identifies PPM as RC input and SBUS as output. The [Here4 manual](https://docs.cubepilot.org/here-4/here-4-manual) confirms there is no built-in safety switch.
+* Every row carries a confidence label and a source: Kore manual, ArduPilot docs and source (`hwdef` serial order, `AP_MotorsMatrix` motor order), KDE, Holybro and PX4 pages. The [Kore manual](https://docs.cubepilot.org/carrier-boards/kore-carrier-board) identifies PPM as RC input and SBUS as output. Kore's battery sensor settings come from the [SpektreWorks v1.3.1 manual](https://docs.spektreworks.com/carrier_board_v1_3_1/). The [Here4 manual](https://docs.cubepilot.org/here-4/here-4-manual) confirms there is no built-in safety switch.
 
 ### Working with the designer
 
@@ -161,7 +161,7 @@ To regenerate the KDE data from KDE Direct's published sweeps: `python3 tools/kd
 
 ```
 index.html      the course: course/app.js (pages), course/lessons/ (one file per chapter), course/model.js (choices and checks),
-                course/data.js (what the lessons can teach), js/data/starter.js (starter drone), course/wires.js (which plug goes where), course/flight.js (practice flights)
+                course/data.js (what the lessons can teach), js/data/starter.js (starter drone), course/wires.js (which plug goes where), course/boards.js (board and socket positions in mm), course/connectors.js (draws them), course/flight.js (practice flights)
 workbench.html  the workbench: js/main.js, and the engine below, which both pages share
 js/data/        components.js (spec database), kde_tables.json (48 KDE sweeps)
 js/physics/     propulsion, battery, massprops, vehicle, analysis, acai, checks, math
