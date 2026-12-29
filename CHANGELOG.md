@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.1 (2026-12-29)
+Follow-up fixes to 5.1.0.
+* **Wrong socket feedback** now points to the exact socket or pad you tapped. On boards with several alike, the red line went to the first one and all of them turned red.
+* **Pixhawk 6C accessory power:** the wiring sheet no longer mentions a servo rail or a 7 V limit. The regulator plugs into a PWM board on FMU PWM OUT, which accepts up to 36 V.
+* The signals lesson now says that wire colours differ between makers.
+
 ## 5.1.0 (2026-12-29)
 The wiring lessons now show the real plugs and boards.
 * **Drawn boards.** The two wiring lessons in chapter 5 show the flight controller, the power board and every socket where they really sit, to scale, for all three power board choices. The text boxes are gone.

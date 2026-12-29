@@ -58,6 +58,8 @@ ok(wiring(evaluate(withPart(withFrame('zd550', 'learn'), 'board', 'kore')).a).si
 // the drawings follow the makers' documents
 const portAt = (b, id) => BOARD[b].ports.find((q) => q.id === id), { a: onPm02 } = evaluate(withFrame('x500', 'learn')), pm02 = wiring(onPm02);
 ok(portAt('cube', 'can2').x < portAt('cube', 'can1').x, 'on the ADS-B carrier CAN2 sits left of CAN1');
+const ubec = (f, pdb) => { const b = withPart(withFrame(f, 'learn'), 'board', pdb); return wiringPlan(evaluate({ ...b, avionics: { ...b.avionics, ubec: 1 } }).a).links.find((l) => l.id === 'ubecout').detail; };
+ok(/PWM board/.test(ubec('x500', 'pm02')) && !/servo rail/.test(ubec('x500', 'pm02')) && /7 V/.test(ubec('zd550', 'pm07')), 'regulator advice matches the board it plugs into');
 ok(portAt('pix', 'main').plug === 'gh10' && pm02.signal.cables.find((c) => c.id === 'esc').to === 'pwm' && pm02.signal.cables.find((c) => c.id === 'pwmc').to === 'main', 'on the Pixhawk 6C the motor signals go through the PWM board');
 ok(pm02.power.cables.find((c) => c.id === 'battery').to === 'batt' && pm02.power.cables.find((c) => c.id === 'pmout').to === 'pdbin', 'the PM02 feeds the distribution board');
 for (const [pdb, s] of Object.entries(SCENES)) for (const side of ['power', 'signal']) ok(s[side].wide.at.every(([b]) => s[side].tall.at.some(([t]) => t === b)), `${pdb}: the phone shows the same ${side} boards`);
