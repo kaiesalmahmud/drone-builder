@@ -16,11 +16,13 @@ Seven chapters follow the order you would work in. Every lesson asks you to do s
 | 2. Meet the parts | Take a drone apart and follow the power and the signals through it |
 | 3. Choose your parts | Design your own drone: job, frame, propeller, motor, battery, speed controllers, electronics |
 | 4. Put it together | Learn the safety tools, assemble in the right order, and spot bad work |
-| 5. Connect it | Match every power and signal cable to its socket, and number the motors |
+| 5. Connect it | Plug every power and signal cable into the drawn boards, and number the motors |
 | 6. Test it | First power-up, sensor calibration, radio and failsafe, and a motor test with two hidden faults |
 | 7. Fly it | Go or no go, propellers on, then hover and fly your own design in the simulator |
 
-![A wiring exercise with one cable connected and one wrong choice explained.](assets/course-wiring.jpg)
+![The signal wiring lesson: cables with their plugs on the left, a Pixhawk 6C and its PWM board drawn to scale, two cables connected and one wrong choice explained.](assets/course-wiring.jpg)
+
+Chapter 5 draws the boards and plugs to scale for the power board in your design: Pixhawk 6C with PM02, Cube on the ADS-B carrier with PM07, or Cube on Kore. Socket positions, pin counts and labels follow the makers' documents. The outlines of the PM02 and the X500 distribution board are estimated from photos.
 
 The starter drone is the [Holybro X500 V2](https://holybro.com/products/x500-v2-kits), a 50 cm teaching kit, for about $1,025 in parts. The tool predicts about 15 minutes of hover with 20% left in the battery. Flown until empty that is about 18 minutes, which matches Holybro's own figure. Three larger frames use KDE Direct parts.
 
@@ -30,7 +32,7 @@ Lessons plot real curves as you change things and show the equation behind them 
 
 **My build plan** turns your design into a parts list with prices, a tool list, a wiring table, the motor order and a checklist from first screw to first flight. Your ticks are saved in the browser, and the page prints cleanly. Prices marked ~ are estimates.
 
-# The tools
+## The tools
 
 **Learn, Design, Analyze, Build and Fly** share one menu, one look and one drone. Change the battery in a lesson and it changes in the simulator. The lessons and the tools run the same physics, so they show the same numbers.
 
@@ -73,14 +75,20 @@ Choose **Practice bench** in the toolbar. Start with **Discover** to learn the p
 
 ## Practice wiring and setup
 
-New builds use **Kore**. This board holds the Cube flight controller and distributes battery power. Under **Design → Power**, you can also choose **ADS-B + PM07**. In that setup the Cube sits on the ADS-B carrier, and a separate **PM07** board distributes power and measures battery voltage and current.
+The starter drone uses **Pixhawk 6C + PM02**. The battery feeds the PM02 power module, which measures voltage and current, and a distribution board shares the power between the speed controllers. Motor signals go through a small PWM board, then along one ten-wire cable to **I/O PWM OUT**.
+
+The larger example drones use a Cube flight controller. Under **Design → Power**, choose how to carry it:
+
+- **Kore** holds the Cube and distributes battery power on one board.
+- **ADS-B + PM07** puts the Cube on the ADS-B carrier. A separate **PM07** board distributes power and measures battery voltage and current.
 
 ### Check weight, price and clearance
 
-The parts list counts the controller once. Prices are [SpektreWorks catalog estimates in USD](https://spektreworks.com/product-category/autopilots/).
+The parts list counts the controller once. The Cube and Kore prices are [SpektreWorks catalog estimates in USD](https://spektreworks.com/product-category/autopilots/).
 
 | Power setup | Controller | Power board |
 | --- | --- | --- |
+| Pixhawk 6C + PM02 | Pixhawk 6C · 59.3 g · estimated $340 | PM02 and distribution board · estimated 35 g · estimated $50 |
 | Kore | [Cube Orange+ module](https://www.airbot-systems.com/produit/cube-orange-imu-v8/?lang=en) · 33 g · $277.83 | [Kore without Cube](https://docs.spektreworks.com/carrier_board_v1_3_1/) · 79 g · $369.90 |
 | ADS-B + PM07 | Cube and ADS-B carrier set · estimated 75 g · $400 | PM07 · 40.3 g · estimated $44 |
 
@@ -90,20 +98,22 @@ In **Design → Avionics**, try a 300 g payload or type its weight in grams. Dra
 
 ### Connect the Kore board
 
-Open **Practice bench → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
+With Kore in your design, open **Practice bench → Wire**. Hold the board with **MAIN PWR** at the bottom and the orange Cube’s arrow pointing up. The practice view follows the [Kore v1.3.1 layout](https://docs.spektreworks.com/carrier_board_v1_3_1/) with extra space around the touch targets.
 
 1. Tap the outlined port. **Show me where** zooms in without making the connection. Tap the enlarged port or choose **Full board** to zoom out. The first connection is the battery, on the two flat **MAIN PWR** pads.
 2. Choose **Next connection**. For motor signals, tap the corner connector and choose the numbered **MAIN** row in the enlarged side view. A wrong row gives a hint so you can retry.
 3. For connections away from the board, use **Connect** or **Confirm**. The exercise groups repeated power leads and motor phase leads.
 4. Tap a green port to see what’s connected. Each match saves immediately in this browser. Use **Undo** before advancing to retry the current connection.
 
-**Diagram** lets you practice matching connectors. If you miss one, **Show on board** highlights the location. Open **Reference** to inspect any connection, then choose **Resume wiring** to return to your step. The ADS-B carrier uses the diagram and the separate board explorer.
+**Diagram** lets you practice matching connectors. If you miss one, **Show on board** highlights the location. Open **Reference** to inspect any connection, then choose **Resume wiring** to return to your step. The ADS-B carrier uses the diagram and the separate board explorer. The Pixhawk 6C uses the diagram, and its board is drawn in chapter 5 of the course.
+
+The wiring sheet lists the battery sensor settings for Kore v1.3.1 with a Cube Orange+, from the [maker's manual](https://docs.spektreworks.com/carrier_board_v1_3_1/). An older [v1.3 board](https://docs.spektreworks.com/carrier_board_v1_3/) needs `BATT_AMP_PERVLT` 50 and `BATT_AMP_OFFSET` 0.45 instead of 69 and 0.38.
 
 These are teaching diagrams. Check the board revision, labels, output assignments and pin order against the hardware manual before using real equipment.
 
 ### Recognize the carrier boards
 
-Choose **Explore board** to see the base that holds the orange Cube flight controller. Find the board marked **yours**. Use **↑ Front** and **Rear ↓** to orient yourself, then choose **Zoom +** for a closer look or **Fit** to see the whole board.
+Choose **Explore board** to see the base that holds the orange Cube flight controller. With a Cube in your design, find the board marked **yours**. With a Pixhawk 6C, both boards are previews. Use **↑ Front** and **Rear ↓** to orient yourself, then choose **Zoom +** for a closer look or **Fit** to see the whole board.
 
 | ADS-B carrier | Kore carrier |
 | --- | --- |
