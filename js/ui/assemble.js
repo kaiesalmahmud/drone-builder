@@ -4,6 +4,7 @@ import { h } from './panels.js';
 import { buildGuide } from '../assemble.js';
 import { arduParams, download } from '../export.js';
 import { openWiringSheet } from './wiring.js';
+import { shownChecks } from '../plainChecks.js';
 
 import { designKey, readSaved, shortages, stock as have, setStock } from '../workshop.js';
 export let asmProgress = { done: {}, open: null };
@@ -20,7 +21,9 @@ const save = () => localStorage.setItem(progressKey, JSON.stringify(asmProgress)
 let cache = null;
 export function currentGuide(ctx) {
   syncProgress(ctx);
-  if (!cache || cache.a !== ctx.analysis || cache.checks !== ctx.checks) cache = { a: ctx.analysis, checks: ctx.checks, g: buildGuide(ctx.analysis, ctx.checks, ctx.printed) };
+  const checks = shownChecks(ctx);
+  // what blocks the build follows the verdict on screen; a caution that is only softened away stays as a note on its step
+  if (!cache || cache.a !== ctx.analysis || cache.checks !== checks) cache = { a: ctx.analysis, checks, g: buildGuide(ctx.analysis, checks.map((c, i) => (ctx.checks[i].level === 'warn' ? ctx.checks[i] : c)), ctx.printed) };
   return cache.g;
 }
 export function currentStep(ctx) {

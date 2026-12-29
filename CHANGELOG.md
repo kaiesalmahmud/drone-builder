@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.4 (2026-12-29)
+Follow-up fixes to 5.0.3.
+* **Fly and Build now agree with the verdict.** A design that "works" no longer loses Guided hover or its build steps because Remote ID is missing or a hexacopter cannot lose a motor. Under Advanced controls these still block, as before.
+* **Show** is back beside the verdict in the simple view. It opens the first thing to fix.
+* A design with nothing to report no longer has "Good to know" above an empty list.
+
 ## 5.0.3 (2026-12-29)
 Five fixes from a design review.
 * **One verdict for one drone.** Design and the last page of chapter 3 now give the same answer and the same list, in the same words. Advanced controls still show every check.

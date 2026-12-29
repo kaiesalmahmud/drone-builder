@@ -3,7 +3,7 @@
 import { h } from './panels.js';
 import { BUILD_ACTION, stepForCheck } from '../assemble.js';
 import { summarize } from '../physics/checks.js';
-import { issues, soften, verdict } from '../plainChecks.js';
+import { issues, shownChecks, verdict } from '../plainChecks.js';
 import { CHECK_HELP, PRINTED_HELP, GUIDE } from '../learn/content.js';
 import { AUTOFIX } from '../learn/engine.js';
 import { LESSON_FOR_CHECK, LESSON_NAMES, lessonURL } from '../links.js';
@@ -66,11 +66,11 @@ export function verdictOf(checks) {
   return { s, fails, lvl, title, sub, icon: s.fail ? '✗' : s.warn ? '!' : '✓' };
 }
 // The simple view gives the same verdict and list as the lessons. Advanced controls show every check.
-const plainList = (ctx) => issues(soften(ctx.checks, ctx.analysis));
+const plainList = (ctx) => issues(shownChecks(ctx));
 export function shownVerdict(ctx) {
   if (!ctx.state.simple) return verdictOf(ctx.checks);
-  const v = verdict(plainList(ctx));
-  return { ...v, fails: ctx.checks.filter((c) => c.level === 'fail'), icon: v.lvl === 'fail' ? '✗' : '✓' };
+  const list = plainList(ctx), v = verdict(list);
+  return { ...v, fails: list.filter((x) => x.level === 'fail').map((x) => x.check), icon: v.lvl === 'fail' ? '✗' : '✓' };
 }
 export function renderVerdict(ctx) {
   const el = $('#verdict'); if (!el) return;
@@ -78,7 +78,7 @@ export function renderVerdict(ctx) {
   el.className = `verdict ${lvl}`; el.innerHTML = '';
   const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; rb.setAttribute('aria-label', `Results: ${title}`); }
   el.append(...[h('div', { class: 'v-icon' }, icon), h('div', { class: 'v-txt' }, h('b', {}, title), h('span', {}, sub), h('span', { class: 'disc' }, 'Estimate only: verify on the bench before flying.')),
-    lvl === 'fail' && !ctx.state.simple ? h('button', { onclick: () => { ctx.ui.openCheck = fails[0].id + fails[0].title; ctx.state.checkFilter = 'issues'; renderChecks(ctx); document.querySelector('.check.open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 'Show') : null].filter(Boolean));
+    lvl === 'fail' ? h('button', { onclick: () => { ctx.ui.openCheck = fails[0].id + fails[0].title; ctx.state.checkFilter = 'issues'; renderChecks(ctx); document.querySelector('.check.open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 'Show') : null].filter(Boolean));
 }
 
 const CORE = ['endurance', 'tw', 'hover', 'auw'];

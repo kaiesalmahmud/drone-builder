@@ -7,6 +7,7 @@ import { defaultBuild, PRESETS, MOTORS, PROPS, ADAPTERS, FRAMES } from './data/c
 import { processPrinted, export3MF, geometryToMM, newPart, TEMPLATES } from './geometry/printed.js';
 import { fullAnalysis, metricsOf } from './pipeline.js';
 import { renderMetrics as rMetrics, renderChecks as rChecks, renderVerdict, shownVerdict } from './ui/right.js';
+import { blockers } from './plainChecks.js';
 import { drawShareCard } from './ui/sharecard.js';
 import { PURPOSES } from './data/purposes.js';
 import { Drawer, CHART_TABS } from './ui/drawer.js';
@@ -113,9 +114,9 @@ let lastModelBuild = 0;
 function recompute({ light = false } = {}) {
   let res;
   try { res = fullAnalysis(state.build); } catch (e) { console.error(e); toast(`Analysis error: ${e.message}`); return; }
-  const hadFails = ((ctx.userEdit ? ctx.baseline : null) || ctx.metrics)?.fails?.length > 0; // a slider drag compares with its start
-  ctx.analysis = res.a; ctx.printed = res.printed; ctx.checks = res.checks; ctx.metrics = metricsOf(res);
-  if (hadFails && !ctx.metrics.fails.length && !light && ctx.userEdit) ctx.milestone('pass');
+  const hadFails = ((ctx.userEdit ? ctx.baseline : null) || ctx.metrics)?.blocked > 0; // a slider drag compares with its start
+  ctx.analysis = res.a; ctx.printed = res.printed; ctx.checks = res.checks; ctx.metrics = metricsOf(res); ctx.metrics.blocked = blockers(ctx).length;
+  if (hadFails && !ctx.metrics.blocked && !light && ctx.userEdit) ctx.milestone('pass');
   $('#buildName').value = state.build.name || '';
   renderMetrics(); renderChecks(); renderChart(); refreshInspector(ctx); renderMissionBar(ctx);
   const now = performance.now();
@@ -183,7 +184,7 @@ const SIMPLE_HIDDEN_TABS = ['printed', 'env'];
 function setSimple(on, { initial = false } = {}) {
   const first = localStorage.getItem('ldb.simple') == null;
   simpleChart = false;
-  state.simple = on; localStorage.setItem('ldb.simple', on ? '1' : '0');
+  state.simple = on; if (ctx.metrics) ctx.metrics.blocked = blockers(ctx).length; localStorage.setItem('ldb.simple', on ? '1' : '0');
   if (on && (!initial || first)) Object.assign(state.toggles, { cg: false, thrust: false, labels: true });
   document.body.classList.toggle('simple', on);
   const mi = $('#actSimple'); if (mi) mi.textContent = on ? 'Advanced controls' : 'Simple view';
@@ -421,7 +422,7 @@ function buildHud() {
     h('div', { class: 'bt glass' }, h('label', { class: 'hud-tr' }, h('span', { class: 'hud-k' }, 'Telemetry, last 30 s'), select(trace.key, Object.entries(TRACES).map(([value, t]) => ({ value, label: t.name })), (v) => { trace.key = v; })), h('canvas', { id: 'trace', role: 'img', 'aria-label': 'Live plot of the chosen quantity' })),
     h('div', { class: 'hudmsg', id: 'hudMsg', onclick: e => {
       if (!e.target.closest('#fixFlight')) return;
-      const issue = ctx.metrics.fails[0];
+      const issue = blockers(ctx)[0];
       if (!issue) return;
       const slot = CHECK_HELP[issue.id]?.slot;
       if (GUIDE[slot]) return ctx.focusSlot(slot);
@@ -474,13 +475,13 @@ function updateHud(f, inp) {
   const ev = f.events.slice(-3).filter((e) => f.t - e.t < 4 && !/ARMED$/.test(e.e)).map((e) => `<div class="${/CRASH|FAIL|LOW/.test(e.e) ? 'bad' : 'ok'}">${e.e}</div>`).join('');
   const sat = f.armed && f.sat ? '<div class="bad">At the thrust limit</div>' : '';
   const sticks = document.body.classList.contains('touchfly');
-  $('#demoHover').hidden = !ctx.state.simple || !!drill || flight_.mode !== 'loiter' || f.crashed || alt > 0.25 || demoUntil > 0 || !!$('#predict') || !!ctx.metrics.fails.length;
+  $('#demoHover').hidden = !ctx.state.simple || !!drill || flight_.mode !== 'loiter' || f.crashed || alt > 0.25 || demoUntil > 0 || !!$('#predict') || !!blockers(ctx).length;
   const first = !$('#demoHover').hidden ? 'Start here for automatic takeoff' : demoUntil ? 'Climbing to hover · move a control to take over' : !f.armed ? (sticks ? 'Tap Arm to start the motors' : 'Press Space to start the motors')
     : flight_.mode !== 'loiter' ? ''
     : alt < 0.4 ? (sticks ? 'Push the left stick up to lift off' : 'Hold W to lift off')
     : alt < 2 && f.vel[1] > 0.2 ? (sticks ? 'Centre the stick to hover' : 'Release W to hover')
     : (sticks ? 'Right stick to steer · left down to land' : 'Arrow keys to steer · S to land');
-  const issue = ctx.metrics.fails[0];
+  const issue = blockers(ctx)[0];
   const hint = issue && !f.armed && !f.crashed && !drill
     ? '<button id="fixFlight">Guided hover unavailable · ' + escH(issue.title) + '<b>Fix in Design</b></button>'
     : !f.crashed && !drill && first && (!f.armed || ctx.state.simple) ? '<div class="flight-tip">'+first+'</div>' : '';
@@ -605,9 +606,9 @@ function setMode(m) {
   stage.setMode(m === 'fly' ? 'fly' : 'build');
   if (m === 'fly') {
     enterFly();
-    const firstHover = state.simple && !localStorage.getItem('ldb.simVisited') && !ctx.metrics.fails.length;
+    const firstHover = state.simple && !localStorage.getItem('ldb.simVisited') && !blockers(ctx).length;
     if(firstHover) localStorage.setItem('ldb.simVisited','1');
-    else if(!ctx.metrics.fails.length) maybePredict(ctx);
+    else if(!blockers(ctx).length) maybePredict(ctx);
   }
   else { closePredict(); crashRec.clear(); endDrill(); sound.silence(); wash?.clear(); stage.controls.enabled = true; if (model) stage.frameObject(model.group); }
   if (narrow()) ctx.sheet(m === 'learn' || m === 'assemble' ? 'left' : m === 'analyze' ? 'drawer' : null);

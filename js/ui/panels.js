@@ -132,7 +132,7 @@ function avionicsRows(ctx) {
     double ? warn('Two devices selected. Uncheck the extra one.') :
       h('label',{class:'chk'},h('input',{type:'radio',name:'remoteID',checked:!av.cubeid && !av.ruko,
         onchange:()=>ctx.set(B=>{B.avionics.cubeid = B.avionics.ruko = 0;})}),'No device'),
-    ctx.checks.some(c=>c.id==='rid' && c.level==='fail') && warn('This design check needs one Remote ID device.'),
+    ctx.checks.some(c=>c.id==='rid' && c.level==='fail') && warn(isSimple() ? 'Check the rules where you live before you fly without Remote ID.' : 'This design check needs one Remote ID device.'),
     heading('Additional equipment'),row('ubec'),row('sik'),row('rail')
   ];
 }
