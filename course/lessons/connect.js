@@ -9,10 +9,10 @@ import { Bench, PinRow } from '../connectors.js';
 function useBench({ cables, ports, scene, why, tone, onDone, done }) {
   const [plugged, setPlugged] = useState(done ? cables.map((c) => c.id) : []), [sel, setSel] = useState(done ? null : cables[0].id), [bad, setBad] = useState(null), [say, setSay] = useState(null);
   const cur = cables.find((c) => c.id === sel);
-  const plug = (id) => {
+  const plug = (id, n) => { // n tells sockets with the same name apart
     if (!cur) return;
     const port = ports.find((q) => q.id === id);
-    if (id !== cur.to) { setBad(id); setSay(['bad', html`<b>${port.name}.</b> ${why(cur, port)}`]); return; }
+    if (id !== cur.to) { setBad({ id, n }); setSay(['bad', html`<b>${port.name}.</b> ${why(cur, port)}`]); return; }
     const all = [...plugged, cur.id], next = cables.find((c) => !all.includes(c.id));
     setPlugged(all); setBad(null); setSay(['ok', html`<b>${port.name}.</b> ${cur.say}`, cur.pins]); setSel(next?.id || null); if (!next) onDone();
   };
@@ -67,7 +67,7 @@ export default {
   id: 'connect', title: 'Connect it', line: 'Power wires, signal wires and the order of the motors.',
   lessons: [
     { id: 'power-wires', title: 'Connect the power', Body: Power, learned: 'Battery current enters at one place and leaves through the speed controller outputs. The flight controller gets its own small supply.', real: ['Each board and its sockets are drawn to scale, but boards change between versions. Check the label on yours, and follow the maker’s diagram.', 'On yellow XT plugs, the side with the cut corners is minus.', 'Slide heat-shrink tube onto the wire before you solder. Everyone forgets once.'], src: [['Pixhawk 6C quick start', 'https://docs.px4.io/main/en/assembly/quick_start_pixhawk6c'], ['Kore board manual', 'https://docs.cubepilot.org/carrier-boards/kore-carrier-board']] },
-    { id: 'signal-wires', title: 'Connect the signals', Body: Signal, learned: 'Each part has its own socket: motors on the numbered outputs, the receiver on the radio input, and the GPS and telemetry on theirs.', real: ['Plugs with a clip only go in one way. If you have to push hard, turn it over or check the socket.', 'Keep signal wires away from the thick power wires, and leave a little slack so nothing pulls.'] },
+    { id: 'signal-wires', title: 'Connect the signals', Body: Signal, learned: 'Each part has its own socket: motors on the numbered outputs, the receiver on the radio input, and the GPS and telemetry on theirs.', real: ['Plugs with a clip only go in one way. If you have to push hard, turn it over or check the socket.', 'Keep signal wires away from the thick power wires, and leave a little slack so nothing pulls.', 'Wire colours differ between makers. Follow the pin order in the maker’s diagram, not the colours drawn here.'] },
     { id: 'motor-order', title: 'Number the motors', Body: Order, learned: 'Each motor number belongs to one corner and one direction. Neighbours spin opposite ways so their twists cancel.', real: ['Put a small numbered sticker on each arm. You will be glad during the motor test.', 'PX4 and Betaflight are other flight programs, and each numbers its motors differently. Use the diagram for the one you install.'], src: [['ArduPilot motor order', 'https://ardupilot.org/copter/docs/connect-escs-and-motors.html']] },
   ],
 };

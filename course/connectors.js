@@ -124,9 +124,9 @@ export function Bench({ cables, ports, scene, tone, plugged, sel, bad, onCable, 
     const o = el.getBoundingClientRect(), tall = o.width < 700, k = s.getScreenCTM()?.a || 5, down = tall;
     const from = (id) => { const b = el.querySelector(`[data-cable="${id}"]`).getBoundingClientRect(); return down ? [b.left + b.width / 2 - o.left, b.bottom - o.top] : [b.right - o.left, b.top + b.height / 2 - o.top]; };
     const to = (g) => { const b = g.querySelector('.ring').getBoundingClientRect(); return [b.left + b.width / 2 - o.left, b.top + b.height / 2 - o.top]; };
-    const line = (id, port, kind, max = 1) => [...s.querySelectorAll(`[data-port="${port}"]`)].slice(0, max).map((g) => { const [x, y] = from(id), [u, v] = to(g), m = down ? (v - y) / 2 : (u - x) / 2; return { kind, end: [u, v], d: down ? `M${x} ${y} C${x} ${y + m} ${u} ${v - m} ${u} ${v}` : `M${x} ${y} C${x + m} ${y} ${u - m} ${v} ${u} ${v}` }; });
+    const line = (id, port, kind, max = 1, skip = 0) => [...s.querySelectorAll(`[data-port="${port}"]`)].slice(skip, skip + max).map((g) => { const [x, y] = from(id), [u, v] = to(g), m = down ? (v - y) / 2 : (u - x) / 2; return { kind, end: [u, v], d: down ? `M${x} ${y} C${x} ${y + m} ${u} ${v - m} ${u} ${v}` : `M${x} ${y} C${x + m} ${y} ${u - m} ${v} ${u} ${v}` }; });
     const lines = cables.filter((c) => plugged.includes(c.id)).flatMap((c) => line(c.id, c.to, (c.wires === 'rb' ? 'thick' : 'thin') + (c.count > 1 ? ' many' : ''), c.count || 1));
-    if (sel && bad) lines.push(...line(sel, bad, 'bad'));
+    if (sel && bad) lines.push(...line(sel, bad.id, 'bad', 1, bad.n));
     const next = { tall, fs: Math.round(Math.max(2.4, Math.min(3.5, 11.5 / k)) * 10) / 10, lines, w: o.width, h: o.height };
     setSee((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
   };
@@ -143,8 +143,8 @@ export function Bench({ cables, ports, scene, tone, plugged, sel, bad, onCable, 
         return html`<g key=${b} transform=${o.turn ? `translate(${x + h} ${y}) rotate(90)` : `translate(${x} ${y - cut})`}>
           ${cut > 0 && html`<clipPath id=${clip}><rect x="-10" y=${cut} width="80" height="80" /></clipPath>`}
           <g clip-path=${cut ? `url(#${clip})` : undefined}><${Art} fs=${see.fs} /></g>
-          ${list.map((q, i) => { const c = taken(q.id), [hx, hy, hw, hh] = area(q), [rx, ry, rw, rh] = area(q, true), again = first.has(q.id), info = by(q.id); first.add(q.id); nth[q.id] = (nth[q.id] ?? -1) + 1; const used = c && (!q.outs ? !c.count || c.count === 1 || !!q.row || nth[q.id] < c.count : q.outs.some((n) => n <= c.count));
-            return html`<g key=${i} data-port=${q.id} class=${'sock' + (bad === q.id ? ' bad' : '') + (used ? ' in' : '')} role=${again ? undefined : 'button'} tabindex=${again ? undefined : 0} aria-hidden=${again ? 'true' : undefined} aria-disabled=${!sel} aria-label=${again ? undefined : `${info.name}, ${info.kind}${c ? ', connected' : ''}`} onClick=${() => onPort(q.id)} onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPort(q.id); } }}>
+          ${list.map((q, i) => { const c = taken(q.id), [hx, hy, hw, hh] = area(q), [rx, ry, rw, rh] = area(q, true), again = first.has(q.id), info = by(q.id); first.add(q.id); nth[q.id] = (nth[q.id] ?? -1) + 1; const n = nth[q.id], used = c && (!q.outs ? !c.count || c.count === 1 || !!q.row || nth[q.id] < c.count : q.outs.some((n) => n <= c.count));
+            return html`<g key=${i} data-port=${q.id} class=${'sock' + (bad?.id === q.id && bad.n === n ? ' bad' : '') + (used ? ' in' : '')} role=${again ? undefined : 'button'} tabindex=${again ? undefined : 0} aria-hidden=${again ? 'true' : undefined} aria-disabled=${!sel} aria-label=${again ? undefined : `${info.name}, ${info.kind}${c ? ', connected' : ''}`} onClick=${() => onPort(q.id, n)} onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPort(q.id, n); } }}>
               <${Socket} q=${q} tilt=${o.turn ? 90 : 0} /><${Label} q=${q} fs=${see.fs} />${used && html`<${Mated} q=${q} cable=${c} />`}<rect class="ring" x=${rx} y=${ry} width=${rw} height=${rh} rx="1.2" /><rect class="hit" x=${hx} y=${hy} width=${hw} height=${hh} /></g>`; })}
         </g>`; })}
     </svg>
