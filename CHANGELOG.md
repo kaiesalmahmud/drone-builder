@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.3 (2026-12-29)
+Five fixes from a design review.
+* **One verdict for one drone.** Design and the last page of chapter 3 now give the same answer and the same list, in the same words. Advanced controls still show every check.
+* **Flying lessons:** the current instruction no longer looks like a button.
+* **Results button:** its dot turns red when a design fails a check. It used to stay green.
+* **Phone simulator:** the sticks use the lessons' words, Climb and turn and Move, on a background you can read.
+* **First lesson:** the message turns green only when the hover is done.
+
 ## 5.0.2 (2026-12-22)
 Fixes from a round of feedback on 5.0.1.
 * **Looking at a part that does not fit no longer changes your drone.** The motor, speed controller and power board lessons now work like the propeller lesson: a red option explains itself, and your drone keeps the part it had.

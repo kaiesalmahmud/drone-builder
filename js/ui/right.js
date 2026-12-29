@@ -3,6 +3,7 @@
 import { h } from './panels.js';
 import { BUILD_ACTION, stepForCheck } from '../assemble.js';
 import { summarize } from '../physics/checks.js';
+import { issues, soften, verdict } from '../plainChecks.js';
 import { CHECK_HELP, PRINTED_HELP, GUIDE } from '../learn/content.js';
 import { AUTOFIX } from '../learn/engine.js';
 import { LESSON_FOR_CHECK, LESSON_NAMES, lessonURL } from '../links.js';
@@ -64,19 +65,20 @@ export function verdictOf(checks) {
   const sub = s.fail ? `${s.fail} blocking issue${s.fail > 1 ? 's' : ''}. Start with: ${fails[0].title}` : s.warn ? `${s.warn} caution${s.warn > 1 ? 's' : ''} to review` : 'All design checks pass';
   return { s, fails, lvl, title, sub, icon: s.fail ? '✗' : s.warn ? '!' : '✓' };
 }
+// The simple view gives the same verdict and list as the lessons. Advanced controls show every check.
+const plainList = (ctx) => issues(soften(ctx.checks, ctx.analysis));
+export function shownVerdict(ctx) {
+  if (!ctx.state.simple) return verdictOf(ctx.checks);
+  const v = verdict(plainList(ctx));
+  return { ...v, fails: ctx.checks.filter((c) => c.level === 'fail'), icon: v.lvl === 'fail' ? '✗' : '✓' };
+}
 export function renderVerdict(ctx) {
   const el = $('#verdict'); if (!el) return;
-  let { s, fails, lvl, title, sub, icon } = verdictOf(ctx.checks);
-  if (ctx.state.simple) {
-    // plain words; cautions are notes for later, not an alarm
-    if (s.fail) { title = 'Not ready to fly yet'; sub = `${s.fail} thing${s.fail > 1 ? 's' : ''} to fix first. Start with: ${fails[0].title}`; }
-    else if(s.warn) { lvl='warn'; icon='!'; title='Ready for simulation'; sub=s.warn===1?'Review one caution before building.':'Review '+s.warn+' cautions before building.'; }
-    else { lvl='pass'; icon='✓'; title='Simulation checks passed'; sub='No issues found in this model.'; }
-  }
+  const { fails, lvl, title, sub, icon } = shownVerdict(ctx);
   el.className = `verdict ${lvl}`; el.innerHTML = '';
-  const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; }
+  const rb = document.querySelector('#btnResults'); if (rb) { rb.dataset.lvl = lvl; rb.title = title; rb.setAttribute('aria-label', `Results: ${title}`); }
   el.append(...[h('div', { class: 'v-icon' }, icon), h('div', { class: 'v-txt' }, h('b', {}, title), h('span', {}, sub), h('span', { class: 'disc' }, 'Estimate only: verify on the bench before flying.')),
-    s.fail ? h('button', { onclick: () => { ctx.ui.openCheck = fails[0].id + fails[0].title; ctx.state.checkFilter = 'issues'; renderChecks(ctx); document.querySelector('.check.open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 'Show') : null].filter(Boolean));
+    lvl === 'fail' && !ctx.state.simple ? h('button', { onclick: () => { ctx.ui.openCheck = fails[0].id + fails[0].title; ctx.state.checkFilter = 'issues'; renderChecks(ctx); document.querySelector('.check.open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 'Show') : null].filter(Boolean));
 }
 
 const CORE = ['endurance', 'tw', 'hover', 'auw'];
@@ -146,26 +148,20 @@ export function renderChecks(ctx) {
   if (filt === 'issues' && (s.pass || s.info)) el.append(h('div', { class: 'passed-line' }, h('span', {}, `✓ ${s.pass} checks passed${s.info ? ` · ${s.info} notes` : ''}`), h('button', { class: 'ghost', onclick: () => { ctx.state.checkFilter = 'all'; renderChecks(ctx); } }, 'Show all')));
 }
 
-// simple view: only what blocks flight, explained in words; cautions fold into "notes for later"
+// simple view: the same list, titles and order as the last page of chapter 3
 function renderChecksSimple(ctx) {
-  const head = document.querySelector('.checkhead h3'); if (head) head.textContent = 'Things to fix';
+  const list = plainList(ctx), head = document.querySelector('.checkhead h3'); if (head) head.textContent = verdict(list).head;
   $('#checkSummary').innerHTML = ''; $('#checkFilter').innerHTML = '';
-  const fails = ctx.checks.filter((c) => c.level === 'fail'), warns = ctx.checks.filter((c) => c.level === 'warn');
   const el = $('#checks'); el.innerHTML = '';
-  if (!fails.length && !warns.length) el.append(h('div', { class: 'empty' }, '✓ Nothing to fix.'));
-  for (const c of fails) el.append(checkCard(ctx, c, { plain: true }));
-  if (warns.length) {
-    const open = !!ctx.ui.simpleNotes;
-    el.append(h('button', { class: 'notes-tog', 'aria-expanded': String(open), onclick: () => { ctx.ui.simpleNotes = !open; renderChecks(ctx); } }, `${open ? '▾' : '▸'} ${warns.length} note${warns.length > 1 ? 's' : ''} to read before you build`, h('span', {}, warns.some((c) => BUILD_ACTION.has(c.id)) ? 'not blockers, but at least one needs a change when you build' : 'not blockers, but worth knowing')));
-    if (open) for (const c of warns) el.append(checkCard(ctx, c, { plain: true }));
-  }
+  if (!list.length) el.append(h('div', { class: 'empty' }, '✓ Nothing to fix.'));
+  for (const x of list) el.append(checkCard(ctx, x.check, { plain: x }));
 }
-function checkCard(ctx, c, { plain = false } = {}) {
+function checkCard(ctx, c, { plain = null } = {}) {
   const key = c.id + c.title, open = ctx.ui.openCheck === key;
   const help = CHECK_HELP[c.id] || (c.cat === 'Printed parts' ? PRINTED_HELP : null);
   const card = h('div', { class: `check ${c.level} ${open ? 'open' : ''}`, onclick: (e) => { if (e.target.closest('button,a')) return; ctx.ui.openCheck = open ? null : key; renderChecks(ctx); } },
-    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, c.title), BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info' ? h('span', { class: 'bt', title: 'Needs a change when you build it' }, 'when building') : null, plain ? null : h('span', { class: 'v' }, c.value)),
-    h('div', { class: 'd' }, plain && help ? help.why : c.detail));
+    h('div', { class: 't' }, h('span', { class: `dot ${c.level}` }), h('b', {}, plain ? plain.title : c.title), BUILD_ACTION.has(c.id) && c.level !== 'pass' && c.level !== 'info' ? h('span', { class: 'bt', title: 'Needs a change when you build it' }, 'when building') : null, plain ? null : h('span', { class: 'v' }, c.value)),
+    h('div', { class: 'd' }, plain ? plain.why : c.detail));
   if (open) {
     const ex = h('div', { class: 'ck-more' });
     if (help) {

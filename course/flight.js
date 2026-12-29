@@ -51,8 +51,8 @@ export function useFlight({ build, steps, onDone, mode = 'loiter', env, targets,
     over, ui, step: steps[ui.step], again,
     view: html`<div class="fly" tabindex="-1" ref=${stage}>
       <${Drone3D} build=${build} field=${true} tick=${tick} alt="Practice flight over a grass field" />
-      <div class="fly-top"><div class="fly-hud"><span>Height <b>${ui.h.toFixed(1)} m</b></span><span>Battery <b>${ui.pct}%</b></span>${ui.far != null && html`<span>${ui.home ? 'To the pad' : 'Next marker'} <b>${ui.far.toFixed(0)} m <i class="fly-dir" style=${{ transform: `rotate(${ui.dir}rad)` }}>↑</i></b></span>`}</div>
-      ${!over && !ui.crashed && html`<p class="fly-now">${steps[ui.step].text}</p>`}</div>
+      <div class="fly-top"><div class="fly-hud"><span>Height <b>${ui.h.toFixed(1)} m</b></span><span>Battery <b>${ui.pct}%</b></span>${ui.far != null && html`<span>${ui.home ? 'To the pad' : 'Next marker'} <b>${ui.far.toFixed(0)} m <i class="fly-dir" style=${{ transform: `rotate(${ui.dir}rad)` }}>↑</i></b></span>`}
+      ${!over && !ui.crashed && html`<p class="fly-now">Now: <b>${steps[ui.step].text}</b></p>`}</div></div>
       ${ui.crashed && html`<div class="fly-crash"><b>That was a crash.</b><p>${crashText || 'It touched the ground too fast or too far from level. Only pixels were harmed.'}</p><${Btn} kind="go" onClick=${again}>Try again</${Btn}></div>`}
       <div class="fly-ctl"><${Stick} label="Climb and turn" axes=${['Climb', 'Turn']} onMove=${(x, y) => put({ yaw: x, thr: 0.5 + y / 2 })} />
         <${Btn} kind=${'arm' + (ui.armed ? '' : ' go')} onClick=${arm} disabled=${ui.crashed || (ui.armed && !ui.landed)}>${ui.armed ? 'Stop motors' : 'Start motors'}</${Btn}>

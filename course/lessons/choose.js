@@ -7,7 +7,7 @@ import { Plot } from '../plot.js';
 import { BOARDS, partLabel } from '../data.js';
 import { FIX_FOR_CHECK } from '../../js/links.js';
 import { voltageLimits } from '../../js/physics/checks.js';
-import { JOBS, options, withFrame, withJob, withPart, evaluate, issues, maxPropIn, hasRemoteId, batterySweep, partsList, CAPACITIES } from '../model.js';
+import { JOBS, options, withFrame, withJob, withPart, evaluate, issues, verdict, maxPropIn, hasRemoteId, batterySweep, partsList, CAPACITIES } from '../model.js';
 import { FRAMES } from '../../js/data/components.js';
 
 const save = (build) => store.set({ build });
@@ -150,15 +150,15 @@ function Electronics() {
 
 function Review() {
   const { finish, done } = useLesson(), { build, job } = useStore(), { a, m, checks } = useDesign(), list = issues(checks), fails = list.filter((x) => x.level === 'fail'), rows = partsList(a);
-  const J = JOBS[job], ok = !fails.length;
+  const J = JOBS[job], ok = !fails.length, V = verdict(list);
   return html`<${Split} stage=${html`<${Drone3D} build=${build} spin=${0.35} turntable=${true} alt="Your finished design" /><div class="stage-foot"><${Strip} m=${m} /></div>`}>
-    <${Say} tone=${ok ? 'ok' : 'bad'}>${ok ? 'This design works. Here is what it can do.' : `This drone is not ready. ${fails.length === 1 ? 'One thing needs' : fails.length + ' things need'} to change.`}</${Say}>
+    <${Say} tone=${ok ? 'ok' : 'bad'}>${V.title}. ${V.sub}</${Say}>
     <ul class="facts">
       <li><b>${m.lift.toFixed(1)} times its weight in lift.</b> ${m.lift >= 2 ? 'Plenty for wind and mistakes.' : m.lift >= 1.6 ? 'Enough on a calm day.' : 'Too little to be safe.'}</li>
       <li><b>${Math.round(m.hover * 100)}% throttle to hover.</b> ${m.hover < 0.65 ? 'That leaves room to climb and correct.' : 'That leaves little room to climb and correct.'}</li>
       <li><b>${fmt.min(m.minutes)} minutes of hover,</b> landing with ${Math.round((1 - (build.usableFrac ?? 0.8)) * 100)}% of the battery left. ${J.name} needs about ${J.minutes}.</li>
     </ul>
-    ${list.length > 0 && html`<h2>${ok ? 'Good to know' : 'Fix these'}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}.</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX_FOR_CHECK[x.id] && html`<a href=${FIX_FOR_CHECK[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
+    ${list.length > 0 && html`<h2>${V.head}</h2><ul class="issues">${list.map((x) => html`<li class=${x.level}><b>${x.title}.</b> <span>${x.why}</span> ${x.value && html`<small>${x.value}</small>`} ${FIX_FOR_CHECK[x.id] && html`<a href=${FIX_FOR_CHECK[x.id]}>${x.level === 'fail' ? 'Change it' : 'Look again'}</a>`}</li>`)}</ul>`}
     <details class="real"><summary>Parts list, about ${fmt.usd(m.cost)}</summary><${Parts} rows=${rows} /></details>
     ${!done && ok && html`<${Btn} kind="go" onClick=${finish}>This is my drone</${Btn}>`}
   </${Split}>`;

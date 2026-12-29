@@ -10,14 +10,14 @@ export class TouchSticks {
     this.el = h('div', { id: 'touchSticks', class: 'hidden' },
       h('div', { class: 'ts-btns' },
         ...[['Space', 'Arm'], ['KeyR', 'Reset'], ['KeyC', 'Camera']].map(([code, label]) => h('button', { onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); this.active = true; onAction(code); } }, label))));
-    this.L = this._stick('L', 'Throttle · yaw'); this.R = this._stick('R', 'Pitch · roll');
+    this.L = this._stick('L', 'Climb and turn'); this.R = this._stick('R', 'Move');
     this.el.append(this.L.zone, this.R.zone);
     host.append(this.el);
   }
   show(on) { this.el.classList.toggle('hidden', !on); document.body.classList.toggle('touchfly', !!on); if (on) this.reset(); }
   reset() { const stab = this.getMode() === 'stabilize'; this.state = { thr: stab ? 0 : 0.5, yaw: 0, pitch: 0, roll: 0 }; this._draw(this.L, 0, stab ? -1 : 0); this._draw(this.R, 0, 0); }
   _stick(side, label) {
-    const knob = h('i'), zone = h('div', { class: `ts-zone ts-${side}` }, h('div', { class: 'ts-ring' }, knob), h('span', {}, label));
+    const knob = h('i'), zone = h('div', { class: `ts-zone ts-${side}` }, h('div', { class: 'ts-ring' }, knob), h('span', {}, h('b', {}, label)));
     const s = { zone, knob, id: null, side };
     const move = (e) => {
       const r = zone.querySelector('.ts-ring').getBoundingClientRect();

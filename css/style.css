@@ -25,7 +25,7 @@ input[type=range] { accent-color: var(--accent); }
 #buildName { width: 300px; min-width: 90px; flex: 0 1 300px; border-color: transparent; background: none; font-weight: 600; font-size: 15px; text-overflow: ellipsis; } #buildName:hover, #buildName:focus { border-color: var(--line2); background: var(--paper); }
 #toolbar .gap { flex: 1; } #preset { max-width: 210px; color: var(--ink2); }
 #toolbar svg { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#btnParts, #btnResults { display: none; } #btnResults i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--ok); }
+#btnParts, #btnResults { display: none; } #btnResults i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--ok); } #btnResults[data-lvl=warn] i { background: var(--warn-mark); } #btnResults[data-lvl=fail] i { background: var(--bad); }
 body.fly #toolbar :is(#preset, #btnGuided, #btnUndo, #btnRedo, #btnResults) { display: none !important; }
 @media (max-width: 1279px) { #preset { display: none; } #btnResults { display: block; } }
 @media (max-width: 919px) { #btnParts { display: block; } #toolbar { gap: 6px; padding: 0 8px; } #toolbar .tb-w { display: none; } }
@@ -543,7 +543,7 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .ts-ring { position: relative; width: 150px; height: 150px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink2); }
 .ts-ring::before, .ts-ring::after { content: ''; position: absolute; background: var(--sky2); } .ts-ring::before { left: 50%; top: 10%; bottom: 10%; width: 1px; } .ts-ring::after { top: 50%; left: 10%; right: 10%; height: 1px; }
 .ts-ring i { position: absolute; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle at 35% 30%, var(--signal), var(--signal)); box-shadow: var(--shadow); left: 50%; top: 50%; }
-.ts-zone span { display: block; margin-top: 6px; font: 600 12.5px var(--mono); color: var(--ink); text-shadow: none; }
+.ts-zone span { display: block; margin-top: 6px; font: 600 14px/1.3 var(--mono); color: #fff; } .ts-zone span b { padding: 2px 10px; border-radius: 6px; background: rgba(20, 33, 46, .78); font-weight: 600; white-space: nowrap; }
 .ts-btns { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
 .ts-btns button { min-width: 74px; padding: 10px 12px; border-radius: 6px; background: var(--paper); border: 1px solid var(--ink2); font-weight: 700; }
 body.touchfly #flightHud .bl { display: none; }
@@ -704,8 +704,6 @@ body.simple.drawer-min:not(.learn) #drawer { display: none; }
 body.simple.drawer-min:not(.learn) #app { grid-template-rows: 1fr 0; }
 body.simple.drawer-min:not(.learn) #viewport { grid-row: 1 / span 2; }
 
-.notes-tog { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; background: none; border: 1px dashed var(--line2); border-radius: 6px; padding: 8px 10px; color: var(--text); font-size: 14px; margin-top: 8px; }
-.notes-tog span { color: var(--muted); font-size: 12.5px; }
 .ck-tech { font-size: 12.5px; color: var(--muted); margin: 6px 0; line-height: 1.45; }
 body.simple .metric .s, body.simple .metric .k { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 .sec-role { margin: -2px 0 10px; font-size: 14px; line-height: 1.45; color: var(--text); }
@@ -984,7 +982,7 @@ body.simple .chk {min-height:44px}
 #viewTools > .tog.on { color: var(--signal); background: var(--signal-bg); font-weight: 600; }
 .metric::before { width: 0; } .metric { border-radius: 4px; }
 .metric.warn .v { color: var(--warn); } .metric.fail .v { color: var(--bad); }
-.metrics-more, .notes-tog { border-style: solid !important; border-color: var(--line) !important; }
+.metrics-more { border-style: solid !important; border-color: var(--line) !important; }
 .as-si { width: 24px; height: 24px; border: 1px solid var(--line2); border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--ink2); flex: none; } .as-stage.done .as-si { border-color: var(--ok); }
 .hud-k { font-size: 13px; color: var(--ink2); font-weight: 600; }
 .hudbig { font-size: 28px; line-height: 1.1; } .hud-st { display: block; margin: 3px 0 7px; font-size: 13px; font-weight: 600; color: var(--ink2); } .hud-st.ok { color: var(--ok); } .hud-st.bad { color: var(--bad); }
