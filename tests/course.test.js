@@ -134,5 +134,13 @@ ok(Object.values(FIX_FOR_CHECK).every((to) => to === 'workbench.html#design/avio
   const volt = evaluate(b).checks.find((c) => c.id === 'volt');
   ok(FRAMES.x500.maxCells === 4 && volt.level === 'fail' && /Frame/.test(volt.detail) && !/Motor|ESC/.test(volt.detail), 'a battery over the frame’s own limit fails the voltage check');
 }
+{ // Design and the last page of chapter 3 give one verdict and one list for the same drone
+  const { fullAnalysis } = await import('../js/pipeline.js'), { issues, soften, verdict } = await import('../js/plainChecks.js');
+  const heavy = SETS.x500(), hexa = SETS.tarotx6(), noId = SETS.x500(); heavy.battery.cells = 12; noId.avionics.ruko = 0;
+  for (const [name, b, lvl] of [['starter', SETS.x500(), 'pass'], ['wrong battery', heavy, 'fail'], ['hexacopter', hexa, null], ['no Remote ID', noId, 'pass']]) {
+    const lesson = issues(evaluate(b).checks), r = fullAnalysis(b), design = issues(soften(r.checks, r.a)), key = (l) => l.map((x) => x.id + x.level).join();
+    ok(key(lesson) === key(design) && (!lvl || verdict(design).lvl === lvl), `one verdict in the lessons and in Design: ${name}`);
+  }
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -6,7 +6,7 @@ import { getTables, findTable, validateAgainstTable } from './physics/propulsion
 import { defaultBuild, PRESETS, MOTORS, PROPS, ADAPTERS, FRAMES } from './data/components.js';
 import { processPrinted, export3MF, geometryToMM, newPart, TEMPLATES } from './geometry/printed.js';
 import { fullAnalysis, metricsOf } from './pipeline.js';
-import { renderMetrics as rMetrics, renderChecks as rChecks, renderVerdict, verdictOf } from './ui/right.js';
+import { renderMetrics as rMetrics, renderChecks as rChecks, renderVerdict, shownVerdict } from './ui/right.js';
 import { drawShareCard } from './ui/sharecard.js';
 import { PURPOSES } from './data/purposes.js';
 import { Drawer, CHART_TABS } from './ui/drawer.js';
@@ -666,7 +666,7 @@ function wireTopbar() {
   };
   $('#actCard').onclick = async () => {
     if (state.mode === 'fly') setMode('build');
-    const m = ctx.metrics, v = verdictOf(ctx.checks), p = PURPOSES[state.build.mission?.purpose || 'general'];
+    const m = ctx.metrics, v = shownVerdict(ctx), p = PURPOSES[state.build.mission?.purpose || 'general'];
     const info = { name: state.build.name, purpose: `${p?.label || 'General purpose'} · ${ctx.analysis.r.frame.name}`, verdict: v, site: location.protocol.startsWith('http') && !/^(127\.|localhost)/.test(location.hostname) ? location.host : '',
       tiles: [['Flight time', m.endurance.toFixed(1), 'min'], ['Thrust / weight', m.tw.toFixed(2), ''], ['All-up weight', m.auw.toFixed(2), 'kg'], ['Motor-out', `${m.survivable}/${m.n}`, 'survivable']] };
     const blob = await drawShareCard(cardShot(), info), fname = `${(state.build.name || 'drone').replace(/[^\w-]+/g, '_')}-card.png`;

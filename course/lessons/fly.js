@@ -36,7 +36,7 @@ function Lift() {
     <label class="slider"><span>Throttle</span><input type="range" min="0" max="100" value=${thr} onInput=${(e) => setThr(+e.target.value)} /><output>${thr}%</output></label>
     <div class="row"><${Btn} onClick=${() => setThr(Math.max(0, thr - 1))} aria-label="Lower the throttle by one percent">− 1%</${Btn}><${Btn} onClick=${() => setThr(Math.min(100, thr + 1))} aria-label="Raise the throttle by one percent">+ 1%</${Btn}></div>
     <${Plot} alt=${`Lift against throttle. At ${thr}% the lift is ${T.current.toFixed(1)} kilograms and the drone weighs ${m.kg.toFixed(1)}.`} height=${200} series=${[{ points: liftCurve() }]} xLabel="Throttle (%)" yLabel="Lift (kg)" xMin=${0} xMax=${100} markers=${[{ y: m.kg, label: 'weight ' + m.kg.toFixed(1) + ' kg', color: '#14212e' }]} point=${thr ? { x: thr } : null} />
-    <${Say} tone=${hovering ? 'ok' : ''}>${!thr ? 'The motors are off.' : hovering ? (sim.current.y > 0.12 || held ? 'Hovering. Lift and weight are equal.' : 'Lift matches weight, but it is still on the ground. Climb a little first.') : ratio < 1 ? (sim.current.y > 0.02 ? 'Less lift than weight. It sinks.' : 'Not enough lift to leave the ground.') : 'More lift than weight. It climbs.'}</${Say}>
+    <${Say} tone=${hovering && held >= 2 ? 'ok' : ''}>${!thr ? 'The motors are off.' : hovering ? (sim.current.y > 0.12 || held ? (held >= 2 ? 'Hovering. Lift and weight are equal.' : 'Hovering. Hold it there.') : 'Lift matches weight, but it is still on the ground. Climb a little first.') : ratio < 1 ? (sim.current.y > 0.02 ? 'Less lift than weight. It sinks.' : 'Not enough lift to leave the ground.') : 'More lift than weight. It climbs.'}</${Say}>
   </${Split}>`;
 }
 

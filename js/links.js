@@ -58,7 +58,7 @@ export const FIX_FOR_CHECK = {
     mtow: 'battery-choice', tw: 'battery-choice', hover: 'battery-choice', clear: 'prop-choice', hubclear: 'prop-choice', eff: 'prop-choice', mach: 'prop-choice', rid: 'electronics',
   }).map(([check, lesson]) => [check, '#/' + lesson])),
   // no lesson moves the payload or removes the flight controller, only the Design page does
-  payloadfit: 'workbench.html#design/avionics', cg: 'workbench.html#design/avionics', controller: 'workbench.html#design/avionics',
+  payloadfit: 'workbench.html#design/avionics', acai: '#/battery-choice', motorout: '#/job', cg: 'workbench.html#design/avionics', controller: 'workbench.html#design/avionics',
 };
 // chart → lesson
 export const LESSON_FOR_CHART = { anatomy: 'paths', wiring: 'signal-wires', thrust: 'lift', props: 'motor-choice', momentum: 'prop-choice', capacity: 'battery-choice', discharge: 'battery-choice', mass: 'balance', motorout: 'steer' };

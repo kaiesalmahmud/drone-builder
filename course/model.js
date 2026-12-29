@@ -5,7 +5,7 @@ import { runChecks, loadedMax } from '../js/physics/checks.js';
 import { tablesFor } from '../js/physics/propulsion.js';
 import { incompat } from '../js/compat.js';
 import { autoAdapter } from '../js/ui/panels.js';
-import { CHECK_HELP } from '../js/learn/content.js';
+import { PLAIN, issues, soften, verdict } from '../js/plainChecks.js';
 import { SETS, COURSE_FRAMES, BOARDS, partLabel } from './data.js';
 
 export const JOBS = {
@@ -22,14 +22,8 @@ export const evaluate = (build) => {
     kg: a.mp.mass, lift: a.max.tw, liftKg: a.max.thrustN / 9.80665, hover: a.hover.throttleMax, minutes: a.endurance.time_s / 60,
     motorA: op.current, totalA: op.current * a.rotors.length, hoverA: a.hover.current, cost: cost(a),
   };
-  return { a, m, checks: runChecks(a).map((c) => (SOFT(c, m, a.r) ? { ...c, level: 'pass' } : LEGAL(c) ? { ...c, level: 'warn' } : c)) };
+  return { a, m, checks: soften(runChecks(a), a) };
 };
-
-// The workbench also flags a motor that runs close to its rating. For a beginner, inside the rating is a pass.
-const SOFT = (c, m, r) => c.id === 'motorI' && c.level === 'warn' && m.motorA <= r.motor.iCont;
-
-// Whether Remote ID is needed depends on the country, so the lessons advise it and do not block the design.
-const LEGAL = (c) => c.id === 'rid' && c.level === 'fail';
 
 // List prices, plus an estimate for the battery (about $0.80 per watt-hour).
 export function partsList(a) {
@@ -126,22 +120,7 @@ function reasonAgainst(kind, p, b, { m, checks, a }) {
   return '';
 }
 
-// Problems worth showing a beginner, in plain words.
-export const PLAIN = {
-  tw: 'Not enough spare lift', hover: 'The motors work too hard just to hover', mtow: 'Heavier than the frame allows', clear: 'The propellers are too close together',
-  hubclear: 'The propellers reach the centre plate', volt: 'The battery voltage does not suit every part', motorI: 'The motors can draw more than their rating',
-  escI: 'The speed controllers have little headroom', pdb: 'Full throttle is more than the power board’s steady rating', crate: 'The battery cannot supply enough current',
-  xt60: 'The battery plug is too small', payloadfit: 'The payload does not fit under the frame', pair: 'This motor and propeller pair is untested', propsize: 'The propeller is too big for the motor',
-  adapter: 'The propeller adapter does not match', cg: 'The weight is off-centre', rid: 'Remote ID is missing', eff: 'The motors are not very efficient', mach: 'The propeller tips move very fast', controller: 'The flight controller is missing',
-};
-const SIMPLE = {
-  tw: 'Spare lift is what lets the drone climb, brake and fight a gust.', hover: 'If hovering takes most of the power, little is left to correct a wobble.',
-  mtow: 'Above the maker’s limit the arms bend, and hard landings break things.',
-};
-const MILD = { pdb: 'Fine for short bursts. Avoid long climbs at full power.' };
-const ORDER = { fail: 0, warn: 1 };
-export const issues = (checks) => checks.filter((c) => c.level in ORDER && PLAIN[c.id]).sort((x, y) => ORDER[x.level] - ORDER[y.level])
-  .map((c) => ({ id: c.id, level: c.level, title: PLAIN[c.id], why: (c.level === 'warn' && MILD[c.id]) || SIMPLE[c.id] || CHECK_HELP[c.id]?.why || c.detail, value: c.value }));
+export { PLAIN, issues, verdict };
 
 // Flight time and lift for a range of battery sizes on the current drone.
 export const CAPACITIES = [2200, 3300, 4000, 5000, 6000, 8000, 10000, 12000, 16000, 22000];
