@@ -135,12 +135,20 @@ ok(Object.values(FIX_FOR_CHECK).every((to) => to === 'workbench.html#design/avio
   ok(FRAMES.x500.maxCells === 4 && volt.level === 'fail' && /Frame/.test(volt.detail) && !/Motor|ESC/.test(volt.detail), 'a battery over the frame’s own limit fails the voltage check');
 }
 { // Design and the last page of chapter 3 give one verdict and one list for the same drone
-  const { fullAnalysis } = await import('../js/pipeline.js'), { issues, soften, verdict } = await import('../js/plainChecks.js');
-  const heavy = SETS.x500(), hexa = SETS.tarotx6(), noId = SETS.x500(); heavy.battery.cells = 12; noId.avionics.ruko = 0;
-  for (const [name, b, lvl] of [['starter', SETS.x500(), 'pass'], ['wrong battery', heavy, 'fail'], ['hexacopter', hexa, null], ['no Remote ID', noId, 'pass']]) {
+  const { fullAnalysis } = await import('../js/pipeline.js'), { issues, soften, verdict, blockers } = await import('../js/plainChecks.js');
+  const heavy = SETS.x500(), hexa = SETS.tarotx6(), noId = SETS.x500(), noSpare = withPart(SETS.tarotx6(), 'motor', 'KDE5215XF-330'); heavy.battery.cells = 12; noId.avionics.ruko = 0;
+  for (const [name, b, lvl] of [['starter', SETS.x500(), 'pass'], ['wrong battery', heavy, 'fail'], ['hexacopter', hexa, 'pass'], ['hexacopter that cannot lose a motor', noSpare, 'pass'], ['no Remote ID', noId, 'pass']]) {
     const lesson = issues(evaluate(b).checks), r = fullAnalysis(b), design = issues(soften(r.checks, r.a)), key = (l) => l.map((x) => x.id + x.level).join();
-    ok(key(lesson) === key(design) && (!lvl || verdict(design).lvl === lvl), `one verdict in the lessons and in Design: ${name}`);
+    ok(key(lesson) === key(design) && verdict(design).lvl === lvl, `one verdict in the lessons and in Design: ${name}`);
   }
+  // Fly and Build ask the same question as the verdict: does anything block this drone?
+  for (const [name, b, id] of [['no Remote ID', noId, 'rid'], ['a hexacopter that cannot lose a motor', noSpare, 'motorout']]) {
+    const r = fullAnalysis(b), ctx = (simple) => ({ state: { simple }, checks: r.checks, analysis: r.a });
+    ok(!blockers(ctx(true)).length && blockers(ctx(false)).some((c) => c.id === id), `${name} blocks nothing in the simple view and still blocks under Advanced controls`);
+  }
+  const wrong = fullAnalysis(heavy), first = blockers({ state: { simple: true }, checks: wrong.checks, analysis: wrong.a })[0];
+  ok(first?.title === PLAIN[first.id], 'a real blocker is named in the words of the verdict list');
+  ok(verdict([]).head === 'Design checks', 'a design with nothing to report has a neutral heading');
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
