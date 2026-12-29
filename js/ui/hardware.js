@@ -28,7 +28,8 @@ const round=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#080f18" stroke="#bc
 // x,y = socket center. Width is the button hit area. Hardware is drawn
 // separately so hiding practice labels never hides the sockets.
 const standard={
-  CAN1:[112,39,62,4],CAN2:[180,39,62,4],TELEM2:[248,39,66,6],
+  // the ADS-B carrier has CAN 2 on the left; CubePilot corrected the labels of the older carrier
+  CAN2:[112,39,62,4],CAN1:[180,39,62,4],TELEM2:[248,39,66,6],
   TELEM1:[180,89,66,6],GPS1:[248,139,66,8],
   SBUS:[92,326,46],POWER1:[156,326,78,6],POWER2:[239,326,78,6],
   RCIN:[78,394,46],MAIN:[161,394,116],AUX:[264,394,82]

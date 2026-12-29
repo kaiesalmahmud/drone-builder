@@ -238,7 +238,7 @@ export function buildGuide(a, checks = [], printed = null) {
       ...once(linkRows((l) => l.id === 'pm07fmu')),
     ], why: 'The flight controller measures every tilt and shake. It needs to sit at the centre, facing forward, and be isolated from motor vibration.' }),
     step({ id: 'fc-signal', title: 'Plug in the motor signal leads in the right order', slots: ['esc', 'cube'], table: 'motors', do: [
-      `Motor numbers describe positions. MAIN numbers identify output pins${pix ? ' (printed I/O PWM OUT on the Pixhawk 6C)' : ''}. In this plan, <b>MAIN 1 drives motor 1</b>, and so on. Find each motor's place in the table below, and plug its ESC into that MAIN number.`,
+      `Motor numbers describe positions. MAIN numbers identify output pins${pix ? ' (numbered 1 to 8 on the PWM board, whose ten-wire cable goes to I/O PWM OUT on the Pixhawk 6C)' : ''}. In this plan, <b>MAIN 1 drives motor 1</b>, and so on. Find each motor's place in the table below, and plug its ESC into that MAIN number.`,
       'The motor numbers come from ArduPilot\'s layout for this frame, not from which arm is nearest.',
     ], src: [SRC.motors], why: 'If two leads are swapped, the flight controller speeds up the wrong motor and the drone flips on take-off.' }),
     av.here4 ? step({ id: 'fc-gps', title: 'Mount the GPS and compass', slots: ['here4', 'gpsmast'], do: [
