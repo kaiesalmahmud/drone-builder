@@ -40,8 +40,11 @@ another plugin keeps its own task list or offers to merge, this file wins.
 - Lessons and workbench are one product, and the interface never presents them as
   two. `js/plainChecks.js` holds the one verdict for beginners, so use it wherever
   the lessons or the simple view warn or block.
-- Colours have fixed meanings, listed at the top of `css/theme.css`. Use no emoji,
-  decorative gradients or glows, and never put two scales on one chart.
+- Colours have fixed meanings, listed at the top of `css/theme.css`. Never put two
+  scales on one chart. Use no emoji, and no gradients or glows that are only
+  decoration. A glow that says something, such as an overloaded motor, is fine.
+- Some older code breaks these design rules. Follow them in what you add or
+  change, and leave the rest for its own task.
 - Check each point of a review against the code before fixing it, and report the
   ones that turn out wrong.
 - A change that users notice gets an entry in `CHANGELOG.md` and a new version in
