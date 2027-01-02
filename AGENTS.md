@@ -37,6 +37,13 @@ another plugin keeps its own task list or offers to merge, this file wins.
   `node tools/site.mjs`.
 - Base every part specification, socket, pin and setting on the maker's document
   and name the source. Mark an estimate as one.
+- Lessons and workbench are one product, and the interface never presents them as
+  two. `js/plainChecks.js` holds the one verdict for beginners, so use it wherever
+  the lessons or the simple view warn or block.
+- Colours have fixed meanings, listed at the top of `css/theme.css`. Use no emoji,
+  decorative gradients or glows, and never put two scales on one chart.
+- Check each point of a review against the code before fixing it, and report the
+  ones that turn out wrong.
 - A change that users notice gets an entry in `CHANGELOG.md` and a new version in
   `package.json` and `js/config.js`.
 - Preview with `node tools/serve.mjs`. `docs/guide.md` lists the walkthroughs in
