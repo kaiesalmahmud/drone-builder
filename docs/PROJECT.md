@@ -22,5 +22,5 @@ data sources, and `docs/REVIEW.md` what was reviewed and why things changed.
 
 ## Services
 
-None. The site loads nothing from other servers, and the content security policy
-in `_headers` is strict.
+None. The site loads nothing from other servers. `_headers` holds a strict content
+security policy, which the local preview applies and GitHub Pages ignores.
