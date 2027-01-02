@@ -1,0 +1,11 @@
+# GitHub Pages publishes this whole repository. These files are for working on the
+# project, so they stay off the website.
+exclude:
+  - AGENTS.md
+  - CLAUDE.md
+  - backlog/
+  - docs/PIPELINE.md
+  - docs/PROJECT.md
+  - node_modules/
+  - pipeline.json
+  - scripts/
