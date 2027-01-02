@@ -1,0 +1,15 @@
+{
+  "starterVersion": 1,
+  "baseBranch": "main",
+  "checks": [{ "name": "tests", "command": "node tools/test.mjs" }],
+  "allowStandInReview": false,
+  "protectedPaths": [
+    ".github/",
+    ".agents/",
+    ".claude/",
+    "scripts/check.ps1",
+    "pipeline.json",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ]
+}

@@ -134,7 +134,7 @@ The [responsive preview](http://127.0.0.1:8766/tools/preview.html#phone) switche
 
 The Chrome walkthroughs in `tools/check-design.js`, `tools/check-lab.js` and `tools/check-lessons.js` exercise the design tools, the practice bench and the in-depth topics. With the local server running, use `node tools/shot.mjs http://127.0.0.1:8766/workbench.html preview.png --lab 4000 390,844` or replace `--lab` with `--lessons`. Set `CHROME` to your browser executable if needed.
 
-Needs Node.js (current LTS); there are no packages to install. `node tools/test.mjs` (or `npm test`) runs every suite and the site check. It's what CI runs on each push and pull request. To run one suite on its own:
+Needs Node.js (current LTS); there are no packages to install. `node tools/test.mjs` (or `npm test`) runs every suite and the site check. CI runs it on each push and pull request, through `scripts/check.ps1`, which also checks the task files in `backlog/`. To run one suite on its own:
 
 ```bash
 node tests/physics.test.js   # table reproduction, Ct/Cq fit, model vs dyno, ACAI paper cases
